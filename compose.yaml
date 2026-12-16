@@ -1,6 +1,6 @@
 services:
   postgres:
-    image: postgres:17.5
+    image: ${ATLAS_POSTGRES_IMAGE:-postgres:17.5}
     environment:
       POSTGRES_DB: atlas
       POSTGRES_USER: atlas
@@ -14,7 +14,10 @@ services:
       retries: 20
     restart: unless-stopped
   migrate:
-    build: .
+    build:
+      context: .
+      args:
+        ATLAS_NODE_IMAGE: ${ATLAS_NODE_IMAGE:-node:24.24.0-bookworm-slim}
     image: atlas-mvp:local
     command: ["node", "packages/db/migrate.ts"]
     environment:

@@ -1,4 +1,5 @@
-FROM node:24.24.0-bookworm-slim
+ARG ATLAS_NODE_IMAGE=node:24.24.0-bookworm-slim
+FROM ${ATLAS_NODE_IMAGE}
 WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends poppler-utils ca-certificates \
     && rm -rf /var/lib/apt/lists/* \

@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-24.04
     services:
       postgres:
-        image: postgres:17.5
+        image: public.ecr.aws/docker/library/postgres:17.5
         env:
           POSTGRES_DB: atlas_ci
           POSTGRES_USER: atlas_ci
@@ -52,14 +52,14 @@ jobs:
           cat > "$client/pg_dump" <<'SH'
           #!/usr/bin/env bash
           set -euo pipefail
-          exec docker run --rm --network host --user "$(id -u):$(id -g)" --entrypoint pg_dump -e PGHOST -e PGPORT -e PGUSER -e PGPASSWORD -e PGDATABASE -e PGSSLMODE postgres:17.5 "$@"
+          exec docker run --rm --network host --user "$(id -u):$(id -g)" --entrypoint pg_dump -e PGHOST -e PGPORT -e PGUSER -e PGPASSWORD -e PGDATABASE -e PGSSLMODE public.ecr.aws/docker/library/postgres:17.5 "$@"
           SH
           cat > "$client/pg_restore" <<'SH'
           #!/usr/bin/env bash
           set -euo pipefail
           archive="${@: -1}"
           folder="$(dirname "$archive")"
-          exec docker run --rm --network host --user "$(id -u):$(id -g)" --entrypoint pg_restore -e PGHOST -e PGPORT -e PGUSER -e PGPASSWORD -e PGDATABASE -e PGSSLMODE -v "$folder:$folder:ro" postgres:17.5 "$@"
+          exec docker run --rm --network host --user "$(id -u):$(id -g)" --entrypoint pg_restore -e PGHOST -e PGPORT -e PGUSER -e PGPASSWORD -e PGDATABASE -e PGSSLMODE -v "$folder:$folder:ro" public.ecr.aws/docker/library/postgres:17.5 "$@"
           SH
           chmod +x "$client/pg_dump" "$client/pg_restore"
           export PATH="$client:$PATH"
@@ -108,6 +108,8 @@ jobs:
           key="$(openssl rand -hex 32)"
           printf 'POSTGRES_PASSWORD=%s\nDATABASE_URL=postgresql://atlas:%s@postgres:5432/atlas\nMAIL_PAYLOAD_KEY=%s\n' "$password" "$password" "$key" > .env
           cat >> .env <<'ENV'
+          ATLAS_POSTGRES_IMAGE=public.ecr.aws/docker/library/postgres:17.5
+          ATLAS_NODE_IMAGE=public.ecr.aws/docker/library/node:24.24.0-bookworm-slim
           APP_PUBLIC_URL=http://localhost:3000
           NODE_ENV=development
           API_PORT=3000
