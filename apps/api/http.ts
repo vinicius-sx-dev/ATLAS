@@ -1,3 +1,5 @@
+import {previewPlan,applyPlan,readPlan} from "./planner.ts";
+import {completeStudyLesson} from "./study-calendar.ts";
 import {reviewNotices,reviewPreference,readReviewNotice} from "./review-notices.ts";
 import {LearningConflict,learningOperation} from "./learning.ts";
 import { deleteStudent, exportStudent } from "./privacy.ts";
@@ -109,6 +111,8 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
         "/assets/privacy.js": ["privacy.js", "text/javascript; charset=utf-8"],
         "/diagnostico": ["diagnostic.html", "text/html; charset=utf-8"],
         "/trilha": ["learning.html", "text/html; charset=utf-8"],
+        "/planejamento": ["planner.html", "text/html; charset=utf-8"],
+        "/assets/planner.js": ["planner.js", "text/javascript; charset=utf-8"],
         "/avisos": ["review-notices.html", "text/html; charset=utf-8"],
         "/assets/review-notices.js": ["review-notices.js", "text/javascript; charset=utf-8"],
         "/assets/learning.js": ["learning.js", "text/javascript; charset=utf-8"],
@@ -310,6 +314,11 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
       if(request.method==="GET" && url.pathname==="/api/v1/editorial/diagnostic") {
         const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);
         json(response,200,{items:await diagnosticItems(pool,actor)});return;
+      }
+      if(request.method==="GET"&&url.pathname==="/api/v1/planner"){
+        const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);
+        const id=url.searchParams.get("id")??"";if(!uuid.test(id))throw new HttpError(400);
+        json(response,200,await readPlan(pool,actor.id,id));return;
       }
       if(request.method==="GET" && url.pathname==="/api/v1/review-notices"){
         const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);
@@ -577,6 +586,23 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
             ((operation === "heartbeat" || operation === "pause") && (!Number.isInteger(revision) || revision < 1))) throw new HttpError(400);
         json(response, 200, await updateStudyTimer(pool, account.id, sessionId, operation, revision));
         return;
+      }
+      if(url.pathname==="/api/v1/planner"){
+        const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);
+        const f=await readForm(request,32768);
+        if(f.get("operation")==="apply"){
+          const id=f.get("id")??"";if(!uuid.test(id))throw new HttpError(400);
+          json(response,200,await applyPlan(pool,actor.id,id,calendarClock()));return;
+        }
+        const goal=f.get("goal")??"";if(f.get("operation")!=="preview"||!uuid.test(goal))throw new HttpError(400);
+        const starts=f.getAll("start"),ends=f.getAll("end");if(starts.length!==ends.length)throw new HttpError(400);
+        json(response,200,await previewPlan(pool,actor.id,goal,{windows:starts.map((start,i)=>({start,end:ends[i]})),timezone:f.get("timezone")??"UTC",weeklyMinutes:Number(f.get("weeklyMinutes"))},calendarClock()));return;
+      }
+      if(url.pathname==="/api/v1/calendar/lesson"){
+        const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);
+        const f=await readForm(request),session=f.get("session")??"",entry=f.get("entry")??"",revision=Number(f.get("revision"));
+        if(!uuid.test(session)||!uuid.test(entry)||!Number.isInteger(revision)||revision<1)throw new HttpError(400);
+        await completeStudyLesson(pool,actor.id,session,entry,revision);json(response,200,{complete:true});return;
       }
       if (url.pathname === "/api/v1/calendar/sessions") {
         const account = await findSession(pool, token);

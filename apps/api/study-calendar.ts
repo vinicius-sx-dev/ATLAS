@@ -34,7 +34,8 @@ function windowLength(start: Date, end: Date): void {
 }
 
 const sessionColumns = `s.id, s.title, s.start_at, s.end_at, s.revision, s.cancelled_at,
-  count(a.flashcard_id)::int AS total, count(a.review_request_id)::int AS done`;
+  (count(a.flashcard_id) + (SELECT count(*) FROM study_lesson_activity l WHERE l.session_id=s.id))::int AS total,
+  (count(a.review_request_id)+(SELECT count(*) FROM study_lesson_activity l WHERE l.session_id=s.id AND l.completed_at IS NOT NULL))::int AS done`;
 
 export async function listStudySessions(pool: Pool, userId: string, from: string, through: string, timezone: string, now = new Date()) {
   if (!isCalendarDate(from) || !isCalendarDate(through) || through < from ||
@@ -176,13 +177,18 @@ export async function studySessionOptions(pool: Pool, userId: string) {
 
 export async function studySessionActivities(pool: Pool, userId: string, sessionId: string) {
   const { rows } = await pool.query(`
-    SELECT card.id, card.prompt, card.answer, a.review_request_id IS NOT NULL AS complete
+    SELECT card.id, card.prompt, card.answer, a.review_request_id IS NOT NULL AS complete,'flashcard' AS kind,NULL::int AS revision
     FROM study_calendar_activity a
     JOIN study_calendar_session s ON s.id = a.session_id
     JOIN flashcard card ON card.id = a.flashcard_id
     WHERE a.session_id = $1 AND a.user_id = $2 AND s.cancelled_at IS NULL
       AND card.published_at IS NOT NULL AND card.retired_at IS NULL
-    ORDER BY card.id
+    UNION ALL
+    SELECT l.entry_id,r.title,'' AS answer,l.completed_at IS NOT NULL,'lesson',l.revision
+    FROM study_lesson_activity l JOIN study_calendar_session s ON s.id=l.session_id
+    JOIN editorial_entry e ON e.id=l.entry_id JOIN editorial_revision r ON r.entry_id=l.entry_id AND r.revision=l.revision
+    WHERE l.session_id=$1 AND l.user_id=$2 AND s.cancelled_at IS NULL AND e.retired_at IS NULL AND r.state='published'
+    ORDER BY id
   `, [sessionId, userId]);
   return rows;
 }
@@ -198,7 +204,7 @@ export function cancelStudyDay(pool: Pool, userId: string, day: string, timezone
       FROM study_calendar_session s LEFT JOIN study_calendar_activity a ON a.session_id = s.id
       WHERE s.user_id = $1 AND s.cancelled_at IS NULL AND s.start_at >= $2::date::timestamp AT TIME ZONE $3
         AND s.start_at < ($2::date + 1)::timestamp AT TIME ZONE $3
-      GROUP BY s.id HAVING count(a.review_request_id) = 0 ORDER BY s.start_at, s.id
+      GROUP BY s.id HAVING count(a.review_request_id) = 0 AND NOT EXISTS(SELECT 1 FROM study_lesson_activity l WHERE l.session_id=s.id AND l.completed_at IS NOT NULL) ORDER BY s.start_at, s.id
     `, [userId, day, timezone]);
     const versions = new Map(expected.map(({ id, revision }) => [id, revision]));
     if (!rows.length || rows.length !== versions.size || rows.some(({ id, revision }) => versions.get(id) !== revision)) {
@@ -227,7 +233,7 @@ export function undoStudyChange(pool: Pool, userId: string, changeId: string): P
       old_cancelled_at: Date | null; started: boolean;
     }>(`
       SELECT s.id, s.revision, history.old_revision, history.old_start_at, history.old_end_at, history.old_cancelled_at,
-        EXISTS (SELECT 1 FROM study_calendar_activity a WHERE a.session_id = s.id AND a.review_request_id IS NOT NULL) AS started
+        (EXISTS (SELECT 1 FROM study_calendar_activity a WHERE a.session_id = s.id AND a.review_request_id IS NOT NULL) OR EXISTS(SELECT 1 FROM study_lesson_activity l WHERE l.session_id=s.id AND l.completed_at IS NOT NULL)) AS started
       FROM study_calendar_change history JOIN study_calendar_session s ON s.id = history.session_id
       WHERE s.user_id = $1 AND history.batch_id = $2 AND history.kind <> 'undo'
     `, [userId, changeId]);
@@ -276,7 +282,7 @@ export function updateStudyTimer(
     if (operation === "get") return view(saved);
     if (operation === "start") {
       const remaining = await client.query(`
-        SELECT flashcard_id FROM study_calendar_activity WHERE session_id = $1 AND review_request_id IS NULL LIMIT 1
+        SELECT 1 FROM study_calendar_activity WHERE session_id = $1 AND review_request_id IS NULL UNION ALL SELECT 1 FROM study_lesson_activity WHERE session_id=$1 AND completed_at IS NULL LIMIT 1
       `, [sessionId]);
       if (remaining.rowCount !== 1) throw new StudyCalendarConflict("SESSION_COMPLETE");
       if (saved.active) return view(saved);
@@ -303,4 +309,14 @@ export function updateStudyTimer(
     }
     return view(updated);
   });
+}
+
+
+export function completeStudyLesson(pool:Pool,user:string,session:string,entry:string,revision:number){
+ return calendarTransaction(pool,user,async c=>{
+  const r=await c.query(`UPDATE study_lesson_activity l SET completed_at=coalesce(completed_at,now()) FROM study_calendar_session s,editorial_entry e,editorial_revision r
+   WHERE l.session_id=$1 AND l.user_id=$2 AND l.entry_id=$3 AND l.revision=$4 AND s.id=l.session_id AND s.cancelled_at IS NULL
+   AND e.id=l.entry_id AND e.retired_at IS NULL AND e.kind='lesson' AND r.entry_id=l.entry_id AND r.revision=l.revision AND r.state='published'`,[session,user,entry,revision]);
+  if(!r.rowCount)throw new StudyCalendarConflict("LESSON_UNAVAILABLE_OR_REVISED");
+ });
 }

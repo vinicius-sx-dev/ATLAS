@@ -38,7 +38,7 @@ async function active(c:PoolClient,goal:string,now:Date):Promise<Assessment|unde
   if(a&&now>=a.deadline_at){await settle(c,a,now);return undefined;}
   return a;
 }
-async function view(c:PoolClient,goal:string,now:Date){
+export async function learningView(c:PoolClient,goal:string,now:Date){
   const skills=(await c.query<Skill>(`SELECT s.id,s.title,s.subject,coalesce(array_agg(p.prerequisite_id ORDER BY p.prerequisite_id) FILTER(WHERE p.prerequisite_id IS NOT NULL),'{}') AS prerequisites
     FROM student_goal_skill gs JOIN curriculum_skill s ON s.id=gs.skill_id LEFT JOIN curriculum_prerequisite p ON p.matrix_id=gs.matrix_id AND p.skill_id=s.id
     WHERE gs.goal_id=$1 GROUP BY s.id ORDER BY s.subject,s.title,s.id`,[goal])).rows;
@@ -90,7 +90,7 @@ export async function learningOperation(pool:Pool,user:string,input:Input,now=ne
     await c.query("SELECT id FROM atlas_user WHERE id=$1 FOR UPDATE",[user]);
     if(!(await c.query("SELECT 1 FROM student_goal WHERE id=$1 AND user_id=$2",[input.goal,user])).rowCount)throw new EditorialDenied();
     let a=await active(c,input.goal,now);
-    const state=await view(c,input.goal,now);
+    const state=await learningView(c,input.goal,now);
     if(input.operation==="start"){
       if(a)throw new LearningConflict("ASSESSMENT_ALREADY_ACTIVE");
       const kind=input.kind!;
@@ -146,6 +146,6 @@ export async function learningOperation(pool:Pool,user:string,input:Input,now=ne
         WHERE id=$1 AND assessment_id IS NULL`,[input.task,input.operation==="skip"?"skipped":"accepted",input.operation==="defer",now]);
       if(!result.rowCount)throw new LearningConflict("TASK_UNAVAILABLE");
     }else if(input.operation!=="read")throw new RangeError("INVALID_OPERATION");
-    const result=await view(c,input.goal,now);await c.query("COMMIT");return result;
+    const result=await learningView(c,input.goal,now);await c.query("COMMIT");return result;
   }catch(error){await c.query("ROLLBACK");throw error;}finally{c.release();}
 }

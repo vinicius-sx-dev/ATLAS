@@ -227,6 +227,20 @@ async function showActivities(session) {
   if (!studyDialog.open || sessionEditing?.id !== session.id) return;
   const container = get("study-activities");
   for (const card of result.activities) {
+    if(card.kind==="lesson"){
+      const entry=document.createElement("article"),title=document.createElement("h3"),link=document.createElement("a");
+      title.textContent=(card.complete?"✓ ":"")+card.prompt;link.textContent="Abrir lição";link.href="/materiais?"+new URLSearchParams({id:card.id});entry.append(title,link);
+      if(!card.complete)entry.append(button("Registrar leitura realizada",async()=>{
+        if(studyBusy)return;studyBusy=true;
+        try{await request("/api/v1/calendar/lesson",{session:session.id,entry:card.id,revision:card.revision});
+          session.done++;entry.replaceChildren(title,link);title.textContent="✓ "+card.prompt;
+          if(session.done>=session.total&&activeTimer?.sessionId===session.id){void timerRequest("pause",session.id);get("study-timer").hidden=true;}
+          get("study-save").hidden=get("study-cancel").hidden=get("study-exchange").hidden=get("study-swap-label").hidden=get("study-apply").hidden=true;
+          await load();
+        }catch(error){get("study-error").textContent=feedback(error);}finally{studyBusy=false;}
+      }));
+      container.append(entry);continue;
+    }
     const entry = document.createElement("details");
     const title = document.createElement("summary");
     title.textContent = card.complete ? "✓ " + card.prompt : card.prompt;

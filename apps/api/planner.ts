@@ -1,0 +1,117 @@
+import {learningView} from "./learning.ts";
+import type {Pool,PoolClient} from "pg";
+import {randomUUID} from "node:crypto";
+import {calendarTransaction,StudyCalendarConflict} from "./study-calendar.ts";
+import {planWindows,type Candidate,type Window} from "../../packages/domain/planner.ts";
+import {orderCurriculum} from "../../packages/domain/curriculum.ts";
+type Inputs={windows:Window[];timezone:string;weeklyMinutes:number};
+function validate(input:Inputs,now:Date){
+ if(!Array.isArray(input.windows)||!input.windows.length||input.windows.length>28||!Number.isInteger(input.weeklyMinutes)||input.weeklyMinutes<15||input.weeklyMinutes>3360)throw new RangeError("INVALID_CAPACITY");
+ const fmt=new Intl.DateTimeFormat("sv-SE",{timeZone:input.timezone,year:"numeric",month:"2-digit",day:"2-digit"});
+ let previous=now.getTime(),first=Infinity;const days=new Set<string>(),weeks=new Map<string,number>();
+ for(const w of input.windows){
+  const s=Date.parse(w.start),e=Date.parse(w.end),minutes=(e-s)/60_000;
+  if(!Number.isFinite(s)||!Number.isFinite(e)||new Date(s).toISOString()!==w.start||new Date(e).toISOString()!==w.end||s<previous||minutes<5||minutes>480||!Number.isInteger(minutes)||fmt.format(s)!==fmt.format(e-1))throw new RangeError("INVALID_WINDOW");
+  const civil=fmt.format(s);if(days.has(civil))throw new RangeError("DUPLICATE_DAY_WINDOW");days.add(civil);
+  const date=new Date(civil+"T00:00:00Z");date.setUTCDate(date.getUTCDate()-(date.getUTCDay()+6)%7);const week=date.toISOString().slice(0,10);
+  weeks.set(week,(weeks.get(week)??0)+minutes);if(weeks.get(week)!>input.weeklyMinutes)throw new RangeError("WEEKLY_CAPACITY_EXCEEDED");
+  first=Math.min(first,s);previous=e;if(previous-first>28*86_400_000)throw new RangeError("HORIZON_TOO_LONG");
+ }
+}
+async function compute(c:PoolClient,user:string,goal:string,input:Inputs,now:Date){
+ validate(input,now);
+ if(!(await c.query("SELECT 1 FROM student_goal WHERE id=$1 AND user_id=$2",[goal,user])).rowCount)throw new StudyCalendarConflict("GOAL_UNAVAILABLE");
+ const start=input.windows[0].start,end=input.windows.at(-1)!.end;
+ const {rows:calendar}=await c.query<{id:string;goal_id:string;start_at:Date;end_at:Date;revision:number;plan_proposal_id:string|null;started:boolean}>(`
+ SELECT s.id,s.goal_id,s.start_at,s.end_at,s.revision,s.plan_proposal_id,
+ (EXISTS(SELECT 1 FROM study_session_timer t WHERE t.session_id=s.id AND (t.verified_ms>0 OR t.active))
+  OR EXISTS(SELECT 1 FROM study_calendar_activity a WHERE a.session_id=s.id AND a.review_request_id IS NOT NULL)
+  OR EXISTS(SELECT 1 FROM study_lesson_activity l WHERE l.session_id=s.id AND l.completed_at IS NOT NULL)) AS started
+ FROM study_calendar_session s WHERE s.user_id=$1 AND s.cancelled_at IS NULL AND s.end_at>$2 AND s.start_at<$3 ORDER BY s.start_at,s.id`,[user,start,end]);
+ const replace=calendar.filter(s=>s.goal_id===goal&&s.plan_proposal_id&&!s.started&&s.start_at>=now&&input.windows.some(w=>s.start_at>=new Date(w.start)&&s.end_at<=new Date(w.end)));
+ const retained=calendar.filter(s=>!replace.some(r=>r.id===s.id));
+ const {rows:skillRows}=await c.query<{id:string;title:string;prereqs:string[];passed:boolean;failed_at:Date|null;attempts:number;errors:number}>(`
+ SELECT sk.id,sk.title,ARRAY(SELECT p.prerequisite_id FROM curriculum_prerequisite p WHERE p.matrix_id=gs.matrix_id AND p.skill_id=gs.skill_id ORDER BY p.prerequisite_id) prereqs,
+ coalesce(checks.status='passed',false) passed,CASE WHEN checks.status='failed' THEN checks.completed_at ELSE NULL END AS failed_at,
+ coalesce(diag.attempts,0)::int attempts,coalesce(diag.errors,0)::int errors
+ FROM student_goal_skill gs JOIN curriculum_skill sk ON sk.id=gs.skill_id
+ LEFT JOIN LATERAL(SELECT a.status,a.completed_at FROM learning_assessment a WHERE a.goal_id=gs.goal_id AND a.skill_id=sk.id AND a.kind='module_check' AND a.status<>'active' ORDER BY a.created_at DESC,a.id DESC LIMIT 1) checks ON true
+ LEFT JOIN LATERAL(SELECT count(*) attempts,count(*) FILTER(WHERE NOT r.correct) errors FROM diagnostic_response r JOIN diagnostic_item i ON i.id=r.item_id JOIN diagnostic_session d ON d.id=r.session_id WHERE d.goal_id=gs.goal_id AND i.skill_id=sk.id AND r.status='answered') diag ON true
+ WHERE gs.goal_id=$1 ORDER BY sk.title,sk.id`,[goal]);
+ const learning=await learningView(c,goal,now);
+ for(const skill of skillRows){
+  const m=learning.modules.find(m=>m.id===skill.id);
+  if(m){skill.passed=m.mastered;if(m.retryAt)skill.failed_at=new Date(Date.parse(m.retryAt)-86_400_000);}
+ }
+ const ordered=orderCurriculum(skillRows.map(s=>({id:s.id,prerequisiteIds:s.prereqs})),skillRows.map(s=>s.id));
+ const retainedIds=retained.map(s=>s.id), replaceIds=replace.map(s=>s.id);
+ const {rows:cards}=await c.query<{id:string;skill_id:string;prompt:string;due_at:Date;version:number}>(`
+ SELECT f.id,f.skill_id,f.prompt,m.due_at,m.version FROM learner_flashcard_memory m JOIN flashcard f ON f.id=m.flashcard_id
+ JOIN student_goal_skill gs ON gs.skill_id=f.skill_id AND gs.goal_id=$2
+ WHERE m.user_id=$1 AND f.published_at IS NOT NULL AND f.retired_at IS NULL AND m.due_at<=$3
+ AND NOT EXISTS(SELECT 1 FROM study_calendar_activity a JOIN study_calendar_session s ON s.id=a.session_id
+ WHERE a.user_id=$1 AND a.flashcard_id=f.id AND a.review_request_id IS NULL AND s.cancelled_at IS NULL AND s.end_at>=$5 AND s.id<>ALL($4::uuid[])) ORDER BY m.due_at,f.id`,[user,goal,end,replaceIds,now]);
+ const candidates:Candidate[]=cards.map(r=>({kind:"review",id:r.id,skill:r.skill_id,title:r.prompt.slice(0,120),revision:r.version,minutes:5,priority:100,due:r.due_at.toISOString(),reason:"Revisão FSRS devida"}));
+ const gaps:{skill:string;reason:string}[]=[];
+ for(const id of ordered){
+  const skill=skillRows.find(s=>s.id===id)!;
+  if(skill.passed)continue;
+  if(skill.prereqs.some(p=>!skillRows.find(s=>s.id===p)?.passed)){gaps.push({skill:skill.title,reason:"Pré-requisito não aprovado"});continue;}
+  const {rows:lessons}=await c.query<{id:string;revision:number;title:string;words:number}>(`
+   SELECT e.id,r.revision,r.title,coalesce(sum(length(b.body)),0)::int AS words FROM editorial_entry e JOIN editorial_revision r ON r.entry_id=e.id AND r.state='published'
+   JOIN editorial_block b ON b.entry_id=e.id AND b.revision=r.revision
+   WHERE e.skill_id=$1 AND e.kind='lesson' AND e.retired_at IS NULL
+   AND NOT EXISTS(SELECT 1 FROM study_lesson_activity l JOIN study_calendar_session s ON s.id=l.session_id WHERE l.user_id=$2 AND l.entry_id=e.id AND l.revision=r.revision
+      AND ((l.completed_at IS NOT NULL AND ($3::timestamptz IS NULL OR l.completed_at>$3)) OR (s.cancelled_at IS NULL AND s.end_at>=$5 AND s.id<>ALL($4::uuid[]) AND l.completed_at IS NULL)))
+   GROUP BY e.id,r.revision,r.title ORDER BY e.id LIMIT 1`,[id,user,skill.failed_at,replaceIds,now]);
+  if(!lessons.length){gaps.push({skill:skill.title,reason:"Sem nova lição elegível; consulte prática independente"});continue;}
+  const lesson=lessons[0];
+  candidates.push({kind:"lesson",id:lesson.id,skill:id,title:lesson.title.slice(0,120),revision:lesson.revision,minutes:Math.max(15,Math.min(45,10+Math.ceil(lesson.words/600)*5)),
+    priority:skill.failed_at?90:skill.attempts?60+Math.round(20*skill.errors/skill.attempts):50,due:null,reason:skill.failed_at?"Reforço após avaliação":skill.attempts?"Prioridade de lacuna observada":"Introdução sem evidência anterior"});
+ }
+ const result=planWindows(input.windows,retained.map(s=>({start:s.start_at.toISOString(),end:s.end_at.toISOString()})),candidates);
+ return {...result,gaps,replace:replace.map(s=>({id:s.id,revision:s.revision})),retained:retainedIds};
+}
+export function previewPlan(pool:Pool,user:string,goal:string,input:Inputs,now=new Date()){
+ return calendarTransaction(pool,user,async c=>{
+  const preview=await compute(c,user,goal,input,now);
+  const {rows:[row]}=await c.query("INSERT INTO study_plan_proposal(user_id,goal_id,inputs,preview) VALUES($1,$2,$3,$4) RETURNING id",[user,goal,input,preview]);
+  return {id:row.id,...preview};
+ });
+}
+export function applyPlan(pool:Pool,user:string,id:string,now=new Date()){
+ return calendarTransaction(pool,user,async c=>{
+  const {rows:[p]}=await c.query("SELECT * FROM study_plan_proposal WHERE id=$1 AND user_id=$2 FOR UPDATE",[id,user]);
+  if(!p)throw new StudyCalendarConflict("PLAN_UNAVAILABLE");
+  if(p.applied_at)return {applied:true};
+  if(p.expires_at<=new Date())throw new StudyCalendarConflict("PLAN_EXPIRED");
+  const preview=await compute(c,user,p.goal_id,p.inputs,now);
+  // PostgreSQL canonical JSONB compares semantically rather than property order.
+  const equal=(await c.query("SELECT $1::jsonb=$2::jsonb AS same",[preview,p.preview])).rows[0].same;
+  if(!equal)throw new StudyCalendarConflict("PLAN_CHANGED_PREVIEW_AGAIN");
+  const batch=randomUUID();
+  for(const old of preview.replace){
+   await c.query(`INSERT INTO study_calendar_change(session_id,batch_id,old_revision,old_start_at,old_end_at,old_cancelled_at,kind) SELECT id,$2,revision,start_at,end_at,cancelled_at,'cancel' FROM study_calendar_session WHERE id=$1`,[old.id,batch]);
+   await c.query("UPDATE study_calendar_session SET cancelled_at=now(),revision=revision+1 WHERE id=$1",[old.id]);
+  }
+  for(const slot of preview.slots){
+   const {rows:[session]}=await c.query("INSERT INTO study_calendar_session(user_id,goal_id,title,start_at,end_at,plan_proposal_id) VALUES($1,$2,$3,$4,$5,$6) RETURNING id",[user,p.goal_id,slot.candidate.title,slot.start,slot.end,id]);
+   if(slot.candidate.kind==="review")await c.query("INSERT INTO study_calendar_activity(session_id,user_id,flashcard_id) VALUES($1,$2,$3)",[session.id,user,slot.candidate.id]);
+   else await c.query("INSERT INTO study_lesson_activity(session_id,user_id,entry_id,revision) VALUES($1,$2,$3,$4)",[session.id,user,slot.candidate.id,slot.candidate.revision]);
+  }
+  await c.query("UPDATE study_plan_proposal SET applied_at=now() WHERE id=$1",[id]);return {applied:true};
+ });
+}
+
+export async function readPlan(pool:Pool,user:string,id:string){
+ const {rows:[p]}=await pool.query("SELECT id,preview FROM study_plan_proposal WHERE user_id=$1 AND id=$2 AND applied_at IS NULL AND expires_at>now()",[user,id]);
+ if(!p)throw new StudyCalendarConflict("PLAN_UNAVAILABLE");
+ return {id:p.id,...p.preview};
+}
+export async function previewCivilPlan(pool:Pool,user:string,goal:string,from:string,to:string,timezone:string,start:string,end:string,weekdays:string,weeklyMinutes:number){
+ if(!/^\d{2}:\d{2}$/.test(start)||!/^\d{2}:\d{2}$/.test(end)||!/^([0-6]){1,7}$/.test(weekdays)||new Set(weekdays).size!==weekdays.length||start>=end)throw new RangeError("INVALID_WINDOW");
+ const {rows}=await pool.query<{start:Date;end:Date}>(`SELECT (day::date+$3::time) AT TIME ZONE $5 AS start,(day::date+$4::time) AT TIME ZONE $5 AS end
+   FROM generate_series($1::date,$2::date,interval '1 day') AS day WHERE extract(dow FROM day)::int=ANY($6::int[]) ORDER BY day`,[from,to,start,end,timezone,[...weekdays].map(Number)]);
+ // Same deterministic API and preview/confirmation as the browser form.
+ return previewPlan(pool,user,goal,{windows:rows.map(w=>({start:w.start.toISOString(),end:w.end.toISOString()})),timezone,weeklyMinutes});
+}

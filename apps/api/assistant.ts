@@ -1,3 +1,4 @@
+import {previewCivilPlan} from "./planner.ts";
 import { studyTime } from "./study-time.ts";
 import type { Pool } from "pg";
 import type { ChatProvider } from "./ai/provider.ts";
@@ -6,6 +7,7 @@ import { calendarTransaction, changeStudySession, changeStudySessionInTransactio
 
 export class AssistantConflict extends Error {}
 const routes = {
+  planner: {title:"Planejamento",path:"/planejamento",steps:["Abra Planejamento.","Selecione objetivo e dias disponíveis.","Confira a prévia antes de confirmar."]},
   calendar: {title:"Calendário",path:"/",steps:["Entre na conta.", "Use as setas para trocar a semana.", "Escolha Adicionar para registrar uma anotação."]},
   materials: {title:"Materiais",path:"/materiais",steps:["Abra Materiais.", "Selecione Lições internas, Questões abertas ou Obras externas."]},
   essays: {title:"Redação",path:"/redacao",steps:["Abra Redação.", "Selecione um tema disponível e registre seu texto."]},
@@ -18,6 +20,8 @@ const properties = {
   get_review_queue: {from:{type:"string"},through:{type:"string"},timezone:{type:"string"}},
   get_skill_evidence: {skillId:{type:"string"}},
   search_published_content: {query:{type:"string"}},
+  read_published_lesson:{entryId:{type:"string"}},
+  propose_study_plan:{goalId:{type:"string"},from:{type:"string"},through:{type:"string"},timezone:{type:"string"},startLocal:{type:"string"},endLocal:{type:"string"},weekdays:{type:"string"},weeklyMinutes:{type:"string"}},
   propose_session_move: {sessionId:{type:"string"},revision:{type:"string"},start:{type:"string"},end:{type:"string"}},
   get_help_route: {featureId:{type:"string",enum:Object.keys(routes)}},
 } as const;
@@ -29,6 +33,8 @@ const descriptions: Record<keyof typeof properties,string> = {
   get_review_queue:"Consulta as revisões FSRS próprias com datas de vencimento no intervalo de datas civis.",
   get_skill_evidence:"Resume evidência formativa, sem calcular domínio, para uma habilidade do usuário.",
   search_published_content:"Pesquisa material publicado e elegível ao escopo curricular do usuário.",
+  read_published_lesson:"Lê seções e fontes da revisão publicada de lição elegível para fundamentar um resumo. Não fornece gabarito de avaliação.",
+  propose_study_plan:"Calcula prévia de plano determinístico, sem aplicar. Datas YYYY-MM-DD, horas locais HH:mm, weekdays dígitos de 0 (domingo) a 6, weeklyMinutes inteiro. Confirme disponibilidade com aluno.",
   propose_session_move:"Registra uma prévia, sem mover a sessão. Use IDs e revisão obtidos na agenda. Horários em ISO UTC. O aluno deve confirmar.",
   get_help_route:"Retorna rota e passos oficiais da interface Atlas.",
 };
@@ -65,6 +71,13 @@ function instant(value: string): Date {
 
 async function readTool(pool: Pool, user: string, conversation: string, name: ToolName, args: Record<string,unknown>) {
   switch (name) {
+    case "propose_study_plan":{
+      const [from,to,timezone]=dateRange(args);
+      const goal=String(args.goalId);
+      if(!/^[a-f0-9-]{36}$/.test(goal))throw new RangeError("INVALID_GOAL");
+      const p=await previewCivilPlan(pool,user,goal,from,to,timezone,String(args.startLocal),String(args.endLocal),String(args.weekdays),Number(args.weeklyMinutes));
+      return {id:p.id,sessions:p.slots.length,replace:p.replace.length,retained:p.retained.length,gaps:p.gaps,unplaced:p.unplaced,requires_confirmation:true,path:"/planejamento?proposal="+p.id,title:"Conferir prévia do plano"};
+    }
     case "propose_session_move": {
       const id = String(args.sessionId);
       const revision = Number(args.revision);
@@ -121,7 +134,21 @@ async function readTool(pool: Pool, user: string, conversation: string, name: To
         JOIN open_attempt_assessment v ON v.attempt_id=e.attempt_id AND v.version=e.assessment_version
         WHERE a.owner_id=$1 AND e.skill_id=$2 ORDER BY v.created_at DESC,a.id LIMIT 10
       `,[user,skill]);
-      return {evidence_type:"formative",mastery:null,recent:rows};
+      const {rows:[diagnostic]}=await pool.query(`SELECT count(*)::int AS observations,count(*) FILTER(WHERE r.correct)::int AS correct
+        FROM diagnostic_response r JOIN diagnostic_item i ON i.id=r.item_id JOIN diagnostic_session d ON d.id=r.session_id JOIN student_goal g ON g.id=d.goal_id WHERE g.user_id=$1 AND i.skill_id=$2 AND r.status='answered'`,[user,skill]);
+      const {rows:independent}=await pool.query(`SELECT a.kind,a.status,a.completed_at,i.dimension,count(*)::int AS items,count(r.choice)::int AS answered,count(*) FILTER(WHERE r.correct)::int AS correct
+        FROM learning_assessment_item r JOIN diagnostic_item i ON i.id=r.item_id JOIN learning_assessment a ON a.id=r.assessment_id JOIN student_goal g ON g.id=a.goal_id
+        WHERE g.user_id=$1 AND i.skill_id=$2 AND a.status<>'active' GROUP BY a.id,i.dimension ORDER BY a.completed_at DESC,a.id LIMIT 20`,[user,skill]);
+      return {evidence_type:"separate_formative_and_objective",mastery:null,recent:rows,diagnostic,independent};
+    }
+    case "read_published_lesson":{
+      const id=String(args.entryId);
+      if(!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id))throw new RangeError("INVALID_ENTRY");
+      const {rows:[lesson]}=await pool.query(`SELECT e.id,r.revision,r.title FROM editorial_entry e JOIN editorial_revision r ON r.entry_id=e.id AND r.state='published'
+        WHERE e.id=$1 AND e.kind='lesson' AND e.retired_at IS NULL AND EXISTS(SELECT 1 FROM student_goal g JOIN student_goal_skill gs ON gs.goal_id=g.id WHERE g.user_id=$2 AND gs.skill_id=e.skill_id)`,[id,user]);
+      if(!lesson)throw new RangeError("LESSON_UNAVAILABLE");
+      const {rows:blocks}=await pool.query(`SELECT position,kind,left(body,800) AS text,url,rights,char_length(body)>800 AS truncated FROM editorial_block WHERE entry_id=$1 AND revision=$2 ORDER BY position LIMIT 30`,[lesson.id,lesson.revision]);
+      return {...lesson,blocks,path:"/materiais?id="+lesson.id};
     }
     case "search_published_content": {
       const query = String(args.query).trim();
@@ -185,7 +212,7 @@ export async function assistantTurn(pool: Pool, provider: ChatProvider, user: st
         try {
           result = await readTool(pool,user,conversation.id,call.name as ToolName,call.arguments);
           status = "ok";
-          if (call.name === "get_help_route") {
+          if (call.name === "get_help_route" || call.name === "propose_study_plan" || call.name === "read_published_lesson") {
             const route = result as {path:string;title:string};
             links.set(route.path,route.title);
           } else if (call.name === "search_published_content") {

@@ -15,6 +15,8 @@ const sections: Record<string,string> = {
   flashcard_reviews: "SELECT * FROM flashcard_review_event WHERE user_id=$1",
   notes: "SELECT * FROM calendar_postit WHERE user_id=$1",
   calendar: "SELECT * FROM study_calendar_session WHERE user_id=$1",
+  study_plan_proposals: "SELECT * FROM study_plan_proposal WHERE user_id=$1",
+  study_lessons: "SELECT * FROM study_lesson_activity WHERE user_id=$1",
   calendar_activities: "SELECT * FROM study_calendar_activity WHERE user_id=$1",
   calendar_changes: "SELECT c.* FROM study_calendar_change c JOIN study_calendar_session s ON s.id=c.session_id WHERE s.user_id=$1",
   study_intervals: "SELECT * FROM study_verified_interval WHERE user_id=$1",
