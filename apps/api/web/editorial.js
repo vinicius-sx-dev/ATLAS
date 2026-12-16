@@ -81,9 +81,9 @@ function draw(entry) {
   }
   if (reviewer && entry.state === "published" && entry.kind === "open_question" &&
       entry.blocks.filter((block) => block.kind === "rubric").length === 5) {
-    actions.append(button("Disponibilizar como tema ENEM", async () => {
+    for(const [bank,policy] of [["ENEM","enem-2025-v1"],["ITA","ita-2027-atlas1"]]) actions.append(button("Disponibilizar como tema "+bank, async () => {
       try {
-        await request("/api/v1/editorial/essay-themes",{entry:entry.id,revision:entry.revision});
+        await request("/api/v1/editorial/essay-themes",{entry:entry.id,revision:entry.revision,policy});
         status("Tema disponibilizado em Redação.");
       } catch (error) { status(errorMessage(error)); }
     }));

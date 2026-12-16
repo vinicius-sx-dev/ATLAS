@@ -1,6 +1,7 @@
+import {essayPolicies,isEssayPolicy} from "./essay-policy.ts";
 import { DiagnosticConflict, diagnosticItems, draftDiagnosticItem, publishDiagnosticItem, diagnosticOperation } from "./diagnostics.ts";
 import { AssistantConflict, assistantHistory, assistantProposals, assistantTurn, confirmAssistantProposal } from "./assistant.ts";
-import { createEssayAttempt, enemCompetencies, essayHistory, essayThemes, registerEssayTheme } from "./essays.ts";
+import { createEssayAttempt, enemCompetencies, essayHistory, essayThemes, registerEssayTheme, essayPractices, saveEssayPractice } from "./essays.ts";
 import { saveArtifact } from "./answer-artifacts.ts";
 import { ProviderError, type ChatProvider } from "./ai/provider.ts";
 import { appealAttempt, AttemptConflict, confirmTranscript, createOpenAttempt, getAttemptAppeal, getOpenAttempt, listAttemptAppeals, listOpenAttempts, operateAttempt, resolveAttemptAppeal, type GradingProvider } from "./open-attempts.ts";
@@ -202,8 +203,8 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
       if (request.method === "GET" && url.pathname === "/api/v1/essays") {
         const account = await findSession(pool,token);
         if (!account) throw new HttpError(401);
-        const [themes,history] = await Promise.all([essayThemes(pool),essayHistory(pool,account.id)]);
-        json(response,200,{themes,history,competencies:enemCompetencies,autoGrading:Boolean(grading)});
+        const [themes,history,practices] = await Promise.all([essayThemes(pool),essayHistory(pool,account.id),essayPractices(pool,account.id)]);
+        json(response,200,{themes,history,practices,policies:essayPolicies,competencies:enemCompetencies,autoGrading:Boolean(grading)});
         return;
       }
       if (request.method === "GET" && url.pathname === "/api/v1/editorial/appeals") {
@@ -376,6 +377,12 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
         json(response,200,await assistantTurn(pool,grading,account.id,fields.get("message") ?? "",conversation));
         return;
       }
+      if(url.pathname==="/api/v1/essay-practice"){
+        const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);
+        const fields=await readForm(request,20000),id=fields.get("attempt")??"";
+        if(!uuid.test(id))throw new HttpError(400);
+        json(response,201,await saveEssayPractice(pool,actor.id,id,Number(fields.get("version")),Number(fields.get("criterion")),fields.get("response")??""));return;
+      }
       if (url.pathname === "/api/v1/essays" || url.pathname === "/api/v1/editorial/essay-themes") {
         const actor = await findSession(pool,token);
         if (!actor) throw new HttpError(401);
@@ -385,7 +392,9 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
         if (!uuid.test(entry) || !Number.isInteger(revision) || revision < 1 || revision >= 2147483647) throw new HttpError(400);
         if (url.pathname === "/api/v1/editorial/essay-themes") {
           if (actor.role !== "reviewer" && actor.role !== "admin") throw new EditorialDenied();
-          await registerEssayTheme(pool,actor.id,entry,revision);
+          const policy=fields.get("policy")??"enem-2025-v1";
+          if(!isEssayPolicy(policy))throw new HttpError(400);
+          await registerEssayTheme(pool,actor.id,entry,revision,policy);
           response.writeHead(204).end();
         } else {
           const parent = fields.get("rewriteOf") || undefined;

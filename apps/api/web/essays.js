@@ -45,14 +45,6 @@ function write(theme,title,prompt,text = "",parent = "") {
   get("essay-writing").hidden = false;
   form.elements.text.focus();
 }
-const drills = [
-  "Releia um parágrafo e marque concordâncias, regências e pontuação. Reescreva as duas frases mais problemáticas.",
-  "Reescreva a tese em uma frase que responda diretamente ao recorte temático, sem copiar o enunciado.",
-  "Escolha um argumento e explicite sua relação com a tese. Acrescente um exemplo pertinente e explique por que ele sustenta o argumento.",
-  "Marque a função de cada conectivo de um parágrafo. Substitua a transição menos precisa por outra que explicite a relação lógica.",
-  "Reescreva a intervenção indicando agente, ação, meio e finalidade. Verifique vínculo com a discussão e respeito aos direitos humanos.",
-];
-
 function highlight(text, marks) {
   const pre = element("pre");
   pre.className = "answer-text";
@@ -87,12 +79,28 @@ function renderVersion(attempt, item) {
     else panel.append(element("p","A redação está salva. Correção automática indisponível."));
     return;
   }
-  panel.append(element("h3","Estimativa formativa: " + attempt.score * 10 + "/1000"));
+  const policy=overview.policies[item.rubric_version];
+  panel.append(element("h3","Estimativa formativa: " + attempt.score * policy.factor + "/"+policy.scale));
+  if(policy.bank==="ITA") panel.append(element("p","Escala interna Atlas; não é nota oficial ITA."));
   for (const [index,mark] of (attempt.marks ?? []).entries()) {
     const group = element("section");
-    group.append(element("h4",overview.competencies[index] + " · " + mark.score * 10 + "/200"),element("p",mark.rationale));
+    group.append(element("h4",policy.competencies[index] + " · " + mark.score * policy.factor + "/"+20*policy.factor),element("p",mark.rationale));
     if (mark.start !== null) group.append(element("blockquote",attempt.transcript.slice(mark.start,mark.end)));
-    group.append(element("p","Exercício de reescrita: " + drills[index]));
+    if(mark.score<20){
+      const practice=element("form");
+      const label=element("label","Exercício: "+policy.drills[index]);
+      const input=element("textarea");input.required=true;input.maxLength=4000;
+      label.append(input);const submit=element("button","Salvar exercício");submit.type="submit";
+      practice.append(label,submit);
+      practice.addEventListener("submit",event=>{event.preventDefault();void operate(async ()=>{
+        await request("/api/v1/essay-practice",{attempt:attempt.id,version:attempt.assessment_version,criterion:mark.criterion,response:input.value});
+        await load();renderVersion(attempt,overview.history.find(({id})=>id===attempt.id)); status("Exercício salvo separadamente da nota.");
+      },submit);});
+      group.append(practice);
+    }
+    for(const response of overview.practices.filter(p=>p.attempt_id===attempt.id&&p.criterion===mark.criterion&&p.assessment_version===attempt.assessment_version)){
+      group.append(element("p","Exercício realizado: "+response.response));
+    }
     panel.append(group);
   }
   panel.append(action("Reescrever esta versão",async () => {
@@ -109,13 +117,20 @@ async function load() {
   if (!overview.themes.length) themes.append(element("li","Nenhum tema de redação publicado."));
   for (const theme of overview.themes) {
     const item = element("li");
-    item.append(action(theme.title,async () => write(theme,theme.title,theme.prompt)));
+    item.append(action(theme.title,async () => write(theme,theme.title,theme.prompt)), " · "+overview.policies[theme.rubric_version].bank);
     themes.append(item);
   }
   const versions = get("essay-versions");
   versions.replaceChildren();
   get("essay-history").hidden = !overview.history.length;
+  const series=new Map();
   for (const item of [...overview.history].reverse()) {
+    const policy=overview.policies[item.rubric_version];
+    if(!series.has(item.rubric_version)){
+      const group=element("section");
+      group.append(element("h3",policy.bank+" · evolução de estimativas, escala "+policy.scale));
+      const list=element("ol");group.append(list);versions.append(group);series.set(item.rubric_version,list);
+    }
     const row = element("li");
     const kind = item.rewrite_of ? "Reescrita assistida" : item.repeated_theme ? "Treino no mesmo tema" : "Tema independente";
     row.append(action(new Date(item.created_at).toLocaleDateString("pt-BR") + " · " + item.title + " · " + kind,async () => {
@@ -124,12 +139,12 @@ async function load() {
     }));
     if (item.score !== null) {
       const meter = element("meter");
-      meter.max = 1000;
-      meter.value = item.score * 10;
-      meter.setAttribute("aria-label","Estimativa formativa");
-      row.append(" " + item.score * 10 + "/1000 ",meter);
+      meter.max = policy.scale;
+      meter.value = item.score * policy.factor;
+      meter.setAttribute("aria-label",policy.bank+" · "+new Date(item.created_at).toLocaleDateString("pt-BR")+" · "+item.score*policy.factor+" de "+policy.scale);
+      row.append(" · "+policy.bank+" "+item.score * policy.factor + "/"+policy.scale+" ",meter);
     } else row.append(" · Aguardando feedback");
-    versions.append(row);
+    series.get(item.rubric_version).append(row);
   }
 }
 

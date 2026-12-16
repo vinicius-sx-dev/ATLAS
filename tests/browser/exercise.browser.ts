@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 import { test } from "node:test";
+import {mkdir} from "node:fs/promises";
+import {join} from "node:path";
 import { chromium } from "playwright-core";
 import { Pool } from "pg";
 import { createAiProvider } from "../../apps/api/ai/provider.ts";
@@ -38,7 +40,7 @@ test("photo transcription confirmation and formative partial credit use the real
         pdfPages = images.length;
       }
     } else gradeCalls++;
-    const essay = JSON.stringify(body.input).includes("cinco competências ENEM");
+    const essay = JSON.stringify(body.input).includes("cinco competências ENEM") || JSON.stringify(body.input).includes("cinco dimensões descritas no Anexo D");
     const essayMarks = Array.from({length:5}, (_,index) => ({
       criterion:index+1,score:index === 0 ? 12 : 16,rationale:"Justificativa formativa de teste.",start:0,end:10,
     }));
@@ -86,6 +88,22 @@ test("photo transcription confirmation and formative partial credit use the real
     });
     await editorialAction(pool,author,theme.id,1,"submit");
     await editorialAction(pool,{id:ids[1],role:"reviewer"},theme.id,1,"publish");
+    const itaTheme=await saveEditorial(pool,author,{
+      kind:"open_question",skill,family:"ita-essay-fixture",title:"Tema ITA de teste",
+      blocks:[{kind:"prompt",body:"Discuta como a curiosidade científica influencia decisões coletivas."},
+      ...["Tema","Tipo textual","Coerência","Coesão","Modalidade"].map(body=>({kind:"rubric",body,points:20})),
+      {kind:"reference",body:"Anexo D",url:"https://www.vestibular.ita.br/instrucoes/edital_2027.pdf",rights:"Referência pública bibliográfica"}]
+    });
+    await editorialAction(pool,author,itaTheme.id,1,"submit");
+    await editorialAction(pool,{id:ids[1],role:"reviewer"},itaTheme.id,1,"publish");
+    const transferTheme=await saveEditorial(pool,author,{
+      kind:"open_question",skill,family:"enem-transfer-fixture",title:"Tema ENEM independente",
+      blocks:[{kind:"prompt",body:"Discuta a participação comunitária em projetos culturais."},
+      ...["Registro formal","Tema","Argumentação","Coesão","Intervenção"].map(body=>({kind:"rubric",body,points:20})),
+      {kind:"reference",body:"Referência INEP",url:"https://www.gov.br/inep/pt-br/areas-de-atuacao/avaliacao-e-exames-educacionais/enem",rights:"Referência bibliográfica"}]
+    });
+    await editorialAction(pool,author,transferTheme.id,1,"submit");
+    await editorialAction(pool,{id:ids[1],role:"reviewer"},transferTheme.id,1,"publish");
     server = createAuthServer(pool,randomBytes(32),publicUrl,provider);
     await new Promise<void>((resolve,reject) => { server!.once("error",reject); server!.listen(0,"127.0.0.1",resolve); });
     const address = server.address();
@@ -175,6 +193,9 @@ test("photo transcription confirmation and formative partial credit use the real
         headers:{origin:publicUrl.origin},form:{entry:theme.id,revision:"1"},
       });
       assert.equal(registration.status(),204);
+      for(const [entry,policy] of [[itaTheme.id,"ita-2027-atlas1"],[transferTheme.id,"enem-2025-v1"]]){
+        assert.equal((await reviewer.request.post(new URL("/api/v1/editorial/essay-themes",publicUrl).href,{headers:{origin:publicUrl.origin},form:{entry,revision:"1",policy}})).status(),204);
+      }
       await page.goto(new URL("/redacao",publicUrl).href);
       await page.getByRole("button",{name:"Tema formativo de redação",exact:true}).tap();
       await page.getByLabel("Texto da redação").fill("A leitura forma repertório e amplia a participação social. Incentivar bibliotecas comunitárias é uma medida de inclusão.");
@@ -182,6 +203,14 @@ test("photo transcription confirmation and formative partial credit use the real
       await page.getByRole("button",{name:"Solicitar feedback da redação"}).tap();
       await page.getByText("Estimativa formativa: 760/1000").waitFor();
       assert.equal(await page.locator("#essay-feedback mark").count(),1);
+      await page.locator("#essay-feedback form").first().getByRole("textbox").fill("Exercício: revisão de concordância.");
+      await page.locator("#essay-feedback form").first().getByRole("button",{name:"Salvar exercício"}).tap();
+      await page.getByText("Exercício salvo separadamente da nota.").waitFor();
+      await page.getByText("Exercício realizado: Exercício: revisão de concordância.").waitFor();
+      const practiceOverview=await (await learner.request.get(new URL("/api/v1/essays",publicUrl).href)).json();
+      assert.equal(practiceOverview.practices.length,1);
+      const deniedPractice=await other.request.post(new URL("/api/v1/essay-practice",publicUrl).href,{headers:{origin:publicUrl.origin},form:{attempt:practiceOverview.practices[0].attempt_id,version:"1",criterion:"1",response:"attempted cross-user access"}});
+      assert.equal(deniedPractice.status(),409);
       await page.getByRole("button",{name:"Reescrever esta versão"}).tap();
       await page.getByLabel("Texto da redação").fill("A leitura amplia a participação social. O município pode financiar bibliotecas locais para ampliar o acesso a livros.");
       await page.getByRole("button",{name:"Registrar versão"}).tap();
@@ -192,6 +221,30 @@ test("photo transcription confirmation and formative partial credit use the real
       assert.equal(actual.history.length,2);
       assert.equal(actual.history[0].rewrite_of,actual.history[1].id);
       assert.deepEqual(actual.history[0].competencies,[12,16,16,16,16]);
+      await page.getByRole("button",{name:"Tema ITA de teste",exact:true}).tap();
+      await page.getByLabel("Texto da redação").fill("A curiosidade científica exige evidência e reflexão sobre consequências coletivas.");
+      await page.getByRole("button",{name:"Registrar versão"}).tap();
+      await page.getByRole("button",{name:"Solicitar feedback da redação"}).tap();
+      await page.getByText("Estimativa formativa: 76/100",{exact:true}).waitFor();
+      await page.getByText("Escala interna Atlas; não é nota oficial ITA.").waitFor();
+      await page.getByRole("heading",{name:/Aderência ao tema · 12/}).waitFor();
+      await page.getByRole("button",{name:"Tema ENEM independente",exact:true}).tap();
+      await page.getByLabel("Texto da redação").fill("Projetos culturais comunitários ampliam o acesso ao patrimônio e incentivam participação.");
+      await page.getByRole("button",{name:"Registrar versão"}).tap();
+      await page.getByRole("button",{name:"Solicitar feedback da redação"}).tap();
+      await page.getByText("Estimativa formativa: 760/1000",{exact:true}).waitFor();
+      const longitudinal=await (await learner.request.get(new URL("/api/v1/essays",publicUrl).href)).json();
+      assert.equal(longitudinal.history.length,4);
+      assert.equal(longitudinal.history.filter((item:{rubric_version:string})=>item.rubric_version==="ita-2027-atlas1").length,1);
+      assert.equal(longitudinal.practices.length,1);
+      assert.ok(longitudinal.history.some((item:{entry_id:string;repeated_theme:boolean})=>item.entry_id===transferTheme.id&&!item.repeated_theme));
+      assert.equal(await page.locator("#essay-versions meter").count(),4);
+      await page.getByRole("heading",{name:/ITA · evolução/}).waitFor();
+      await page.getByRole("heading",{name:/ENEM · evolução/}).waitFor();
+      if(process.env.ATLAS_BROWSER_EVIDENCE){
+        await mkdir(process.env.ATLAS_BROWSER_EVIDENCE,{recursive:true});
+        await page.screenshot({path:join(process.env.ATLAS_BROWSER_EVIDENCE,"redacao-mobile.png"),fullPage:true});
+      }
     } finally { await browser.close(); }
   } finally {
     if (server?.listening) await new Promise<void>((resolve) => server!.close(() => resolve()));

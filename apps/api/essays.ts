@@ -1,27 +1,22 @@
 import type { Pool } from "pg";
 import { AttemptConflict } from "./open-attempts.ts";
 
-export const enemCompetencies = [
-  "Modalidade escrita formal",
-  "Compreensão do tema e do gênero",
-  "Organização e defesa do ponto de vista",
-  "Coesão e mecanismos linguísticos",
-  "Proposta de intervenção e direitos humanos",
-] as const;
+import {essayPolicies,type EssayPolicy} from "./essay-policy.ts";
+export const enemCompetencies=essayPolicies["enem-2025-v1"].competencies;
 
-export async function registerEssayTheme(pool: Pool, reviewer: string, entry: string, revision: number) {
+export async function registerEssayTheme(pool: Pool, reviewer: string, entry: string, revision: number, policy:EssayPolicy="enem-2025-v1") {
   const result = await pool.query(`
     INSERT INTO essay_theme(entry_id,revision,rubric_version,registered_by)
-    SELECT e.id,r.revision,'enem-2025-v1',$3 FROM editorial_entry e
+    SELECT e.id,r.revision,$4,$3 FROM editorial_entry e
     JOIN editorial_revision r ON r.entry_id=e.id AND r.revision=$2
     WHERE e.id=$1 AND e.kind='open_question' AND e.retired_at IS NULL AND r.state='published'
       AND r.author_id IS DISTINCT FROM $3 AND e.owner_id IS DISTINCT FROM $3
       AND (SELECT count(*)=5 AND bool_and(points=20) FROM editorial_block
         WHERE entry_id=e.id AND revision=r.revision AND kind='rubric')
       AND EXISTS(SELECT 1 FROM editorial_block WHERE entry_id=e.id AND revision=r.revision AND kind='reference'
-        AND url LIKE 'https://www.gov.br/inep/%')
+        AND ($4='enem-2025-v1' AND url LIKE $5 || '%' OR $4='ita-2027-atlas1' AND url=$5))
     ON CONFLICT DO NOTHING
-  `, [entry,revision,reviewer]);
+  `, [entry,revision,reviewer,policy,essayPolicies[policy].sourcePrefix]);
   if (!result.rowCount) throw new AttemptConflict("ESSAY_THEME_NOT_ELIGIBLE");
 }
 
@@ -63,7 +58,7 @@ export async function createEssayAttempt(pool: Pool, user: string, entry: string
 
 export async function essayHistory(pool: Pool, user: string) {
   const { rows } = await pool.query(`
-    SELECT a.id,a.entry_id,a.question_revision,a.created_at,a.state,a.score,r.title,t.rewrite_of,
+    SELECT a.id,a.entry_id,a.question_revision,a.created_at,a.state,a.score,r.title,t.rewrite_of,theme.rubric_version,
       EXISTS (
         SELECT 1 FROM essay_attempt prior JOIN open_attempt o ON o.id=prior.attempt_id
         WHERE o.owner_id=a.owner_id AND o.entry_id=a.entry_id AND (o.created_at,o.id)<(a.created_at,a.id)
@@ -71,8 +66,23 @@ export async function essayHistory(pool: Pool, user: string) {
       (SELECT jsonb_agg(m.score ORDER BY m.criterion) FROM open_attempt_mark m
         WHERE m.attempt_id=a.id AND m.version=a.assessment_version) AS competencies
     FROM essay_attempt t JOIN open_attempt a ON a.id=t.attempt_id
+    JOIN essay_theme theme ON theme.entry_id=t.entry_id AND theme.revision=t.revision
     JOIN editorial_revision r ON r.entry_id=a.entry_id AND r.revision=a.question_revision
     WHERE a.owner_id=$1 ORDER BY a.created_at DESC,a.id DESC LIMIT 120
   `,[user]);
   return rows;
+}
+
+export async function essayPractices(pool:Pool,user:string){
+ return (await pool.query(`SELECT p.id,p.attempt_id,p.assessment_version,p.criterion,p.response,p.created_at
+   FROM essay_practice_response p JOIN open_attempt a ON a.id=p.attempt_id WHERE a.owner_id=$1 ORDER BY p.created_at DESC,p.id LIMIT 120`,[user])).rows;
+}
+export async function saveEssayPractice(pool:Pool,user:string,attempt:string,version:number,criterion:number,response:string){
+ if(!response.trim()||response.length>4000||!Number.isInteger(version)||version<1||!Number.isInteger(criterion)||criterion<0)throw new RangeError("INVALID_PRACTICE_RESPONSE");
+ const result=await pool.query(`INSERT INTO essay_practice_response(attempt_id,assessment_version,criterion,response)
+   SELECT a.id,m.version,m.criterion,$5 FROM open_attempt a JOIN essay_attempt e ON e.attempt_id=a.id
+   JOIN open_attempt_mark m ON m.attempt_id=a.id AND m.version=a.assessment_version
+   WHERE a.id=$1 AND a.owner_id=$2 AND a.state='graded' AND m.version=$3 AND m.criterion=$4 AND m.score<20 RETURNING id`,[attempt,user,version,criterion,response.trim()]);
+ if(!result.rowCount)throw new AttemptConflict("PRACTICE_UNAVAILABLE");
+ return result.rows[0];
 }

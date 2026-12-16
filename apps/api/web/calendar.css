@@ -73,3 +73,7 @@ header a { color: inherit; }
 #diagnostic { margin-top: 20px; max-width: 720px; }
 #actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
 #items article { background: white; border: 1px solid #b8c8bd; border-radius: 10px; margin: 12px 0; padding: 16px; overflow-wrap: anywhere; }
+#essay-versions section { margin: 16px 0; background: #fff; border: 1px solid #b8c8bd; padding: 12px; border-radius: 10px; }
+#essay-versions li { margin: 8px 0; overflow-wrap: anywhere; }
+#essay-versions meter { display: block; width: min(100%, 380px); height: 18px; }
+#essay-feedback form { margin: 12px 0; }
