@@ -1,3 +1,4 @@
+import {reviewNotices,reviewPreference,readReviewNotice} from "./review-notices.ts";
 import {LearningConflict,learningOperation} from "./learning.ts";
 import { deleteStudent, exportStudent } from "./privacy.ts";
 import {essayPolicies,isEssayPolicy} from "./essay-policy.ts";
@@ -108,6 +109,8 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
         "/assets/privacy.js": ["privacy.js", "text/javascript; charset=utf-8"],
         "/diagnostico": ["diagnostic.html", "text/html; charset=utf-8"],
         "/trilha": ["learning.html", "text/html; charset=utf-8"],
+        "/avisos": ["review-notices.html", "text/html; charset=utf-8"],
+        "/assets/review-notices.js": ["review-notices.js", "text/javascript; charset=utf-8"],
         "/assets/learning.js": ["learning.js", "text/javascript; charset=utf-8"],
         "/editorial/diagnostico": ["diagnostic-editor.html", "text/html; charset=utf-8"],
         "/assets/diagnostic.js": ["diagnostic.js", "text/javascript; charset=utf-8"],
@@ -308,6 +311,10 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
         const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);
         json(response,200,{items:await diagnosticItems(pool,actor)});return;
       }
+      if(request.method==="GET" && url.pathname==="/api/v1/review-notices"){
+        const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);
+        json(response,200,await reviewNotices(pool,actor.id));return;
+      }
       if(request.method==="GET" && url.pathname==="/api/v1/learning"){
         const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);
         const goal=url.searchParams.get("goal")??"";if(!uuid.test(goal))throw new HttpError(400);
@@ -343,6 +350,17 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
         }
         const skill=f.get("skill")??"";if(!uuid.test(skill))throw new HttpError(400);
         json(response,201,await draftDiagnosticItem(pool,actor,{skill,family:f.get("family")??"",prompt:f.get("prompt")??"",options:f.getAll("option"),correct:Number(f.get("correct")),difficulty:Number(f.get("difficulty")),seconds:Number(f.get("seconds")),source:f.get("source")??"",rights:f.get("rights")??"",purpose:f.get("purpose")??undefined,dimension:f.get("dimension")??undefined}));return;
+      }
+      if(url.pathname==="/api/v1/review-notices"){
+        const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);
+        const f=await readForm(request);
+        if(f.get("operation")==="preference"&&["true","false"].includes(f.get("email")??"")){
+          json(response,200,await reviewPreference(pool,actor.id,f.get("email")==="true"));return;
+        }
+        const id=f.get("id")??"";
+        if(f.get("operation")!=="read"||!uuid.test(id))throw new HttpError(400);
+        if(!await readReviewNotice(pool,actor.id,id))throw new HttpError(404);
+        json(response,200,await reviewNotices(pool,actor.id));return;
       }
       if(url.pathname==="/api/v1/learning"){
         const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);

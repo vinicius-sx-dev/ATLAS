@@ -1,3 +1,4 @@
+import {scheduleReviewNotices,sendReviewMail} from "./review-notices.ts";
 import { setTimeout } from "node:timers/promises";
 import { Pool } from "pg";
 import { readMailKey } from "../../packages/db/mail-payload.ts";
@@ -21,9 +22,12 @@ for (const signal of ["SIGTERM", "SIGINT"] as const) {
 try {
   while (!stopping) {
     try {
-      if (await sendVerificationMail(pool, smtp, key, publicUrl) === "idle") await setTimeout(1000);
+      await scheduleReviewNotices(pool,key);
+      const identity=await sendVerificationMail(pool,smtp,key,publicUrl);
+      const review=await sendReviewMail(pool,smtp,key,publicUrl);
+      if(identity==="idle"&&review==="idle")await setTimeout(1000);
     } catch {
-      console.error(JSON.stringify({ event: "verification_worker_error" }));
+      console.error(JSON.stringify({ event: "mail_worker_error" }));
       await setTimeout(5000);
     }
   }

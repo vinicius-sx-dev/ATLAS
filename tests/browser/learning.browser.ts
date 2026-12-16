@@ -4,6 +4,9 @@ import {test} from "node:test";
 import {mkdir} from "node:fs/promises";
 import {join} from "node:path";
 import {Pool} from "pg";
+import {SMTPServer} from "smtp-server";
+import {createSmtp} from "../../apps/worker/smtp.ts";
+import {scheduleReviewNotices,sendReviewMail} from "../../apps/worker/review-notices.ts";
 import {chromium,devices,type Page} from "playwright-core";
 import {createAuthServer} from "../../apps/api/http.ts";
 import {hashPassword} from "../../apps/api/identity-secrets.ts";
@@ -16,7 +19,14 @@ test("independent practice, prerequisite gates, unseen checks, remediation, fina
  const [editor,reviewer,user,other]=ids,skills=[randomUUID(),randomUUID()],source=randomUUID(),matrix=randomUUID();
  const password="learning browser fixture";
  let now=Date.parse("2030-01-01T09:00:00Z");
- const server=createAuthServer(pool,randomBytes(32),url,null,()=>new Date(now+=1000));
+ const key=randomBytes(32),server=createAuthServer(pool,key,url,null,()=>new Date(now+=1000));
+ const captured:string[]=[];let rejectFirst=true;
+ const mailServer=new SMTPServer({disabledCommands:["AUTH","STARTTLS"],onData(stream,_session,callback){
+  let message="";stream.setEncoding("utf8");stream.on("data",chunk=>message+=chunk);
+  stream.once("end",()=>{if(rejectFirst){rejectFirst=false;callback(Object.assign(new Error("Temporary test rejection"),{responseCode:451}));}else{captured.push(message);callback();}});
+  stream.once("error",callback);
+ }});
+ let mailStarted=false;
  try{
   await pool.query(`INSERT INTO atlas_user(id,email,password_hash,verified_at,role) SELECT id,id::text||'@example.test',$1,now(),role FROM unnest($2::uuid[],$3::text[]) AS t(id,role)`,[await hashPassword(password),ids,["editor","reviewer","student","student"]]);
   await pool.query(`INSERT INTO curriculum_source(id,url,title,publisher,consulted_on,edition_label,rights_note) VALUES($1,'https://example.test','Fixture','Fixture',current_date,$1::uuid::text,'Test only')`,[source]);
@@ -99,20 +109,65 @@ test("independent practice, prerequisite gates, unseen checks, remediation, fina
    await secondTask.getByRole("button",{name:"Aceitar"}).click();
    await secondTask.getByText("Aceita",{exact:true}).waitFor();
    assert.equal((await post({operation:"start",kind:"retention",task:state.maintenance[1].id})).status(),409);
+   await desktop.goto(new URL("/avisos",url).href);
+   await desktop.getByText("Nenhum aviso registrado.").waitFor();
+   assert.equal(await desktop.getByLabel("Receber por e-mail lembretes de revisões aceitas").isChecked(),false);
+   await desktop.getByLabel("Receber por e-mail lembretes de revisões aceitas").check();
+   await desktop.getByRole("button",{name:"Salvar preferência"}).click();
+   await desktop.getByText("Preferência salva.").waitFor();
+   await new Promise<void>((resolve,reject)=>{mailServer.once("error",reject);mailServer.listen(0,"127.0.0.1",resolve);});mailStarted=true;
+   const listener=mailServer.server.address();assert.ok(listener&&typeof listener!=="string");
+   const smtp=createSmtp({NODE_ENV:"test",MAIL_MODE:"mailpit",SMTP_HOST:"127.0.0.1",SMTP_PORT:String(listener.port),SMTP_SECURE:"false",SMTP_REQUIRE_TLS:"false",MAIL_FROM_NAME:"Atlas",MAIL_FROM_ADDRESS:"atlas@example.test"});
    now+=31*86_400_000;
+   const scheduled=await Promise.all([scheduleReviewNotices(pool,key,new Date(now)),scheduleReviewNotices(pool,key,new Date(now))]);
+   assert.equal(scheduled.reduce((sum,x)=>sum+x.queued,0),1);
+   assert.equal((await scheduleReviewNotices(pool,key,new Date(now))).queued,0);
+   assert.equal(await sendReviewMail(pool,smtp,key,url,new Date(now)),"retry");
+   assert.equal(await sendReviewMail(pool,smtp,key,url,new Date(now)),"idle");
+   now+=61_000;
+   assert.deepEqual((await Promise.all([sendReviewMail(pool,smtp,key,url,new Date(now)),sendReviewMail(pool,smtp,key,url,new Date(now))])).sort(),["accepted","idle"]);
+   assert.equal(captured.length,1);
+   const wire=captured[0].replace(/=\r?\n/g,"").replaceAll("=3D","=");
+   assert.ok(wire.includes("/trilha?goal="+goal));
+   await desktop.reload();
+   await desktop.getByRole("link",{name:"Abrir trilha"}).waitFor();
+   const notices=(await (await context.request.get(new URL("/api/v1/review-notices",url).href)).json()).notices;
+   assert.equal(notices.length,1);assert.equal(notices[0].email_status,"accepted");
+   assert.equal((await outsider.request.post(new URL("/api/v1/review-notices",url).href,{headers:{origin:url.origin},form:{operation:"read",id:notices[0].id}})).status(),404);
+   await desktop.getByRole("button",{name:"Marcar como lido"}).click();
+   await desktop.getByRole("button",{name:"Marcar como lido"}).waitFor({state:"hidden"});
+   await desktop.getByRole("link",{name:"Abrir trilha"}).click();
+   await desktop.getByText(/Proficiência objetiva interna aprovada/).waitFor();
+
    await secondTask.getByRole("button",{name:"Iniciar revisão quando devida"}).click();
    await answerForm(phone,16,true);
    assert.ok((await read()).proficient);
    await secondTask.getByText("Concluída",{exact:true}).waitFor();
+   const thirdTask=phone.locator("#tasks article").nth(2);
+   await thirdTask.getByRole("button",{name:"Aceitar"}).click();
+   await thirdTask.getByText("Aceita",{exact:true}).waitFor();
+   now+=30*86_400_000;
+   assert.equal((await scheduleReviewNotices(pool,key,new Date(now))).queued,1);
+   await desktop.goto(new URL("/avisos",url).href);
+   await desktop.getByLabel("Receber por e-mail lembretes de revisões aceitas").waitFor();
+   await desktop.getByLabel("Receber por e-mail lembretes de revisões aceitas").uncheck();
+   await desktop.getByRole("button",{name:"Salvar preferência"}).click();
+   await desktop.getByText("Preferência salva.").waitFor();
+   assert.equal(await sendReviewMail(pool,smtp,key,url,new Date(now)),"idle");
+   assert.equal(captured.length,1);
+   const mailJobs=await pool.query("SELECT status,attempts,encrypted_payload FROM mail_outbox WHERE user_id=$1 AND kind='study_review' ORDER BY created_at",[user]);
+   assert.deepEqual(mailJobs.rows,[{status:"accepted",attempts:2,encrypted_payload:null},{status:"expired",attempts:0,encrypted_payload:null}]);
+
    const {rows:[counts]}=await pool.query(`SELECT count(*)::int total,count(DISTINCT i.family)::int families FROM learning_assessment_item r JOIN learning_assessment a ON a.id=r.assessment_id JOIN diagnostic_item i ON i.id=r.item_id WHERE a.goal_id=$1`,[goal]);
    assert.equal(counts.total,counts.families);
    assert.equal(counts.total,80);
    assert.ok(await phone.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
    assert.deepEqual(errors,[]);
-   if(process.env.ATLAS_BROWSER_EVIDENCE){await mkdir(process.env.ATLAS_BROWSER_EVIDENCE,{recursive:true});await phone.screenshot({path:join(process.env.ATLAS_BROWSER_EVIDENCE,"trilha-mobile.png"),fullPage:true});await desktop.reload();await desktop.getByText(/Proficiência objetiva interna aprovada/).waitFor();await desktop.screenshot({path:join(process.env.ATLAS_BROWSER_EVIDENCE,"trilha-desktop.png"),fullPage:true});}
+   if(process.env.ATLAS_BROWSER_EVIDENCE){await mkdir(process.env.ATLAS_BROWSER_EVIDENCE,{recursive:true});await phone.screenshot({path:join(process.env.ATLAS_BROWSER_EVIDENCE,"trilha-mobile.png"),fullPage:true});await desktop.goto(new URL("/trilha",url).href);await desktop.getByText(/Proficiência objetiva interna aprovada/).waitFor();await desktop.screenshot({path:join(process.env.ATLAS_BROWSER_EVIDENCE,"trilha-desktop.png"),fullPage:true});}
   }finally{await browser.close();}
  }finally{
   if(server.listening)await new Promise<void>(resolve=>server.close(()=>resolve()));
+  if(mailStarted)await new Promise<void>(resolve=>mailServer.close(resolve));
   await pool.query("DELETE FROM student_goal WHERE user_id=ANY($1::uuid[])",[ids]);
   await pool.query("DELETE FROM diagnostic_item WHERE skill_id=ANY($1::uuid[])",[skills]);
   await pool.query("DELETE FROM curriculum_prerequisite WHERE matrix_id=$1",[matrix]);

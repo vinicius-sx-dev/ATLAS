@@ -7,7 +7,7 @@ A última execução CI integral confirmada antes deste checkpoint é [498946463
 | Critério | Resultado no checkpoint | Evidências executadas | Falta determinante |
 |---|---|---|---|
 | C01 Currículo e seed | REPROVADO | `goals.test.ts`, `seed-curriculum.test.ts`, CMS Chromium; replay sem duplicata de três matrizes candidatas (120, 49, 55 membros) | Conferir matriz atual e retificações, revisão humana, acervo publicado e demais blueprints |
-| C02 SMTP e agendador | REPROVADO | `http.test.ts`, `verification-mail.test.ts`, auth Chromium, SMTP loopback, Compose | Scheduler revisionário, proficiência, preferências e push opt-in |
+| C02 SMTP e agendador | REPROVADO | `http.test.ts`, `verification-mail.test.ts`, auth Chromium, SMTP loopback, Compose, `learning.browser.ts` scheduler revisionário, preferência e retry | Push opt-in, vínculo revisionário com calendário e validação integral dos casos C02 |
 | C03 Knowledge tracing | REPROVADO | BKT, FSRS, DKT/AKT CPU, `diagnostic.browser.ts` divergência, expiração, isolamento | Ledger unificado, blueprint e corpus adequados, governança/registry e pipeline avaliação |
 | C04 Grafo e proficiência | REPROVADO | `curriculum.test.ts`, `goals.test.ts`, `learning.browser.ts` rejeições, ordenação, gate objetivo, prova inédita, reforço e manutenção opcional | Agrupamento de módulos, agenda por capacidade, remediação de conteúdo, discursivas e alertas |
 | C05 Calendário | APROVADO | `calendar.browser.ts` e `study-calendar.test.ts`: C05-a, C05-b e C05-c; persistência, troca, cancelamento, undo, relógio controlado, estados cromáticos e texto, mouse/toque/teclado, quatro resoluções | Nenhuma lacuna própria dos casos de C05; o planejamento de novos módulos e alertas é avaliado nos critérios C04/C09/C02 |
