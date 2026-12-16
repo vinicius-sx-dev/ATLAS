@@ -77,3 +77,10 @@ header a { color: inherit; }
 #essay-versions li { margin: 8px 0; overflow-wrap: anywhere; }
 #essay-versions meter { display: block; width: min(100%, 380px); height: 18px; }
 #essay-feedback form { margin: 12px 0; }
+.learning-module { margin: 10px 0; padding: 12px; border: 1px solid #b8c8bd; border-radius: 10px; background: #fff; overflow-wrap: anywhere; }
+.learning-module h3 { margin: 0; }
+.learning-module button { margin: 4px 4px 4px 0; }
+#assessment { margin-block: 20px; padding: 12px; background: #fff; border-radius: 10px; overflow-wrap: anywhere; }
+#assessment fieldset { min-width: 0; }
+#assessment input[type=radio] { width: auto; min-height: auto; margin-inline-end: 8px; }
+#assessment label { display: flex; align-items: center; padding-block: 8px; }

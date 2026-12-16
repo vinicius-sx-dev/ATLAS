@@ -1,0 +1,50 @@
+const el=id=>document.getElementById(id), endpoint='/api/v1/learning';
+const labels={practice:'Prática independente',module_check:'Avaliação de habilidade',proficiency:'Proficiência interna',retention:'Prova de retenção',application:'Aplicação',transfer:'Transferência',passed:'Aprovado',failed:'Não aprovado',abandoned:'Encerrado sem concluir',offered:'Proposta',accepted:'Aceita',skipped:'Recusada',completed:'Concluída'};
+let state=null,busy=false;
+const status=t=>el('status').textContent=t;
+const node=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n;};
+async function request(url,body){const r=await fetch(url,body?{method:'POST',body:new URLSearchParams(body)}:{});const result=await r.json();if(!r.ok)throw new Error(result.error??'HTTP '+r.status);return result;}
+function button(text,action){const b=node('button',text);b.type='button';b.onclick=action;return b;}
+function draw(s){
+  state=s;
+  const title=id=>s.modules.find(m=>m.id===id)?.title??id;
+  const modules=el('modules');modules.replaceChildren();
+  for(const m of s.modules){
+    const article=node('article','');article.className='learning-module';
+    article.append(node('h3',m.subject+' · '+m.title),node('p',m.mastered?'Avaliação objetiva aprovada':m.blocked.length?'Bloqueada · pré-requisitos: '+m.blocked.map(title).join(', '):m.remediation?'Reforço necessário · nova prática e avaliação inéditas':m.practiceReady?'Prática aprovada · avaliação disponível quando elegível':'Prática independente necessária'));
+    if(m.retryAt&&!m.mastered)article.append(node('p','Nova avaliação a partir de '+new Date(m.retryAt).toLocaleString('pt-BR')));
+    if(m.canPractice)article.append(button('Iniciar prática',()=>action('start',{kind:'practice',skill:m.id})));
+    if(m.canCheck)article.append(button('Iniciar avaliação',()=>action('start',{kind:'module_check',skill:m.id})));
+    modules.append(article);
+  }
+  el('proficiency').textContent=s.proficient?'Proficiência objetiva interna aprovada. Não é certificação geral de domínio.':s.canProficiency?'Habilidades aprovadas; prova final inédita disponível.':'Bloqueada até aprovação nas habilidades selecionadas.';
+  el('final').hidden=!s.canProficiency;
+  const a=s.assessment;
+  el('assessment').hidden=!a;
+  if(a){
+    el('assessment-title').textContent=labels[a.kind];el('progress').textContent=a.progress.answered+' de '+a.progress.total+' respondidas';
+    el('deadline').textContent='Prazo: '+new Date(a.deadlineAt).toLocaleString('pt-BR');
+    if(a.current){el('prompt').textContent=a.current.prompt;el('choices').replaceChildren();
+      a.current.options.forEach((o,i)=>{const label=node('label',o),input=document.createElement('input');input.type='radio';input.name='choice';input.value=i;input.required=true;label.prepend(input);el('choices').append(label);});}
+  }
+  el('result').hidden=!s.latest;
+  if(s.latest){el('outcome').textContent=labels[s.latest.kind]+' · '+labels[s.latest.status];el('marks').replaceChildren(...s.latest.results.map(r=>node('li',title(r.skill_id)+' · '+labels[r.dimension]+': '+r.correct+'/'+r.total+' acertos; '+r.answered+' respondidas')));}
+  el('maintenance').hidden=!s.maintenance.length;el('tasks').replaceChildren();
+  for(const t of s.maintenance){
+    const article=node('article','');article.className='learning-module';article.append(node('h3','Revisão de '+new Date(t.due_at).toLocaleDateString('pt-BR')),node('p',labels[t.status]));
+    if(t.status!=='completed'){
+      if(t.status!=='accepted')article.append(button('Aceitar',()=>action('accept',{task:t.id})));
+      if(t.status!=='skipped')article.append(button('Recusar',()=>action('skip',{task:t.id})));
+      article.append(button('Adiar 7 dias',()=>action('defer',{task:t.id})));
+      if(t.status==='accepted'&&!a)article.append(button('Iniciar revisão quando devida',()=>action('start',{kind:'retention',task:t.id})));
+    }
+    el('tasks').append(article);
+  }
+}
+async function load(){const goal=el('goal').value;if(goal){const result=await request(endpoint+'?'+new URLSearchParams({goal}));if(el('goal').value===goal)draw(result);}}
+async function action(operation,extra={}){if(busy)return;busy=true;el('goal').disabled=true;try{draw(await request(endpoint,{goal:el('goal').value,operation,...extra}));status('');}catch(e){const messages={INSUFFICIENT_UNSEEN_ITEMS:'O banco ainda não possui questões inéditas suficientes em todas as dimensões.',EVIDENCE_OR_PREREQUISITE_GATE:'Pré-requisitos, prática ou prazo ainda não atendidos.',MAINTENANCE_NOT_DUE:'A revisão ainda não está devida.'};status(messages[e.message]??e.message);await load().catch(()=>{});}finally{busy=false;el('goal').disabled=false;}}
+el('goal').onchange=()=>load().catch(e=>status(e.message));
+el('final').onclick=()=>action('start',{kind:'proficiency'});
+el('answer').onsubmit=e=>{e.preventDefault();const a=state.assessment;action('answer',{id:a.id,revision:a.revision,position:a.current.position,choice:new FormData(e.target).get('choice')});};
+el('abandon').onclick=()=>{if(confirm('Encerrar? As questões reservadas não serão reutilizadas.'))action('abandon',{id:state.assessment.id,revision:state.assessment.revision});};
+try{await request('/api/v1/session');const data=await request('/api/v1/goals');for(const g of data.goals){const option=node('option',g.objective+' · '+g.edition+' · '+g.phase);option.value=g.id;el('goal').append(option);}el('workspace').hidden=false;if(data.goals.length)await load();else status('Crie um objetivo antes de iniciar a trilha.');}catch(e){status('Entre no Atlas pelo calendário. '+e.message);}

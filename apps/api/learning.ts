@@ -1,0 +1,151 @@
+import type {Pool,PoolClient} from "pg";
+import {orderCurriculum} from "../../packages/domain/curriculum.ts";
+import {EditorialDenied} from "./editorial.ts";
+
+export class LearningConflict extends Error {}
+const policy="objective-skill-gate-v1";
+// Engineering policy, not a calibrated measure of mastery.
+const minimum={application:6,transfer:2} as const;
+const threshold=0.8;
+const day=86_400_000;
+type Kind="practice"|"module_check"|"proficiency"|"retention";
+type Assessment={id:string;goal_id:string;skill_id:string|null;kind:Kind;status:string;revision:number;deadline_at:Date;completed_at:Date|null;created_at:Date};
+type Skill={id:string;title:string;subject:string;prerequisites:string[]};
+type Count={skill_id:string;dimension:string;total:number;correct:number;answered:number};
+
+async function counts(c:PoolClient,assessment:string):Promise<Count[]>{
+  return (await c.query<Count>(`SELECT i.skill_id,i.dimension,count(*)::int AS total,
+    count(*) FILTER(WHERE ai.correct)::int AS correct,count(ai.choice)::int AS answered
+    FROM learning_assessment_item ai JOIN diagnostic_item i ON i.id=ai.item_id WHERE ai.assessment_id=$1
+    GROUP BY i.skill_id,i.dimension ORDER BY i.skill_id,i.dimension`,[assessment])).rows;
+}
+async function settle(c:PoolClient,a:Assessment,now:Date,abandon=false){
+  const results=await counts(c,a.id);
+  const passed=!abandon&&results.length>0&&results.every(r=>r.answered===r.total&&r.correct/r.total>=threshold);
+  a.status=abandon?"abandoned":passed?"passed":"failed";
+  a.completed_at=now;a.revision++;
+  await c.query("UPDATE learning_assessment SET status=$2,completed_at=$3,revision=$4 WHERE id=$1",[a.id,a.status,now,a.revision]);
+  if(a.kind==="proficiency"&&passed){
+    await c.query(`INSERT INTO learning_maintenance(goal_id,proficiency_id,cadence_days,due_at)
+      SELECT $1,$2,step,$3::timestamptz+step*interval '1 day' FROM unnest(ARRAY[7,30,60,90]) step ON CONFLICT DO NOTHING`,[a.goal_id,a.id,now]);
+  }
+  if(a.kind==="retention"){
+    await c.query("UPDATE learning_maintenance SET status='completed' WHERE assessment_id=$1",[a.id]);
+  }
+}
+async function active(c:PoolClient,goal:string,now:Date):Promise<Assessment|undefined>{
+  const a=(await c.query<Assessment>("SELECT * FROM learning_assessment WHERE goal_id=$1 AND status='active' FOR UPDATE",[goal])).rows[0];
+  if(a&&now>=a.deadline_at){await settle(c,a,now);return undefined;}
+  return a;
+}
+async function view(c:PoolClient,goal:string,now:Date){
+  const skills=(await c.query<Skill>(`SELECT s.id,s.title,s.subject,coalesce(array_agg(p.prerequisite_id ORDER BY p.prerequisite_id) FILTER(WHERE p.prerequisite_id IS NOT NULL),'{}') AS prerequisites
+    FROM student_goal_skill gs JOIN curriculum_skill s ON s.id=gs.skill_id LEFT JOIN curriculum_prerequisite p ON p.matrix_id=gs.matrix_id AND p.skill_id=s.id
+    WHERE gs.goal_id=$1 GROUP BY s.id ORDER BY s.subject,s.title,s.id`,[goal])).rows;
+  const order=orderCurriculum(skills.map(s=>({id:s.id,prerequisiteIds:s.prerequisites})),skills.map(s=>s.id));
+  const history=(await c.query<Assessment>("SELECT * FROM learning_assessment WHERE goal_id=$1 ORDER BY created_at DESC,id DESC",[goal])).rows;
+  const mastered=new Set<string>();
+  const final=history.find(a=>a.kind==="proficiency"&&a.status==="passed");
+  const finalFailed=history.find(a=>a.kind==="proficiency"&&a.status==="failed");
+  // A failed final requires new practice and module checks in every failing skill,
+  // not replay of the prior form. Successful checks remain in the history.
+  const finalGaps=new Set<string>();
+  if(finalFailed&&!final){
+    for(const r of await counts(c,finalFailed.id)) if(r.correct/r.total<threshold||r.answered!==r.total)finalGaps.add(r.skill_id);
+  }
+  const modules=order.map(id=>{
+    const skill=skills.find(s=>s.id===id)!;
+    const check=history.find(a=>a.skill_id===id&&a.kind==="module_check"&&a.status!=="active");
+    const gap=finalGaps.has(id)&&(!check?.completed_at||check.completed_at<=finalFailed!.completed_at!);
+    if(!gap&&check?.status==="passed")mastered.add(id);
+    return {skill,check,gap};
+  });
+  const live=history.find(a=>a.status==="active");
+  const moduleView=modules.map(({skill,check,gap})=>{
+    const blocked=skill.prerequisites.filter(id=>!mastered.has(id));
+    const remediationAt=gap?finalFailed!.completed_at:check?.status!=="passed"?check?.completed_at:null;
+    const practice=history.find(a=>a.skill_id===skill.id&&a.kind==="practice"&&a.status==="passed"&&(!remediationAt||a.completed_at!>remediationAt));
+    const retryAt=remediationAt?new Date(remediationAt.getTime()+day):null;
+    return {...skill,blocked,mastered:mastered.has(skill.id),remediation:!!remediationAt,practiceReady:!!practice,
+      canPractice:!blocked.length&&!mastered.has(skill.id)&&!live,
+      canCheck:!blocked.length&&!mastered.has(skill.id)&&!!practice&&!live&&(!retryAt||now>=retryAt),
+      retryAt:retryAt?.toISOString()??null};
+  });
+  const maintenance=(await c.query("SELECT id,due_at,status FROM learning_maintenance WHERE goal_id=$1 ORDER BY due_at",[goal])).rows;
+  const current=live?(await c.query(`SELECT ai.position,i.prompt,i.options,i.dimension FROM learning_assessment_item ai JOIN diagnostic_item i ON i.id=ai.item_id
+      WHERE ai.assessment_id=$1 AND ai.choice IS NULL ORDER BY ai.position LIMIT 1`,[live.id])).rows[0]??null:null;
+  const progress=live?(await c.query("SELECT count(choice)::int AS answered,count(*)::int AS total FROM learning_assessment_item WHERE assessment_id=$1",[live.id])).rows[0]:null;
+  const latest=history.find(a=>a.status!=="active");
+  return {policy,threshold,minimum,modules:moduleView,proficient:!!final,
+    canProficiency:!final&&!live&&moduleView.length>0&&moduleView.every(m=>m.mastered),
+    assessment:live?{id:live.id,kind:live.kind,revision:live.revision,deadlineAt:live.deadline_at,progress,current}:null,
+    latest:latest?{id:latest.id,kind:latest.kind,status:latest.status,completedAt:latest.completed_at,results:await counts(c,latest.id)}:null,
+    maintenance};
+}
+type Input={goal:string;operation:string;kind?:Kind;skill?:string;id?:string;revision?:number;position?:number;choice?:number;task?:string};
+export async function learningOperation(pool:Pool,user:string,input:Input,now=new Date()){
+  const c=await pool.connect();
+  try{
+    await c.query("BEGIN");
+    await c.query("SELECT id FROM atlas_user WHERE id=$1 FOR UPDATE",[user]);
+    if(!(await c.query("SELECT 1 FROM student_goal WHERE id=$1 AND user_id=$2",[input.goal,user])).rowCount)throw new EditorialDenied();
+    let a=await active(c,input.goal,now);
+    const state=await view(c,input.goal,now);
+    if(input.operation==="start"){
+      if(a)throw new LearningConflict("ASSESSMENT_ALREADY_ACTIVE");
+      const kind=input.kind!;
+      const module=state.modules.find(m=>m.id===input.skill);
+      if((kind==="practice"&&!module?.canPractice)||(kind==="module_check"&&!module?.canCheck)||(kind==="proficiency"&&!state.canProficiency))throw new LearningConflict("EVIDENCE_OR_PREREQUISITE_GATE");
+      if(!["practice","module_check","proficiency","retention"].includes(kind))throw new RangeError("INVALID_ASSESSMENT_KIND");
+      if(kind==="retention"&&!state.maintenance.some(t=>t.id===input.task&&t.status==="accepted"&&now>=t.due_at))throw new LearningConflict("MAINTENANCE_NOT_DUE");
+      const requested=module&&["practice","module_check"].includes(kind)?[module.id]:state.modules.map(m=>m.id);
+      const selected:{id:string;family:string;expected_seconds:number}[]=[];
+      const candidates=(await c.query<{id:string;skill_id:string;dimension:keyof typeof minimum;family:string;expected_seconds:number;difficulty:number}>(`
+        SELECT i.id,i.skill_id,i.dimension,i.family,i.expected_seconds,i.difficulty FROM diagnostic_item i
+        WHERE i.purpose=$2 AND i.skill_id=ANY($3::uuid[]) AND i.published_at IS NOT NULL
+        AND NOT EXISTS(SELECT 1 FROM diagnostic_response r JOIN diagnostic_item old ON old.id=r.item_id JOIN diagnostic_session ds ON ds.id=r.session_id JOIN student_goal g ON g.id=ds.goal_id WHERE g.user_id=$1 AND old.family=i.family)
+        AND NOT EXISTS(SELECT 1 FROM learning_assessment_item r JOIN diagnostic_item old ON old.id=r.item_id JOIN learning_assessment la ON la.id=r.assessment_id JOIN student_goal g ON g.id=la.goal_id WHERE g.user_id=$1 AND old.family=i.family)
+        AND NOT EXISTS(SELECT 1 FROM editorial_entry e WHERE e.kind='open_question' AND e.family=i.family)
+        ORDER BY i.difficulty,i.family,i.id`,[user,kind,requested])).rows;
+      const used=new Set<string>();
+      for(const skill of requested)for(const dimension of ["application","transfer"] as const){
+        // Two items from each editorial difficulty band for application;
+        // at least one advanced transfer item. Remaining slots fill deterministically.
+        const available=candidates.filter(i=>i.skill_id===skill&&i.dimension===dimension);
+        const take=(difficulty?:number)=>{
+          const item=available.find(i=>!used.has(i.family)&&(difficulty===undefined||i.difficulty===difficulty));
+          if(!item)throw new LearningConflict("INSUFFICIENT_UNSEEN_ITEMS");
+          used.add(item.family);selected.push(item);
+        };
+        const bands=dimension==="application"?[1,1,2,2,3,3]:[3];
+        for(const d of bands)take(d);
+        for(let i=bands.length;i<minimum[dimension];i++)take();
+      }
+      if(!selected.length)throw new LearningConflict("EMPTY_ASSESSMENT");
+      const duration=selected.reduce((sum,i)=>sum+i.expected_seconds,0);
+      a=(await c.query<Assessment>(`INSERT INTO learning_assessment(goal_id,skill_id,kind,policy,created_at,deadline_at)
+        VALUES($1,$2,$3,$4,$5,$6) RETURNING *`,[input.goal,["practice","module_check"].includes(kind)?module!.id:null,kind,policy,now,new Date(now.getTime()+duration*1000)])).rows[0];
+      await c.query(`INSERT INTO learning_assessment_item(assessment_id,position,item_id) SELECT $1,ordinality,id FROM unnest($2::uuid[]) WITH ORDINALITY AS items(id,ordinality)`,[a.id,selected.map(i=>i.id)]);
+      if(kind==="retention")await c.query("UPDATE learning_maintenance SET assessment_id=$2 WHERE id=$1",[input.task,a.id]);
+    }else if(input.operation==="answer"||input.operation==="abandon"){
+      if(!a||input.id!==a.id||input.revision!==a.revision)throw new LearningConflict("STALE_ASSESSMENT");
+      if(input.operation==="abandon")await settle(c,a,now,true);
+      else{
+        if(!Number.isInteger(input.choice)||input.choice!<0||input.choice!>3||!Number.isInteger(input.position))throw new RangeError("INVALID_ANSWER");
+        const r=await c.query(`UPDATE learning_assessment_item ai SET choice=$3,correct=(i.correct_index=$3),answered_at=$4 FROM diagnostic_item i
+          WHERE ai.item_id=i.id AND ai.assessment_id=$1 AND ai.position=$2 AND ai.choice IS NULL
+          AND ai.position=(SELECT min(position) FROM learning_assessment_item WHERE assessment_id=$1 AND choice IS NULL)`,[a.id,input.position,input.choice,now]);
+        if(r.rowCount!==1)throw new LearningConflict("ITEM_NOT_CURRENT");
+        if(!(await c.query("SELECT 1 FROM learning_assessment_item WHERE assessment_id=$1 AND choice IS NULL",[a.id])).rowCount)await settle(c,a,now);
+        else await c.query("UPDATE learning_assessment SET revision=revision+1 WHERE id=$1",[a.id]);
+      }
+    }else if(["accept","skip","defer"].includes(input.operation)){
+      const task=state.maintenance.find(t=>t.id===input.task);
+      if(!task||task.status==="completed")throw new LearningConflict("TASK_UNAVAILABLE");
+      const result=await c.query(`UPDATE learning_maintenance SET status=$2,due_at=CASE WHEN $3 THEN greatest(due_at,$4::timestamptz)+interval '7 days' ELSE due_at END
+        WHERE id=$1 AND assessment_id IS NULL`,[input.task,input.operation==="skip"?"skipped":"accepted",input.operation==="defer",now]);
+      if(!result.rowCount)throw new LearningConflict("TASK_UNAVAILABLE");
+    }else if(input.operation!=="read")throw new RangeError("INVALID_OPERATION");
+    const result=await view(c,input.goal,now);await c.query("COMMIT");return result;
+  }catch(error){await c.query("ROLLBACK");throw error;}finally{c.release();}
+}

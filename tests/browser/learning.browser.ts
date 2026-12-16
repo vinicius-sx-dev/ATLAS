@@ -1,0 +1,126 @@
+import assert from "node:assert/strict";
+import {randomBytes,randomUUID} from "node:crypto";
+import {test} from "node:test";
+import {mkdir} from "node:fs/promises";
+import {join} from "node:path";
+import {Pool} from "pg";
+import {chromium,devices,type Page} from "playwright-core";
+import {createAuthServer} from "../../apps/api/http.ts";
+import {hashPassword} from "../../apps/api/identity-secrets.ts";
+import {draftDiagnosticItem,publishDiagnosticItem} from "../../apps/api/diagnostics.ts";
+
+const connectionString=process.env.ATLAS_TEST_DATABASE_URL;
+if(!connectionString)throw new Error("ATLAS_TEST_DATABASE_URL required");
+test("independent practice, prerequisite gates, unseen checks, remediation, final and optional maintenance",async()=>{
+ const pool=new Pool({connectionString}),url=new URL("http://127.0.0.1"),ids=Array.from({length:4},()=>randomUUID());
+ const [editor,reviewer,user,other]=ids,skills=[randomUUID(),randomUUID()],source=randomUUID(),matrix=randomUUID();
+ const password="learning browser fixture";
+ let now=Date.parse("2030-01-01T09:00:00Z");
+ const server=createAuthServer(pool,randomBytes(32),url,null,()=>new Date(now+=1000));
+ try{
+  await pool.query(`INSERT INTO atlas_user(id,email,password_hash,verified_at,role) SELECT id,id::text||'@example.test',$1,now(),role FROM unnest($2::uuid[],$3::text[]) AS t(id,role)`,[await hashPassword(password),ids,["editor","reviewer","student","student"]]);
+  await pool.query(`INSERT INTO curriculum_source(id,url,title,publisher,consulted_on,edition_label,rights_note) VALUES($1,'https://example.test','Fixture','Fixture',current_date,$1::uuid::text,'Test only')`,[source]);
+  await pool.query(`INSERT INTO curriculum_matrix(id,objective,edition,phase,version,source_id,published_at) VALUES($1,'Trilha teste',$1::uuid::text,'test',1,$2,now())`,[matrix,source]);
+  await pool.query(`INSERT INTO curriculum_skill(id,code,subject,title) SELECT id,id::text,'Matemática',title FROM unnest($1::uuid[],$2::text[]) AS t(id,title)`,[skills,["Fundamento","Desdobramento"]]);
+  await pool.query("INSERT INTO curriculum_matrix_skill(matrix_id,skill_id,source_locator) SELECT $1,id,'fixture' FROM unnest($2::uuid[]) id",[matrix,skills]);
+  await pool.query("INSERT INTO curriculum_prerequisite(matrix_id,skill_id,prerequisite_id) VALUES($1,$2,$3)",[matrix,skills[1],skills[0]]);
+  const goal=(await pool.query("INSERT INTO student_goal(user_id,matrix_id,target_date) VALUES($1,$2,'2031-01-01') RETURNING id",[user,matrix])).rows[0].id;
+  await pool.query("INSERT INTO student_goal_skill(goal_id,matrix_id,skill_id) SELECT $1,$2,id FROM unnest($3::uuid[]) id",[goal,matrix,skills]);
+  // All items are isolated fixtures, not a production corpus. Author and reviewer
+  // pass the actual services so the fixture follows the same independent gate.
+  for(const [index,skill] of skills.entries())for(const kind of ["practice","module_check","proficiency","retention"]){
+   const forms=index===0&&["practice","module_check"].includes(kind)?2:1;
+   for(let form=0;form<forms;form++)for(let i=0;i<8;i++){
+    const item=await draftDiagnosticItem(pool,{id:editor,role:"editor"},{skill,purpose:kind,dimension:i<6?"application":"transfer",family:`${skill}-${kind.replaceAll("_","-")}-${form}-${i}`,prompt:`Fixture ${index} ${kind} ${form} ${i}`,options:["Resposta A","Resposta B","Resposta C","Resposta D"],correct:0,difficulty:i<6?i%3+1:3,seconds:60,source:"https://example.test",rights:"Fixture de teste"});
+    await publishDiagnosticItem(pool,{id:reviewer,role:"reviewer"},item.id);
+   }
+  }
+  await new Promise<void>((resolve,reject)=>{server.once("error",reject);server.listen(0,"127.0.0.1",resolve);});
+  const address=server.address();assert.ok(address&&typeof address!=="string");url.port=String(address.port);
+  const browser=await chromium.launch({executablePath:process.env.ATLAS_BROWSER_EXECUTABLE});
+  try{
+   const context=await browser.newContext({viewport:{width:1440,height:900}});
+   const mobile=await browser.newContext(devices["Pixel 7"]);
+   const outsider=await browser.newContext();
+   for(const [ctx,id] of [[context,user],[mobile,user],[outsider,other]] as const){
+    assert.equal((await ctx.request.post(new URL("/api/v1/login",url).href,{headers:{origin:url.origin},form:{email:id+"@example.test",password}})).status(),204);
+   }
+   const desktop=await context.newPage(),phone=await mobile.newPage();
+   const errors:string[]=[];for(const page of [desktop,phone]){page.setDefaultTimeout(9000);page.on("pageerror",e=>errors.push(e.message));}
+   const endpoint=new URL("/api/v1/learning",url).href,read=async()=>await (await context.request.get(endpoint+"?goal="+goal)).json();
+   const post=async(form:Record<string,string>)=>await context.request.post(endpoint,{headers:{origin:url.origin},form:{goal,...form}});
+   assert.equal((await outsider.request.get(endpoint+"?goal="+goal)).status(),403);
+   await desktop.goto(new URL("/trilha",url).href);
+   await desktop.getByText("Bloqueada · pré-requisitos: Fundamento").waitFor();
+   assert.equal((await post({operation:"start",kind:"module_check",skill:skills[0]})).status(),409);
+   assert.equal((await post({operation:"start",kind:"practice",skill:skills[1]})).status(),409);
+   assert.equal((await post({operation:"start",kind:"proficiency"})).status(),409);
+   const module=(p:Page,title:string)=>p.locator(".learning-module").filter({has:p.getByRole("heading",{name:"Matemática · "+title,exact:true})});
+   async function answerForm(page:Page,n:number,good:boolean){
+    await page.locator("#assessment").waitFor();
+    for(let i=0;i<n;i++){
+     await page.getByText(i+" de "+n+" respondidas",{exact:true}).waitFor();
+     await page.getByRole("radio",{name:good?"Resposta A":"Resposta B",exact:true}).check();
+     await page.getByRole("button",{name:"Confirmar resposta"}).click();
+    }
+    await page.locator("#assessment").waitFor({state:"hidden"});
+   }
+   await module(desktop,"Fundamento").getByRole("button",{name:"Iniciar prática"}).click();
+   await desktop.locator("#assessment").waitFor();
+   const first=await read();assert.equal(first.assessment.progress.total,8);
+   assert.equal(first.assessment.current.correct_index,undefined);
+   assert.equal((await post({operation:"answer",id:first.assessment.id,revision:String(first.assessment.revision),position:"2",choice:"0"})).status(),409);
+   await answerForm(desktop,8,true);
+   await module(desktop,"Fundamento").getByRole("button",{name:"Iniciar avaliação"}).click();
+   await answerForm(desktop,8,false);
+   await desktop.getByText("Avaliação de habilidade · Não aprovado").waitFor();
+   assert.equal((await post({operation:"start",kind:"module_check",skill:skills[0]})).status(),409);
+   await module(desktop,"Fundamento").getByRole("button",{name:"Iniciar prática"}).click();
+   await answerForm(desktop,8,true);
+   assert.equal((await post({operation:"start",kind:"module_check",skill:skills[0]})).status(),409);
+   now+=86_400_000;
+   await phone.goto(new URL("/trilha",url).href);
+   await module(phone,"Fundamento").getByRole("button",{name:"Iniciar avaliação"}).click();
+   await phone.getByText("0 de 8 respondidas",{exact:true}).waitFor();
+   await phone.reload();
+   await answerForm(phone,8,true);
+   await module(phone,"Desdobramento").getByRole("button",{name:"Iniciar prática"}).click();
+   await answerForm(phone,8,true);
+   await module(phone,"Desdobramento").getByRole("button",{name:"Iniciar avaliação"}).click();
+   await answerForm(phone,8,true);
+   await phone.getByRole("button",{name:"Iniciar prova final"}).click();
+   await answerForm(phone,16,true);
+   await phone.getByText(/Proficiência objetiva interna aprovada/).waitFor();
+   const state=await read();assert.equal(state.proficient,true);assert.equal(state.maintenance.length,4);
+   const task=phone.locator("#tasks article").first();
+   await task.getByRole("button",{name:"Recusar"}).click();
+   await task.getByText("Recusada",{exact:true}).waitFor();
+   const secondTask=phone.locator("#tasks article").nth(1);
+   await secondTask.getByRole("button",{name:"Aceitar"}).click();
+   await secondTask.getByText("Aceita",{exact:true}).waitFor();
+   assert.equal((await post({operation:"start",kind:"retention",task:state.maintenance[1].id})).status(),409);
+   now+=31*86_400_000;
+   await secondTask.getByRole("button",{name:"Iniciar revisão quando devida"}).click();
+   await answerForm(phone,16,true);
+   assert.ok((await read()).proficient);
+   await secondTask.getByText("Concluída",{exact:true}).waitFor();
+   const {rows:[counts]}=await pool.query(`SELECT count(*)::int total,count(DISTINCT i.family)::int families FROM learning_assessment_item r JOIN learning_assessment a ON a.id=r.assessment_id JOIN diagnostic_item i ON i.id=r.item_id WHERE a.goal_id=$1`,[goal]);
+   assert.equal(counts.total,counts.families);
+   assert.equal(counts.total,80);
+   assert.ok(await phone.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+   assert.deepEqual(errors,[]);
+   if(process.env.ATLAS_BROWSER_EVIDENCE){await mkdir(process.env.ATLAS_BROWSER_EVIDENCE,{recursive:true});await phone.screenshot({path:join(process.env.ATLAS_BROWSER_EVIDENCE,"trilha-mobile.png"),fullPage:true});await desktop.reload();await desktop.getByText(/Proficiência objetiva interna aprovada/).waitFor();await desktop.screenshot({path:join(process.env.ATLAS_BROWSER_EVIDENCE,"trilha-desktop.png"),fullPage:true});}
+  }finally{await browser.close();}
+ }finally{
+  if(server.listening)await new Promise<void>(resolve=>server.close(()=>resolve()));
+  await pool.query("DELETE FROM student_goal WHERE user_id=ANY($1::uuid[])",[ids]);
+  await pool.query("DELETE FROM diagnostic_item WHERE skill_id=ANY($1::uuid[])",[skills]);
+  await pool.query("DELETE FROM curriculum_prerequisite WHERE matrix_id=$1",[matrix]);
+  await pool.query("DELETE FROM curriculum_matrix_skill WHERE matrix_id=$1",[matrix]);
+  await pool.query("DELETE FROM curriculum_matrix WHERE id=$1",[matrix]);
+  await pool.query("DELETE FROM curriculum_source WHERE id=$1",[source]);
+  await pool.query("DELETE FROM curriculum_skill WHERE id=ANY($1::uuid[])",[skills]);
+  await pool.query("DELETE FROM atlas_user WHERE id=ANY($1::uuid[])",[ids]);
+  await pool.end();
+ }
+});

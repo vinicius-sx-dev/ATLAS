@@ -37,7 +37,7 @@ test('diagnostic editorial review, scope, mobile/desktop response divergence, mi
    const pageErrors:string[]=[];
    for(const page of pages){page.setDefaultTimeout(8000);page.on('pageerror',error=>pageErrors.push(error.message));}
    await editor.goto(new URL('/editorial/diagnostico',publicUrl).href);
-   await editor.getByLabel('Habilidade').selectOption(skill);
+   await editor.locator('select[name=skill]').selectOption(skill);
    await editor.getByLabel('Família').fill('anchor-'+key);
    await editor.getByLabel('Enunciado').fill('Âncora teste');
    await editor.getByLabel("Dificuldade editorial").selectOption("2");

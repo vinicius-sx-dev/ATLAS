@@ -1,3 +1,4 @@
+import {LearningConflict,learningOperation} from "./learning.ts";
 import { deleteStudent, exportStudent } from "./privacy.ts";
 import {essayPolicies,isEssayPolicy} from "./essay-policy.ts";
 import { DiagnosticConflict, diagnosticItems, draftDiagnosticItem, publishDiagnosticItem, diagnosticOperation } from "./diagnostics.ts";
@@ -106,6 +107,8 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
         "/privacidade": ["privacy.html", "text/html; charset=utf-8"],
         "/assets/privacy.js": ["privacy.js", "text/javascript; charset=utf-8"],
         "/diagnostico": ["diagnostic.html", "text/html; charset=utf-8"],
+        "/trilha": ["learning.html", "text/html; charset=utf-8"],
+        "/assets/learning.js": ["learning.js", "text/javascript; charset=utf-8"],
         "/editorial/diagnostico": ["diagnostic-editor.html", "text/html; charset=utf-8"],
         "/assets/diagnostic.js": ["diagnostic.js", "text/javascript; charset=utf-8"],
         "/assets/diagnostic-editor.js": ["diagnostic-editor.js", "text/javascript; charset=utf-8"],
@@ -305,6 +308,11 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
         const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);
         json(response,200,{items:await diagnosticItems(pool,actor)});return;
       }
+      if(request.method==="GET" && url.pathname==="/api/v1/learning"){
+        const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);
+        const goal=url.searchParams.get("goal")??"";if(!uuid.test(goal))throw new HttpError(400);
+        json(response,200,await learningOperation(pool,actor.id,{goal,operation:"read"},calendarClock()));return;
+      }
       if(request.method==="GET" && url.pathname==="/api/v1/diagnostic") {
         const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);
         const goal=url.searchParams.get("goal")??"";if(!uuid.test(goal))throw new HttpError(400);
@@ -334,7 +342,16 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
           await publishDiagnosticItem(pool,actor,id);json(response,200,{published:true});return;
         }
         const skill=f.get("skill")??"";if(!uuid.test(skill))throw new HttpError(400);
-        json(response,201,await draftDiagnosticItem(pool,actor,{skill,family:f.get("family")??"",prompt:f.get("prompt")??"",options:f.getAll("option"),correct:Number(f.get("correct")),difficulty:Number(f.get("difficulty")),seconds:Number(f.get("seconds")),source:f.get("source")??"",rights:f.get("rights")??""}));return;
+        json(response,201,await draftDiagnosticItem(pool,actor,{skill,family:f.get("family")??"",prompt:f.get("prompt")??"",options:f.getAll("option"),correct:Number(f.get("correct")),difficulty:Number(f.get("difficulty")),seconds:Number(f.get("seconds")),source:f.get("source")??"",rights:f.get("rights")??"",purpose:f.get("purpose")??undefined,dimension:f.get("dimension")??undefined}));return;
+      }
+      if(url.pathname==="/api/v1/learning"){
+        const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);
+        const f=await readForm(request),goal=f.get("goal")??"",operation=f.get("operation")??"";
+        const kind=f.get("kind")??undefined,skill=f.get("skill")??undefined,id=f.get("id")??undefined,task=f.get("task")??undefined;
+        if(!uuid.test(goal)||![skill,id,task].every(v=>v===undefined||uuid.test(v))||!["start","answer","abandon","accept","skip","defer"].includes(operation)
+          ||(operation==="start"&&!["practice","module_check","proficiency","retention"].includes(kind??""))
+          ||(operation==="answer"&&(!/^[0-3]$/.test(f.get("choice")??"")||!/^\d+$/.test(f.get("position")??""))))throw new HttpError(400);
+        json(response,200,await learningOperation(pool,actor.id,{goal,operation,kind:kind as "practice"|"module_check"|"proficiency"|"retention"|undefined,skill,id,task,revision:Number(f.get("revision")),position:Number(f.get("position")),choice:Number(f.get("choice"))},calendarClock()));return;
       }
       if(url.pathname==="/api/v1/diagnostic") {
         const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);
@@ -660,7 +677,7 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
       response.setHeader("Set-Cookie", sessionCookie(session, secure));
       response.writeHead(204).end();
     } catch (error) {
-      if (error instanceof ReviewConflict || error instanceof NoteConflict || error instanceof StudyCalendarConflict || error instanceof EditorialConflict || error instanceof AttemptConflict || error instanceof AssistantConflict || error instanceof DiagnosticConflict) {
+      if (error instanceof ReviewConflict || error instanceof NoteConflict || error instanceof StudyCalendarConflict || error instanceof EditorialConflict || error instanceof AttemptConflict || error instanceof AssistantConflict || error instanceof DiagnosticConflict || error instanceof LearningConflict) {
         json(response, 409, { error: error.message });
         return;
       }

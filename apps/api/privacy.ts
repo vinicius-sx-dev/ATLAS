@@ -31,6 +31,9 @@ const sections: Record<string,string> = {
   messages: "SELECT m.* FROM assistant_message m JOIN assistant_conversation c ON c.id=m.conversation_id WHERE c.owner_id=$1",
   tool_audit: "SELECT a.* FROM assistant_tool_audit a JOIN assistant_conversation c ON c.id=a.conversation_id WHERE c.owner_id=$1",
   plan_proposals: "SELECT * FROM assistant_plan_proposal WHERE owner_id=$1",
+  learning_assessments: "SELECT a.* FROM learning_assessment a JOIN student_goal g ON g.id=a.goal_id WHERE g.user_id=$1",
+  learning_responses: "SELECT r.* FROM learning_assessment_item r JOIN learning_assessment a ON a.id=r.assessment_id JOIN student_goal g ON g.id=a.goal_id WHERE g.user_id=$1",
+  learning_maintenance: "SELECT m.* FROM learning_maintenance m JOIN student_goal g ON g.id=m.goal_id WHERE g.user_id=$1",
   diagnostic_sessions: "SELECT d.* FROM diagnostic_session d JOIN student_goal g ON g.id=d.goal_id WHERE g.user_id=$1",
   diagnostic_responses: "SELECT r.* FROM diagnostic_response r JOIN diagnostic_session d ON d.id=r.session_id JOIN student_goal g ON g.id=d.goal_id WHERE g.user_id=$1",
 };
