@@ -56,3 +56,5 @@ header a { color: inherit; }
 #preview pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 #draft-blocks fieldset { margin: 10px 0; border: 1px solid #638077; border-radius: 6px; min-width: 0; }
 #draft-blocks label { margin: 6px 0; }
+.answer-text, #attempt-details blockquote { white-space: pre-wrap; overflow-wrap: anywhere; }
+#attempt-details section { padding: 12px 0; border-top: 1px solid #b8c8bd; overflow-wrap: anywhere; }

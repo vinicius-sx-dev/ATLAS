@@ -66,6 +66,11 @@ function draw(entry) {
   const actions = byId("actions");
   actions.replaceChildren();
   byId("review-label").hidden = true;
+  if (!editorial && entry.kind === "open_question") {
+    const link = node("a", "Resolver questão");
+    link.href = "/questao?" + new URLSearchParams({id:entry.id});
+    actions.append(link);
+  }
   if (!editorial || entry.retired_at) return;
   const author = actor.role === "editor" || actor.role === "admin";
   const reviewer = actor.role === "reviewer" || actor.role === "admin";
@@ -228,6 +233,7 @@ try {
   const staff = ["editor", "reviewer", "admin"].includes(actor.role);
   byId("editorial-link").hidden = !staff;
   byId("matrices-link").hidden = !staff;
+  byId("appeals-link").hidden = actor.role !== "reviewer" && actor.role !== "admin";
   if (editorial) {
     if (!staff) throw Object.assign(new Error("Forbidden"), { status: 403 });
     byId("heading").textContent = "Editorial";

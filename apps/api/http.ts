@@ -1,3 +1,6 @@
+import { saveArtifact } from "./answer-artifacts.ts";
+import { ProviderError } from "./ai/provider.ts";
+import { appealAttempt, AttemptConflict, confirmTranscript, createOpenAttempt, getAttemptAppeal, getOpenAttempt, listAttemptAppeals, listOpenAttempts, operateAttempt, resolveAttemptAppeal, type GradingProvider } from "./open-attempts.ts";
 import { readFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { Pool } from "pg";
@@ -45,10 +48,7 @@ class HttpError extends Error {
   }
 }
 
-async function readForm(request: IncomingMessage, limit = 8192): Promise<URLSearchParams> {
-  if (request.headers["content-type"]?.split(";")[0] !== "application/x-www-form-urlencoded") {
-    throw new HttpError(415);
-  }
+async function readBody(request: IncomingMessage, limit: number): Promise<Buffer> {
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const chunk of request.iterator({ destroyOnReturn: false })) {
@@ -59,7 +59,14 @@ async function readForm(request: IncomingMessage, limit = 8192): Promise<URLSear
     }
     chunks.push(chunk);
   }
-  return new URLSearchParams(Buffer.concat(chunks).toString("utf8"));
+  return Buffer.concat(chunks);
+}
+
+async function readForm(request: IncomingMessage, limit = 8192): Promise<URLSearchParams> {
+  if (request.headers["content-type"]?.split(";")[0] !== "application/x-www-form-urlencoded") {
+    throw new HttpError(415);
+  }
+  return new URLSearchParams((await readBody(request, limit)).toString("utf8"));
 }
 
 function json(response: ServerResponse, status: number, data: object): void {
@@ -67,7 +74,7 @@ function json(response: ServerResponse, status: number, data: object): void {
   response.end(JSON.stringify(data));
 }
 
-export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL) {
+export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, grading: GradingProvider | null = null) {
   const secure = publicUrl.protocol === "https:";
   if (!secure && (process.env.NODE_ENV === "production" || publicUrl.protocol !== "http:")) {
     throw new Error("Invalid APP_PUBLIC_URL");
@@ -86,6 +93,10 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL) {
         "/editorial": ["editorial.html", "text/html; charset=utf-8"],
         "/matrizes": ["matrices.html", "text/html; charset=utf-8"],
         "/assets/matrices.js": ["matrices.js", "text/javascript; charset=utf-8"],
+        "/questao": ["exercise.html", "text/html; charset=utf-8"],
+        "/assets/exercise.js": ["exercise.js", "text/javascript; charset=utf-8"],
+        "/correcoes": ["appeals.html", "text/html; charset=utf-8"],
+        "/assets/appeals.js": ["appeals.js", "text/javascript; charset=utf-8"],
         "/assets/editorial.js": ["editorial.js", "text/javascript; charset=utf-8"],
         "/assets/calendar.css": ["calendar.css", "text/css; charset=utf-8"],
         "/assets/calendar.js": ["calendar.js", "text/javascript; charset=utf-8"],
@@ -155,6 +166,35 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL) {
         const session = url.searchParams.get("sessionId") ?? "";
         if (!uuid.test(session)) throw new HttpError(400);
         json(response, 200, { activities: await studySessionActivities(pool, account.id, session) });
+        return;
+      }
+      if (request.method === "GET" && url.pathname === "/api/v1/editorial/appeals") {
+        const actor = await findSession(pool,token);
+        if (!actor) throw new HttpError(401);
+        if (actor.role !== "reviewer" && actor.role !== "admin") throw new EditorialDenied();
+        const id = url.searchParams.get("id");
+        if (id) {
+          if (!uuid.test(id)) throw new HttpError(400);
+          const appeal = await getAttemptAppeal(pool,id);
+          if (!appeal) throw new HttpError(404);
+          json(response,200,{appeal});
+        } else json(response,200,{appeals:await listAttemptAppeals(pool)});
+        return;
+      }
+      if (request.method === "GET" && url.pathname === "/api/v1/open-attempts") {
+        const account = await findSession(pool, token);
+        if (!account) throw new HttpError(401);
+        const id = url.searchParams.get("id");
+        if (id) {
+          if (!uuid.test(id)) throw new HttpError(400);
+          const attempt = await getOpenAttempt(pool,account.id,id);
+          if (!attempt) throw new HttpError(404);
+          json(response,200,{attempt,autoGrading:Boolean(grading)});
+        } else {
+          const question = url.searchParams.get("question") ?? "";
+          if (!uuid.test(question)) throw new HttpError(400);
+          json(response,200,{attempts:await listOpenAttempts(pool,account.id,question),autoGrading:Boolean(grading)});
+        }
         return;
       }
       if (request.method === "GET" && ["/api/v1/materials", "/api/v1/editorial", "/api/v1/editorial/skills", "/api/v1/editorial/coverage"].includes(url.pathname)) {
@@ -227,6 +267,58 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL) {
         const note = { day: form.get("day") ?? "", body: form.get("body") ?? "", color };
         if (operation === "create") json(response, 201, await createNote(pool, account.id, note));
         else json(response, 200, await replaceNote(pool, account.id, id, revision, note));
+        return;
+      }
+      if (url.pathname === "/api/v1/answer-artifacts") {
+        const account = await findSession(pool, token);
+        if (!account) throw new HttpError(401);
+        if (!await allowAuth(pool, url.pathname, request.socket.remoteAddress ?? "unknown", account.id)) throw new HttpError(429);
+        const mime = request.headers["content-type"]?.split(";")[0] ?? "";
+        if (!["image/jpeg","image/png","image/webp","application/pdf"].includes(mime)) throw new HttpError(415);
+        json(response,201,await saveArtifact(pool,account.id,await readBody(request,8_388_608),mime));
+        return;
+      }
+      if (url.pathname === "/api/v1/editorial/appeals") {
+        const actor = await findSession(pool,token);
+        if (!actor) throw new HttpError(401);
+        if (actor.role !== "reviewer" && actor.role !== "admin") throw new EditorialDenied();
+        const fields = await readForm(request,150_000);
+        const id = fields.get("id") ?? "";
+        const count = Number(fields.get("count"));
+        if (!uuid.test(id) || !Number.isInteger(count) || count < 1 || count > 30) throw new HttpError(400);
+        const marks = Array.from({length:count}, (_, index) => {
+          const value = (field: string) => fields.get(`mark.${index}.${field}`);
+          const offset = (field: string) => value(field) ? Number(value(field)) : null;
+          const score = value("score");
+          return {criterion:Number(value("criterion")),score:score?.trim() ? Number(score) : NaN,
+            rationale:value("rationale"),start:offset("start"),end:offset("end")};
+        });
+        await resolveAttemptAppeal(pool,actor.id,id,fields.get("note") ?? "",{marks});
+        response.writeHead(204).end();
+        return;
+      }
+      if (url.pathname === "/api/v1/open-attempts") {
+        const account = await findSession(pool,token);
+        if (!account) throw new HttpError(401);
+        const form = await readForm(request,150_000);
+        const operation = form.get("operation");
+        if (operation === "create") {
+          const question = form.get("question") ?? "";
+          const artifact = form.get("artifact") || undefined;
+          if (!uuid.test(question) || (artifact && !uuid.test(artifact))) throw new HttpError(400);
+          json(response,201,await createOpenAttempt(pool,account.id,question,{text:form.get("text") || undefined,artifact}));
+          return;
+        }
+        const id = form.get("id") ?? "";
+        if (!uuid.test(id)) throw new HttpError(400);
+        if (operation === "appeal") await appealAttempt(pool,account.id,id,form.get("text") ?? "");
+        else if (operation === "confirm") await confirmTranscript(pool,account.id,id,form.get("text") ?? "");
+        else if (operation === "grade" || operation === "transcribe") {
+          if (!grading) throw new HttpError(503);
+          if (!await allowAuth(pool, url.pathname, request.socket.remoteAddress ?? "unknown", account.id)) throw new HttpError(429);
+          await operateAttempt(pool,account.id,id,operation,grading);
+        } else throw new HttpError(400);
+        json(response,200,{attempt:await getOpenAttempt(pool,account.id,id),autoGrading:Boolean(grading)});
         return;
       }
       if (url.pathname === "/api/v1/editorial/matrices") {
@@ -423,7 +515,7 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL) {
       response.setHeader("Set-Cookie", sessionCookie(session, secure));
       response.writeHead(204).end();
     } catch (error) {
-      if (error instanceof ReviewConflict || error instanceof NoteConflict || error instanceof StudyCalendarConflict || error instanceof EditorialConflict) {
+      if (error instanceof ReviewConflict || error instanceof NoteConflict || error instanceof StudyCalendarConflict || error instanceof EditorialConflict || error instanceof AttemptConflict) {
         json(response, 409, { error: error.message });
         return;
       }
@@ -431,7 +523,7 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL) {
         json(response, 422, { error: error.code });
         return;
       }
-      const status = error instanceof EditorialDenied ? 403 : error instanceof HttpError ? error.status : error instanceof RangeError ? 400 : 500;
+      const status = error instanceof ProviderError ? 502 : error instanceof EditorialDenied ? 403 : error instanceof HttpError ? error.status : error instanceof RangeError ? 400 : 500;
       json(response, status, { error: status === 500 ? "INTERNAL_ERROR" : "REQUEST_REJECTED" });
     }
   }).setTimeout(15_000);

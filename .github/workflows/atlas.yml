@@ -43,8 +43,14 @@ jobs:
         env:
           ATLAS_TEST_DATABASE_URL: postgresql://atlas_ci@127.0.0.1:${{ job.services.postgres.ports[5432] }}/atlas_ci
         run: node --test --test-concurrency=1 apps/worker/verification-mail.test.ts apps/api/http.test.ts apps/api/goals.test.ts
-      - name: Install Chromium for real browser verification
-        run: pnpm exec playwright-core install --with-deps chromium --only-shell
+      - name: Install Chromium and Poppler
+        run: |
+          pnpm exec playwright-core install --with-deps chromium --only-shell
+          sudo apt-get install -y poppler-utils
+      - name: Verify local multi-page PDF rasterization
+        env:
+          ATLAS_TEST_POPPLER: "1"
+        run: node --test apps/api/open-attempts.test.ts
       - name: Verify account confirmation and calendar in Chromium
         env:
           ATLAS_TEST_DATABASE_URL: postgresql://atlas_ci@127.0.0.1:${{ job.services.postgres.ports[5432] }}/atlas_ci

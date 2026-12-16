@@ -1,0 +1,172 @@
+import assert from "node:assert/strict";
+import { randomBytes, randomUUID } from "node:crypto";
+import { createServer } from "node:http";
+import { test } from "node:test";
+import { chromium } from "playwright-core";
+import { Pool } from "pg";
+import { createAiProvider } from "../../apps/api/ai/provider.ts";
+import { editorialAction, saveEditorial } from "../../apps/api/editorial.ts";
+import { createAuthServer } from "../../apps/api/http.ts";
+import { hashPassword } from "../../apps/api/identity-secrets.ts";
+
+import { pdfFixture } from "../fixtures/answer-pdf.ts";
+
+const connectionString = process.env.ATLAS_TEST_DATABASE_URL;
+if (!connectionString) throw new Error("ATLAS_TEST_DATABASE_URL is required for browser tests");
+
+test("photo transcription confirmation and formative partial credit use the real provider protocol", async () => {
+  const pool = new Pool({connectionString});
+  const skill = randomUUID();
+  const ids = Array.from({length:4}, () => randomUUID());
+  const emails = ids.map((id) => id + "@example.test");
+  const password = "open-answer browser fixture";
+  let visionCalls = 0;
+  let gradeCalls = 0;
+  let pdfPages = 0;
+  const answer = "Somei os termos. Resultado: 11.";
+  const harness = createServer(async (request,response) => {
+    const chunks: Buffer[] = [];
+    for await (const chunk of request) chunks.push(chunk);
+    const body = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+    const vision = body.model === "vision-fixture";
+    if (vision) {
+      visionCalls++;
+      const images = body.input[0].content.filter((part: {type:string}) => part.type === "input_image");
+      if (visionCalls === 1) assert.match(images[0].image_url, /^data:image\/png;base64,/);
+      else {
+        assert.ok(images.every((image: {image_url:string}) => image.image_url.startsWith("data:image/jpeg;base64,")));
+        pdfPages = images.length;
+      }
+    } else gradeCalls++;
+    const result = vision ? {text:answer,uncertainPages:visionCalls === 1 ? [1] : [],regions:visionCalls === 1 ? [{page:1,x:10,y:20,width:400,height:100}] : []} : {marks:[
+      {criterion:1,score:70,rationale:"Método correto.",start:0,end:16},
+      {criterion:2,score:0,rationale:"Resultado incorreto.",start:null,end:null},
+    ]};
+    response.setHeader("content-type","application/json");
+    response.end(JSON.stringify({status:"completed",output:[{type:"message",content:[{type:"output_text",text:JSON.stringify(result)}]}]}));
+  });
+  const publicUrl = new URL("http://127.0.0.1");
+  let server: ReturnType<typeof createAuthServer> | undefined;
+  try {
+    await new Promise<void>((resolve,reject) => { harness.once("error",reject); harness.listen(0,"127.0.0.1",resolve); });
+    const upstream = harness.address();
+    assert.ok(upstream && typeof upstream !== "string");
+    const provider = createAiProvider({
+      NODE_ENV:"test",AI_ENABLED:"true",AI_PROVIDER:"openai-compatible",AI_BASE_URL:`http://127.0.0.1:${upstream.port}/v1`,
+      AI_API_KEY:"test-harness",AI_CHAT_MODEL:"chat-fixture",AI_VISION_MODEL:"vision-fixture",AI_EMBEDDING_MODEL:"embed-fixture",
+    });
+    assert.ok(provider);
+    await pool.query(`
+      INSERT INTO atlas_user(id,email,password_hash,verified_at,role)
+      SELECT id,email,$1,now(),role FROM unnest($2::uuid[],$3::text[],$4::text[]) value(id,email,role)
+    `, [await hashPassword(password),ids,emails,["editor","reviewer","student","student"]]);
+    await pool.query("INSERT INTO curriculum_skill(id,code,subject,title) VALUES ($1,$1::uuid::text,'Matemática','Teste')",[skill]);
+    const author = {id:ids[0],role:"editor"};
+    const question = await saveEditorial(pool,author,{
+      kind:"open_question",skill,family:"exercise-fixture",title:"Questão de método",
+      blocks:[
+        {kind:"prompt",body:"Mostre seu raciocínio e calcule a soma dos termos."},
+        {kind:"rubric",body:"Método",points:70},{kind:"rubric",body:"Resultado",points:30},
+        {kind:"reference",body:"Fixture",url:"https://example.test/fixture",rights:"Fixture de teste local"},
+      ],
+    });
+    await editorialAction(pool,author,question.id,1,"submit");
+    await editorialAction(pool,{id:ids[1],role:"reviewer"},question.id,1,"publish");
+    server = createAuthServer(pool,randomBytes(32),publicUrl,provider);
+    await new Promise<void>((resolve,reject) => { server!.once("error",reject); server!.listen(0,"127.0.0.1",resolve); });
+    const address = server.address();
+    assert.ok(address && typeof address !== "string");
+    publicUrl.port = String(address.port);
+    const browser = await chromium.launch({executablePath:process.env.ATLAS_BROWSER_EXECUTABLE});
+    try {
+      const [learner,other] = await Promise.all(emails.slice(2).map(async (email) => {
+        const context = await browser.newContext({viewport:{width:390,height:844},hasTouch:true});
+        assert.equal((await context.request.post(new URL("/api/v1/login",publicUrl).href,{
+          headers:{origin:publicUrl.origin},form:{email,password},
+        })).status(),204);
+        return context;
+      }));
+      const page = await learner.newPage();
+      page.setDefaultTimeout(7000);
+      await page.goto(new URL("/questao?id="+question.id,publicUrl).href);
+      const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/lYQAAAAASUVORK5CYII=", "base64");
+      await page.getByLabel("Foto ou PDF").setInputFiles({name:"resposta.png",mimeType:"image/png",buffer:png});
+      await page.getByRole("button",{name:"Registrar resposta"}).tap();
+      await page.getByRole("button",{name:"Transcrever anexo"}).tap();
+      await page.getByText(/Confira os trechos ilegíveis/).waitFor();
+      assert.equal(gradeCalls,0);
+      assert.equal(await page.getByRole("button",{name:"Solicitar feedback por critério"}).count(),0);
+      await page.getByLabel("Transcrição conferida").fill(answer);
+      await page.getByRole("button",{name:"Confirmar transcrição"}).tap();
+      await page.getByRole("button",{name:"Solicitar feedback por critério"}).tap();
+      await page.getByText("Avaliação formativa: 70/100").waitFor();
+      const { rows: [row] } = await pool.query("SELECT id,artifact_id,state,score FROM open_attempt WHERE owner_id=$1",[ids[2]]);
+      assert.equal(row.state,"graded");
+      assert.equal(row.score,70);
+      const crossRead = await other.request.get(new URL("/api/v1/open-attempts?id="+row.id,publicUrl).href);
+      assert.equal(crossRead.status(),404);
+      const crossUse = await other.request.post(new URL("/api/v1/open-attempts",publicUrl).href,{
+        headers:{origin:publicUrl.origin},form:{question:question.id,operation:"create",artifact:row.artifact_id},
+      });
+      assert.equal(crossUse.status(),409);
+      const upload = await learner.request.post(new URL("/api/v1/answer-artifacts",publicUrl).href,{
+        headers:{origin:publicUrl.origin,"content-type":"image/png"},data:Buffer.from("<script>reject</script>"),
+      });
+      assert.equal(upload.status(),400);
+      await page.getByLabel("Motivo da contestação").fill("Verifique a pontuação do método.");
+      await page.getByRole("button",{name:"Contestar avaliação"}).tap();
+      await page.getByText("Contestação em análise.").waitFor();
+      assert.equal((await learner.request.get(new URL("/api/v1/editorial/appeals",publicUrl).href)).status(),403);
+      const reviewer = await browser.newContext();
+      assert.equal((await reviewer.request.post(new URL("/api/v1/login",publicUrl).href,{
+        headers:{origin:publicUrl.origin},form:{email:emails[1],password},
+      })).status(),204);
+      const review = await reviewer.newPage();
+      review.setDefaultTimeout(7000);
+      await review.goto(new URL("/correcoes",publicUrl).href);
+      await review.getByRole("button",{name:"Questão de método"}).click();
+      await review.getByRole("group",{name:"Método · até 70"}).getByLabel("Pontos").fill("65");
+      await review.getByLabel("Parecer").fill("A etapa de método recebeu 65 pontos na revisão humana.");
+      await review.getByRole("button",{name:"Registrar revisão"}).click();
+      await review.getByText("Revisão registrada.").waitFor();
+      const updated = await learner.request.get(new URL("/api/v1/open-attempts?id="+row.id,publicUrl).href);
+      const {attempt:rescored} = await updated.json();
+      assert.equal(rescored.score,65);
+      assert.equal(rescored.assessment_version,2);
+      const assessments = await pool.query("SELECT version,score FROM open_attempt_assessment WHERE attempt_id=$1 ORDER BY version",[row.id]);
+      assert.deepEqual(assessments.rows,[{version:1,score:70},{version:2,score:65}]);
+      const evidence = await pool.query("SELECT assessment_version FROM open_attempt_evidence WHERE attempt_id=$1",[row.id]);
+      assert.deepEqual(evidence.rows,[{assessment_version:2}]);
+      assert.equal(visionCalls,1);
+      assert.equal(gradeCalls,1);
+      await page.getByLabel("Foto ou PDF").setInputFiles({name:"resposta.pdf",mimeType:"application/pdf",buffer:pdfFixture()});
+      await page.getByRole("button",{name:"Registrar resposta"}).tap();
+      const [pdfResponse] = await Promise.all([
+        page.waitForResponse((response) => response.request().postData()?.includes("operation=transcribe") === true),
+        page.getByRole("button",{name:"Transcrever anexo"}).tap(),
+      ]);
+      assert.equal(pdfResponse.status(),200);
+      await page.waitForFunction(() => document.querySelector<HTMLTextAreaElement>("#attempt-details textarea")?.value.includes("Resultado: 11."));
+      assert.equal(pdfPages,2);
+      assert.equal(await page.getByText(/Confira os trechos ilegíveis/).count(),0);
+      await page.getByRole("button",{name:"Confirmar transcrição"}).tap();
+      await page.getByRole("button",{name:"Solicitar feedback por critério"}).tap();
+      await page.getByText("Avaliação formativa: 70/100").waitFor();
+      await page.getByLabel("Resposta e raciocínio").fill("Somei os termos. Resultado: 11.");
+      await page.getByRole("button",{name:"Registrar resposta"}).tap();
+      await page.getByRole("button",{name:"Solicitar feedback por critério"}).tap();
+      await page.getByText("Avaliação formativa: 70/100").waitFor();
+      assert.equal(gradeCalls,3);
+    } finally { await browser.close(); }
+  } finally {
+    if (server?.listening) await new Promise<void>((resolve) => server!.close(() => resolve()));
+    if (harness.listening) await new Promise<void>((resolve) => harness.close(() => resolve()));
+    await pool.query("DELETE FROM atlas_user WHERE id=ANY($1::uuid[])",[ids]);
+    for (const table of ["editorial_action","editorial_block","editorial_revision"]) {
+      await pool.query(`DELETE FROM ${table} WHERE entry_id IN (SELECT id FROM editorial_entry WHERE skill_id=$1)`,[skill]);
+    }
+    await pool.query("DELETE FROM editorial_entry WHERE skill_id=$1",[skill]);
+    await pool.query("DELETE FROM curriculum_skill WHERE id=$1",[skill]);
+    await pool.end();
+  }
+});
