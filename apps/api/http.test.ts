@@ -1,0 +1,58 @@
+import assert from "node:assert/strict";
+import { randomBytes, randomUUID } from "node:crypto";
+import { test } from "node:test";
+import { Pool } from "pg";
+import { openMailToken } from "../../packages/db/mail-payload.ts";
+import { createAuthServer } from "./http.ts";
+
+const connectionString = process.env.ATLAS_TEST_DATABASE_URL;
+test("verification GET preserves token, POST enables login and logout revokes session", { skip: !connectionString }, async () => {
+  const pool = new Pool({ connectionString });
+  const mailKey = randomBytes(32);
+  const email = `web-${randomUUID()}@example.test`;
+  const password = "valid test passphrase";
+  const configured = new URL("http://127.0.0.1:3000");
+  const server = createAuthServer(pool, mailKey, configured);
+  try {
+    await new Promise<void>((resolve, reject) => {
+      server.once("error", reject);
+      server.listen(0, "127.0.0.1", resolve);
+    });
+    const address = server.address();
+    assert.ok(address && typeof address !== "string");
+    const base = `http://127.0.0.1:${address.port}`;
+    const post = (path: string, body: Record<string, string>, origin = configured.origin, cookie = "") =>
+      fetch(base + path, { method: "POST", body: new URLSearchParams(body), headers: { origin, cookie }, redirect: "manual" });
+
+    assert.equal((await post("/api/v1/register", { email, password }, "https://cross-origin.example")).status, 403);
+    assert.equal((await post("/api/v1/register", { email, password })).status, 202);
+    assert.equal((await post("/api/v1/login", { email, password })).status, 401);
+
+    const { rows: [job] } = await pool.query(`
+      SELECT mail_outbox.id, encrypted_payload FROM mail_outbox
+      JOIN atlas_user ON atlas_user.id = mail_outbox.user_id WHERE email = $1
+    `, [email]);
+    const token = openMailToken(mailKey, job.id, job.encrypted_payload);
+    const confirmation = await fetch(base + "/verify?token=" + token);
+    assert.equal(confirmation.status, 200);
+    assert.equal(confirmation.headers.get("referrer-policy"), "no-referrer");
+    assert.equal((await post("/api/v1/login", { email, password })).status, 401);
+    const consumed = await post("/verify", { token });
+    assert.equal(consumed.status, 303);
+    assert.equal(consumed.headers.get("location"), "/verified");
+    assert.equal((await post("/verify", { token })).status, 400);
+
+    const login = await post("/api/v1/login", { email, password });
+    assert.equal(login.status, 204);
+    const cookie = login.headers.get("set-cookie") ?? "";
+    assert.match(cookie, /HttpOnly; SameSite=Lax/);
+    const headers = { cookie: cookie.split(";")[0] };
+    assert.equal((await fetch(base + "/api/v1/session", { headers })).status, 200);
+    assert.equal((await post("/api/v1/logout", {}, configured.origin, headers.cookie)).status, 204);
+    assert.equal((await fetch(base + "/api/v1/session", { headers })).status, 401);
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+    await pool.query("DELETE FROM atlas_user WHERE email = $1", [email]);
+    await pool.end();
+  }
+});

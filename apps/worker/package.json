@@ -11,5 +11,8 @@
     "smtp-server": "3.18.1",
     "@types/smtp-server": "3.5.13",
     "@types/pg": "8.15.6"
+  },
+  "scripts": {
+    "start": "node main.ts"
   }
 }

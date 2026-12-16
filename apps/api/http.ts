@@ -1,0 +1,102 @@
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import type { Pool } from "pg";
+import { allowAuth } from "./auth-rate-limit.ts";
+import { confirmEmail, register } from "./registration.ts";
+import { findSession, login, logout, sessionCookie } from "./sessions.ts";
+
+class HttpError extends Error {
+  readonly status: number;
+  constructor(status: number) {
+    super("Request rejected");
+    this.status = status;
+  }
+}
+
+async function readForm(request: IncomingMessage): Promise<URLSearchParams> {
+  if (request.headers["content-type"]?.split(";")[0] !== "application/x-www-form-urlencoded") {
+    throw new HttpError(415);
+  }
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const chunk of request.iterator({ destroyOnReturn: false })) {
+    size += chunk.length;
+    if (size > 8192) {
+      request.resume();
+      throw new HttpError(413);
+    }
+    chunks.push(chunk);
+  }
+  return new URLSearchParams(Buffer.concat(chunks).toString("utf8"));
+}
+
+function json(response: ServerResponse, status: number, data: object): void {
+  response.writeHead(status, { "Content-Type": "application/json; charset=utf-8" });
+  response.end(JSON.stringify(data));
+}
+
+export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL) {
+  const secure = publicUrl.protocol === "https:";
+  if (!secure && (process.env.NODE_ENV === "production" || publicUrl.protocol !== "http:")) {
+    throw new Error("Invalid APP_PUBLIC_URL");
+  }
+  return createServer(async (request, response) => {
+    response.setHeader("Cache-Control", "no-store");
+    response.setHeader("Referrer-Policy", "no-referrer");
+    response.setHeader("X-Content-Type-Options", "nosniff");
+    response.setHeader("Content-Security-Policy", "default-src 'none'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
+    try {
+      const url = new URL(request.url ?? "/", publicUrl);
+      const token = /(?:^|;\s*)atlas_session=([A-Za-z0-9_-]{43})(?:;|$)/.exec(request.headers.cookie ?? "")?.[1] ?? "";
+      if (request.method === "GET" && url.pathname === "/verify") {
+        const candidate = url.searchParams.get("token") ?? "";
+        if (!/^[A-Za-z0-9_-]{43}$/.test(candidate)) throw new HttpError(400);
+        response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+        response.end(`<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Confirme seu e-mail · Atlas</title><main><h1>Confirme seu e-mail</h1><form method="post" action="/verify"><input type="hidden" name="token" value="${candidate}"><button>Confirmar e-mail</button></form></main></html>`);
+        return;
+      }
+      if (request.method === "GET" && url.pathname === "/verified") {
+        response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+        response.end('<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>E-mail confirmado · Atlas</title><main><h1>E-mail confirmado</h1></main></html>');
+        return;
+      }
+      if (request.method === "GET" && url.pathname === "/api/v1/session") {
+        const account = await findSession(pool, token);
+        json(response, account ? 200 : 401, account ?? { error: "UNAUTHENTICATED" });
+        return;
+      }
+      if (request.method !== "POST") throw new HttpError(404);
+      if (request.headers.origin !== publicUrl.origin) throw new HttpError(403);
+      if (url.pathname === "/verify") {
+        const form = await readForm(request);
+        if (!await confirmEmail(pool, form.get("token") ?? "")) throw new HttpError(400);
+        response.writeHead(303, { Location: "/verified" }).end();
+        return;
+      }
+      if (url.pathname === "/api/v1/logout") {
+        await logout(pool, token);
+        response.setHeader("Set-Cookie", sessionCookie("", secure));
+        response.writeHead(204).end();
+        return;
+      }
+      if (url.pathname !== "/api/v1/register" && url.pathname !== "/api/v1/login") throw new HttpError(404);
+      const form = await readForm(request);
+      const email = form.get("email") ?? "";
+      const password = form.get("password") ?? "";
+      if (!email || email.length > 254 || !password || Buffer.byteLength(password) > 512) throw new HttpError(400);
+      const originIp = request.socket.remoteAddress ?? "unknown";
+      if (!await allowAuth(pool, url.pathname, originIp, email)) throw new HttpError(429);
+      if (url.pathname === "/api/v1/register") {
+        await register(pool, mailKey, email, password);
+        json(response, 202, { status: "ACCEPTED" });
+        return;
+      }
+      const session = await login(pool, email, password);
+      if (!session) throw new HttpError(401);
+      response.setHeader("Set-Cookie", sessionCookie(session, secure));
+      response.writeHead(204).end();
+    } catch (error) {
+      const status = error instanceof HttpError ? error.status : error instanceof RangeError ? 400 : 500;
+      json(response, status, { error: status === 500 ? "INTERNAL_ERROR" : "REQUEST_REJECTED" });
+    }
+  }).setTimeout(15_000);
+}
