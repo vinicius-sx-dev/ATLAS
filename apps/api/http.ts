@@ -8,7 +8,7 @@ import { createNote, listNotes, noteColors, NoteConflict, removeNote, replaceNot
 import { CurriculumError } from "../../packages/domain/curriculum.ts";
 import { recordReview, ReviewConflict } from "./flashcard-reviews.ts";
 import { createGoal } from "./goals.ts";
-import { cancelStudyDay, changeStudySession, createStudySession, listStudySessions, studySessionActivities, studySessionOptions, undoStudyChange, StudyCalendarConflict, type SessionChange } from "./study-calendar.ts";
+import { cancelStudyDay, changeStudySession, createStudySession, listStudySessions, studySessionActivities, studySessionOptions, undoStudyChange, updateStudyTimer, StudyCalendarConflict, type SessionChange } from "./study-calendar.ts";
 import { findSession, login, logout, sessionCookie } from "./sessions.ts";
 
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
@@ -187,6 +187,18 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL) {
         const note = { day: form.get("day") ?? "", body: form.get("body") ?? "", color };
         if (operation === "create") json(response, 201, await createNote(pool, account.id, note));
         else json(response, 200, await replaceNote(pool, account.id, id, revision, note));
+        return;
+      }
+      if (url.pathname === "/api/v1/calendar/timer") {
+        const account = await findSession(pool, token);
+        if (!account) throw new HttpError(401);
+        const form = await readForm(request);
+        const sessionId = form.get("sessionId") ?? "";
+        const operation = form.get("operation");
+        const revision = Number(form.get("revision"));
+        if (!uuid.test(sessionId) || (operation !== "get" && operation !== "start" && operation !== "heartbeat" && operation !== "pause") ||
+            ((operation === "heartbeat" || operation === "pause") && (!Number.isInteger(revision) || revision < 1))) throw new HttpError(400);
+        json(response, 200, await updateStudyTimer(pool, account.id, sessionId, operation, revision));
         return;
       }
       if (url.pathname === "/api/v1/calendar/sessions") {

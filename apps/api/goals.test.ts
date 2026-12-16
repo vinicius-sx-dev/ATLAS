@@ -5,7 +5,7 @@ import { Pool } from "pg";
 import { createGoal } from "./goals.ts";
 import { recordReview } from "./flashcard-reviews.ts";
 
-import { changeStudySession, createStudySession, listStudySessions } from "./study-calendar.ts";
+import { changeStudySession, createStudySession, listStudySessions, updateStudyTimer } from "./study-calendar.ts";
 
 const connectionString = process.env.ATLAS_TEST_DATABASE_URL;
 test("rejects cross-matrix skills atomically and enrolls in prerequisites in order", { skip: !connectionString }, async () => {
@@ -83,6 +83,19 @@ test("rejects cross-matrix skills atomically and enrolls in prerequisites in ord
     let scheduled = await listStudySessions(pool, user, "2030-01-01", "2030-01-07", "UTC");
     assert.equal(scheduled[0].id, firstSlot.id);
     assert.ok(scheduled.every((item) => item.state === "FUTURE"));
+    const timer = await updateStudyTimer(pool, user, firstSlot.id, "start");
+    assert.equal(timer.active, true);
+    await assert.rejects(updateStudyTimer(pool, user, otherSlot.id, "start"), {message: "OTHER_TIMER_ACTIVE"});
+    const heartbeat = await updateStudyTimer(pool, user, firstSlot.id, "heartbeat", timer.revision);
+    const repeated = await updateStudyTimer(pool, user, firstSlot.id, "heartbeat", timer.revision);
+    assert.deepEqual(heartbeat, repeated);
+    await pool.query("UPDATE study_session_timer SET last_seen_at = now() - interval '31 seconds' WHERE session_id = $1", [firstSlot.id]);
+    const expired = await updateStudyTimer(pool, user, firstSlot.id, "heartbeat", heartbeat.revision);
+    assert.equal(expired.active, false);
+    assert.equal(expired.verifiedMs, heartbeat.verifiedMs);
+    const started = await updateStudyTimer(pool, user, otherSlot.id, "start");
+    assert.equal((await updateStudyTimer(pool, user, otherSlot.id, "pause", started.revision)).active, false);
+
     await changeStudySession(pool, user, swap, false);
     await assert.rejects(changeStudySession(pool, user, swap, false), { message: "SESSION_MISSING_STALE_OR_STARTED" });
     await changeStudySession(pool, user, { kind: "cancel", id: otherSlot.id, revision: 2 }, false);

@@ -143,6 +143,7 @@ export function changeStudySession(pool: Pool, userId: string, input: SessionCha
     for (const slot of proposed) {
       if (!slot.cancel) await overlaps(client, userId, slot.start, slot.end, ids);
       if (preview) continue;
+      await client.query("UPDATE study_session_timer SET active = false, revision = revision + 1 WHERE session_id = $1 AND active", [slot.row.id]);
       await client.query(`
         INSERT INTO study_calendar_change(session_id, batch_id, old_revision, old_start_at, old_end_at, old_cancelled_at, kind)
         SELECT id, $3, revision, start_at, end_at, cancelled_at, $2 FROM study_calendar_session WHERE id = $1
@@ -204,6 +205,7 @@ export function cancelStudyDay(pool: Pool, userId: string, day: string, timezone
     }
     if (!preview) {
       const ids = rows.map(({ id }) => id);
+      await client.query("UPDATE study_session_timer SET active = false, revision = revision + 1 WHERE session_id = ANY($1::uuid[]) AND active", [ids]);
       await client.query(`
         INSERT INTO study_calendar_change(session_id, batch_id, old_revision, old_start_at, old_end_at, old_cancelled_at, kind)
         SELECT id, $2, revision, start_at, end_at, cancelled_at, 'cancel' FROM study_calendar_session WHERE id = ANY($1::uuid[])
@@ -245,5 +247,55 @@ export function undoStudyChange(pool: Pool, userId: string, changeId: string): P
           cancelled_at = $4, revision = revision + 1 WHERE id = $1
       `, [row.id, row.old_start_at, row.old_end_at, row.old_cancelled_at]);
     }
+  });
+}
+
+type Timer = { active: boolean; revision: number; verifiedMs: number };
+
+export function updateStudyTimer(
+  pool: Pool, userId: string, sessionId: string, operation: "get" | "start" | "heartbeat" | "pause", revision?: number,
+): Promise<Timer> {
+  return atomic(pool, userId, async (client) => {
+    const session = await client.query(`
+      SELECT id FROM study_calendar_session WHERE id = $1 AND user_id = $2 AND cancelled_at IS NULL
+    `, [sessionId, userId]);
+    if (session.rowCount !== 1) throw new StudyCalendarConflict("SESSION_UNAVAILABLE");
+    const { rows: [{ now }] } = await client.query<{ now: Date }>("SELECT clock_timestamp() AS now");
+    await client.query(`
+      UPDATE study_session_timer SET active = false, revision = revision + 1
+      WHERE user_id = $1 AND active AND last_seen_at < $2::timestamptz - interval '30 seconds'
+    `, [userId, now]);
+    const { rows: [timer] } = await client.query<{
+      active: boolean; revision: number; verified_ms: string; last_seen_at: Date;
+    }>("SELECT active, revision, verified_ms, last_seen_at FROM study_session_timer WHERE session_id = $1", [sessionId]);
+    const saved = timer ?? { active: false, revision: 0, verified_ms: "0", last_seen_at: now };
+    const view = (value: typeof saved): Timer => ({
+      active: value.active, revision: value.revision, verifiedMs: Number(value.verified_ms),
+    });
+    if (operation === "get") return view(saved);
+    if (operation === "start") {
+      const remaining = await client.query(`
+        SELECT flashcard_id FROM study_calendar_activity WHERE session_id = $1 AND review_request_id IS NULL LIMIT 1
+      `, [sessionId]);
+      if (remaining.rowCount !== 1) throw new StudyCalendarConflict("SESSION_COMPLETE");
+      if (saved.active) return view(saved);
+      const active = await client.query("SELECT session_id FROM study_session_timer WHERE user_id = $1 AND active", [userId]);
+      if (active.rowCount !== 0) throw new StudyCalendarConflict("OTHER_TIMER_ACTIVE");
+      const { rows: [started] } = await client.query<typeof saved>(`
+        INSERT INTO study_session_timer(session_id,user_id,last_seen_at,active)
+        VALUES ($1,$2,$3,true) ON CONFLICT (session_id) DO UPDATE
+        SET last_seen_at = excluded.last_seen_at, active = true, revision = study_session_timer.revision + 1
+        RETURNING active, revision, verified_ms, last_seen_at
+      `, [sessionId, userId, now]);
+      return view(started);
+    }
+    if (!saved.active || saved.revision !== revision) return view(saved);
+    const interval = Math.max(0, Math.min(30_000, now.getTime() - saved.last_seen_at.getTime()));
+    const { rows: [updated] } = await client.query<typeof saved>(`
+      UPDATE study_session_timer SET verified_ms = verified_ms + $2, active = $3,
+        last_seen_at = $4, revision = revision + 1 WHERE session_id = $1
+      RETURNING active, revision, verified_ms, last_seen_at
+    `, [sessionId, interval, operation === "heartbeat", now]);
+    return view(updated);
   });
 }

@@ -103,6 +103,10 @@ test("calendar notes persist across sessions and support drag, keyboard and touc
             await page.getByRole("button", { name: "Salvar" }).click();
             await third.getByRole("button", { name: note }).waitFor();
             await second.getByRole("button", { name: /Sessão de revisão/ }).click();
+            await page.getByRole("button", { name: "Iniciar cronômetro" }).click();
+            await page.getByRole("button", { name: "Pausar cronômetro" }).waitFor();
+            await page.getByRole("button", { name: "Pausar cronômetro" }).click();
+            await page.getByRole("button", { name: "Iniciar cronômetro" }).waitFor();
             await page.getByText("Cartão do teste", { exact: true }).click();
             await page.getByRole("button", { name: "Bom", exact: true }).click();
             await page.locator("#study-editor").getByRole("button", { name: "Fechar" }).click();

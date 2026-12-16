@@ -52,6 +52,51 @@ get("undo-session").addEventListener("click", async () => {
     get("undo-session").disabled = false;
   }
 });
+let activeTimer = null;
+let timerQueue = Promise.resolve();
+
+function showTimer(timer) {
+  activeTimer = { ...timer, sessionId: activeTimer.sessionId };
+  get("study-time").textContent = "Tempo verificado: " + Math.floor(timer.verifiedMs / 60_000) +
+    " min " + Math.floor((timer.verifiedMs % 60_000) / 1000) + " s";
+  get("study-timer-toggle").textContent = timer.active ? "Pausar cronômetro" : "Iniciar cronômetro";
+}
+
+function timerRequest(operation, sessionId) {
+  timerQueue = timerQueue.then(async () => {
+    if (!sessionId) return;
+    const current = activeTimer?.sessionId === sessionId ? activeTimer : null;
+    if (operation === "heartbeat" && (!current?.active || document.hidden || !studyDialog.open)) return;
+    const response = await request("/api/v1/calendar/timer", { operation, sessionId, revision: current?.revision ?? 0 });
+    if (activeTimer?.sessionId === sessionId) showTimer(response);
+  }).catch((error) => {
+    if (studyDialog.open && activeTimer?.sessionId === sessionId) {
+      get("study-error").textContent = error.status === 409
+        ? "Pause o cronômetro de outra sessão antes de iniciar este."
+        : feedback(error);
+    }
+  });
+  return timerQueue;
+}
+
+get("study-timer-toggle").addEventListener("click", async () => {
+  if (!activeTimer) return;
+  get("study-timer-toggle").disabled = true;
+  try { await timerRequest(activeTimer.active ? "pause" : "start", activeTimer.sessionId); }
+  finally { get("study-timer-toggle").disabled = false; }
+});
+setInterval(() => { void timerRequest("heartbeat", activeTimer?.sessionId); }, 10000);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && activeTimer) void timerRequest("pause", activeTimer.sessionId);
+});
+studyDialog.addEventListener("close", () => {
+  if (!activeTimer) return;
+  const id = activeTimer.sessionId;
+  void timerRequest("pause", id).finally(() => {
+    if (!studyDialog.open && activeTimer?.sessionId === id) activeTimer = null;
+  });
+});
+
 const dayDialog = get("day-editor");
 let dayChange = null;
 
@@ -105,6 +150,13 @@ function openStudy(session, day) {
   get("study-error").textContent = "";
   get("study-options").replaceChildren();
   get("study-activities").replaceChildren();
+  get("study-timer").hidden = !session || session.state === "CANCELED" || session.state === "COMPLETE";
+  if (!get("study-timer").hidden) {
+    activeTimer = { sessionId: session.id, active: false, revision: 0, verifiedMs: 0 };
+    showTimer(activeTimer);
+    void timerRequest("get", session.id);
+  }
+
   get("study-apply").hidden = true;
   const editable = Boolean(session && !session.done && session.state !== "CANCELED");
   const swap = get("study-swap");
@@ -195,6 +247,10 @@ async function showActivities(session) {
             title.textContent = "✓ " + card.prompt;
             ratings.remove();
             session.done++;
+            if (session.done >= session.total && activeTimer?.sessionId === session.id) {
+              void timerRequest("pause", session.id);
+              get("study-timer").hidden = true;
+            }
             get("study-save").hidden = get("study-cancel").hidden = get("study-exchange").hidden =
               get("study-swap-label").hidden = get("study-apply").hidden = true;
             pendingChange = null;
