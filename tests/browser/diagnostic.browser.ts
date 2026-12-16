@@ -1,0 +1,109 @@
+import assert from 'node:assert/strict';
+import { randomBytes,randomUUID } from 'node:crypto';
+import {test} from 'node:test';
+import {mkdir} from 'node:fs/promises';
+import {join} from 'node:path';
+import {Pool} from 'pg';
+import {chromium,devices} from 'playwright-core';
+import {createAuthServer} from '../../apps/api/http.ts';
+import {hashPassword} from '../../apps/api/identity-secrets.ts';
+import {diagnosticOperation} from '../../apps/api/diagnostics.ts';
+const connectionString=process.env.ATLAS_TEST_DATABASE_URL;
+if(!connectionString)throw new Error('ATLAS_TEST_DATABASE_URL required');
+test('diagnostic editorial review, scope, mobile/desktop response divergence, missing evidence and expiry',async()=>{
+ const pool=new Pool({connectionString});
+ const publicUrl=new URL('http://127.0.0.1');
+ const server=createAuthServer(pool,randomBytes(32),publicUrl);
+ const key=randomUUID(), source=randomUUID(),matrix=randomUUID(),skill=randomUUID(),unknown=randomUUID(),other=randomUUID();
+ const ids=[randomUUID(),randomUUID(),randomUUID(),randomUUID()];
+ const roles=['editor','reviewer','student','student'];
+ const password='diagnostic fixture password';
+ try{
+  await pool.query(`INSERT INTO atlas_user(id,email,password_hash,verified_at,role) SELECT id,id::text||'@example.test',$1,now(),role FROM unnest($2::uuid[],$3::text[]) AS t(id,role)`,[await hashPassword(password),ids,roles]);
+  await pool.query(`INSERT INTO curriculum_source(id,url,title,publisher,consulted_on,edition_label,rights_note) VALUES($1,'https://example.test','Fixture','Fixture',current_date,$2,'Test only')`,[source,key]);
+  await pool.query(`INSERT INTO curriculum_matrix(id,objective,edition,phase,version,source_id,published_at) VALUES($1,'Diagnóstico teste',$2,'test',1,$3,now())`,[matrix,key,source]);
+  await pool.query(`INSERT INTO curriculum_skill(id,code,subject,title) SELECT id,id::text,'Teste',title FROM unnest($1::uuid[],$2::text[]) AS t(id,title)`,[[skill,unknown,other],['Álgebra teste','Sem itens','Fora da matriz']]);
+  await pool.query(`INSERT INTO curriculum_matrix_skill(matrix_id,skill_id,source_locator) VALUES($1,$2,'fixture'),($1,$3,'fixture')`,[matrix,skill,unknown]);
+  await new Promise<void>((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});
+  const address=server.address();assert.ok(address&&typeof address!=='string'); publicUrl.port=String(address.port);
+  const browser=await chromium.launch({executablePath:process.env.ATLAS_BROWSER_EXECUTABLE});
+  try{
+   const pages=await Promise.all(ids.map(async(id,i)=>{
+    const context=await browser.newContext(i===3?devices['Pixel 7']:{viewport:{width:1440,height:900}});
+    const login=await context.request.post(new URL('/api/v1/login',publicUrl).href,{headers:{origin:publicUrl.origin},form:{email:id+'@example.test',password}});
+    assert.equal(login.status(),204); return context.newPage();
+   }));
+   const [editor,reviewer,first,second]=pages;
+   const pageErrors:string[]=[];
+   for(const page of pages){page.setDefaultTimeout(8000);page.on('pageerror',error=>pageErrors.push(error.message));}
+   await editor.goto(new URL('/editorial/diagnostico',publicUrl).href);
+   await editor.getByLabel('Habilidade').selectOption(skill);
+   await editor.getByLabel('Família').fill('anchor-'+key);
+   await editor.getByLabel('Enunciado').fill('Âncora teste');
+   await editor.getByLabel("Dificuldade editorial").selectOption("2");
+   const options=['A','B','C','D'];
+   for(let i=0;i<4;i++)await editor.locator('input[name=option]').nth(i).fill(options[i]);
+   await editor.getByLabel('Fonte URL').fill('https://example.test');
+   await editor.getByLabel('Direitos e autoria').fill('Fixture automatizada');
+   await editor.getByRole('button',{name:'Enviar para revisão independente'}).click();
+   await editor.getByText('Item enviado.').waitFor();
+   const row=(await pool.query('SELECT id FROM diagnostic_item WHERE skill_id=$1',[skill])).rows[0];
+   const denied=await editor.context().request.post(new URL('/api/v1/editorial/diagnostic',publicUrl).href,{headers:{origin:publicUrl.origin},form:{operation:'publish',id:row.id}});
+   assert.equal(denied.status(),403);
+   await reviewer.goto(new URL('/editorial/diagnostico',publicUrl).href);
+   await reviewer.getByRole('button',{name:'Publicar após revisão'}).click();
+   await reviewer.getByText('Publicado',{exact:true}).waitFor();
+   // Other reviewed test questions: equal duration, different difficulty, and outside scope.
+   for(const [target,difficulty,prompt] of [[skill,1,'Fundamento teste'],[skill,3,'Transferência teste'],[other,2,'Fora teste']] as const){
+    await pool.query(`INSERT INTO diagnostic_item(skill_id,family,prompt,options,correct_index,difficulty,expected_seconds,source_url,rights,author_id,reviewer_id,published_at) VALUES($1,$2,$3,$4,0,$5,60,'https://example.test','Test only',$6,$7,now())`,[target,randomUUID(),prompt,options,difficulty,ids[0],ids[1]]);
+   }
+   const goals:string[]=[];
+   for(const [page,answer,next] of [[first,'A','Transferência teste'],[second,'B','Fundamento teste']] as const){
+    await page.goto(new URL('/diagnostico',publicUrl).href);
+    await page.getByLabel('Matriz').selectOption(matrix);
+    await page.getByLabel(/Álgebra teste/).check();
+    await page.getByLabel(/Sem itens/).check();
+    await page.getByLabel('Data-alvo').fill('2030-01-01');
+    await page.getByRole('button',{name:'Criar objetivo'}).click();
+    await page.getByRole('button',{name:'Iniciar diagnóstico'}).click();
+    await page.getByRole('heading',{name:'Âncora teste'}).waitFor().catch(async e=>{console.error(await page.locator('main').innerText());throw e;});
+    goals.push(await page.locator('#goal').inputValue());
+    await page.reload();
+    await page.getByRole('heading',{name:'Âncora teste'}).waitFor().catch(async e=>{console.error(await page.locator('main').innerText());throw e;});
+    await page.getByRole('radio',{name:answer,exact:true}).check();
+    await page.getByRole('button',{name:'Confirmar resposta'}).click();
+    await page.getByRole('heading',{name:next}).waitFor();
+    await page.getByRole('button',{name:'Pausar'}).click();
+    await page.getByRole('button',{name:'Retomar'}).click();
+    await page.getByRole('button',{name:'Encerrar e emitir relatório'}).click();
+    await page.getByText(/Sem itens: Não avaliado/).waitFor();
+    assert.ok(await page.getByText(/Álgebra teste: .*1 observação/).isVisible());
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    if(process.env.ATLAS_BROWSER_EVIDENCE){await mkdir(process.env.ATLAS_BROWSER_EVIDENCE,{recursive:true});await page.screenshot({path:join(process.env.ATLAS_BROWSER_EVIDENCE,'diagnostico-'+(page===first?'desktop':'mobile')+'.png')});}
+   }
+   const deniedOther=await second.context().request.get(new URL('/api/v1/diagnostic?goal='+goals[0],publicUrl).href);
+   assert.equal(deniedOther.status(),403);
+   const grades=(await pool.query(`SELECT r.correct FROM diagnostic_response r JOIN diagnostic_session s ON s.id=r.session_id WHERE s.goal_id=ANY($1::uuid[]) AND r.status='answered'`,[goals])).rows;
+   assert.equal(grades.length,2);assert.ok(grades.some(x=>x.correct));assert.ok(grades.some(x=>!x.correct));
+   // Simulate budget expiry with injected clock and a distinct goal/learner with fresh families.
+   const extraGoal=(await pool.query(`INSERT INTO student_goal(user_id,matrix_id,target_date) VALUES($1,$2,'2030-01-01') RETURNING id`,[ids[1],matrix])).rows[0].id;
+   await pool.query('INSERT INTO student_goal_skill(goal_id,matrix_id,skill_id) VALUES($1,$2,$3)',[extraGoal,matrix,skill]);
+   const now=new Date('2030-01-01T00:00:00Z');
+   const started=await diagnosticOperation(pool,ids[1],{goal:extraGoal,operation:'start'},now);
+   assert.equal(started.session?.remainingSeconds,1200);
+   const expired=await diagnosticOperation(pool,ids[1],{goal:extraGoal,operation:'read'},new Date(now.getTime()+1200000));
+   assert.equal(expired.session?.status,'finished');assert.equal(expired.report?.[0].estimatedMastery,null);
+   assert.deepEqual(pageErrors,[]);
+  }finally{await browser.close();}
+ }finally{
+  if(server.listening)await new Promise<void>(resolve=>server.close(()=>resolve()));
+  await pool.query('DELETE FROM student_goal WHERE user_id=ANY($1::uuid[])',[ids]);
+  await pool.query('DELETE FROM diagnostic_item WHERE skill_id=ANY($1::uuid[])',[[skill,unknown,other]]);
+  await pool.query('DELETE FROM curriculum_matrix_skill WHERE matrix_id=$1',[matrix]);
+  await pool.query('DELETE FROM curriculum_matrix WHERE id=$1',[matrix]);
+  await pool.query('DELETE FROM curriculum_source WHERE id=$1',[source]);
+  await pool.query('DELETE FROM curriculum_skill WHERE id=ANY($1::uuid[])',[[skill,unknown,other]]);
+  await pool.query('DELETE FROM atlas_user WHERE id=ANY($1::uuid[])',[ids]);
+  await pool.end();
+ }
+});

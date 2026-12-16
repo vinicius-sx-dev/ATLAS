@@ -1,0 +1,30 @@
+const el=id=>document.getElementById(id);
+const endpoint='/api/v1/diagnostic';
+const status=text=>el('status').textContent=text;
+async function request(url,body){const r=await fetch(url,body?{method:'POST',body:new URLSearchParams(body)}:{});if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}
+const node=(tag,txt)=>{const n=document.createElement(tag);n.textContent=txt;return n;};
+let state=null,busy=false,loadedAt=0;
+function draw(result){
+  state=result;loadedAt=Date.now();
+  const s=result.session;
+  el('start-panel').hidden=!!s;el('active').hidden=!s||s.status==='finished';el('report').hidden=!result.report;
+  if(s){el('pause').hidden=s.status!=='active';el('resume').hidden=s.status!=='paused';el('answer').hidden=s.status!=='active'||!result.current;}
+  if(result.current){el('prompt').textContent=result.current.prompt;el('choices').replaceChildren();
+    result.current.options.forEach((value,index)=>{const label=node('label',value),input=document.createElement('input');input.type='radio';input.name='choice';input.value=index;input.required=true;label.prepend(input);el('choices').append(label);});}
+  if(result.report){el('results').replaceChildren();for(const skill of result.report){el('results').append(node('p',skill.subject+' · '+skill.title+': '+(skill.estimatedMastery===null?'Não avaliado':Math.round(skill.estimatedMastery*100)+'% · '+skill.observations+' observação(ões)')));}}
+}
+async function load(){const goal=el('goal').value;el('diagnostic').hidden=true;if(goal){const result=await request(endpoint+'?'+new URLSearchParams({goal}));if(el('goal').value===goal){draw(result);el('diagnostic').hidden=false;}}}
+async function action(operation,extra={}){
+  if(busy)return;busy=true;try{draw(await request(endpoint,{goal:el('goal').value,operation,revision:state?.session?.revision??0,...extra}));status('');}catch(e){status('Não foi possível realizar a ação. Atualize o diagnóstico. '+e.message);await load().catch(()=>{});}finally{busy=false;}
+}
+async function goals(selected){const {goals}=await request('/api/v1/goals');el('goal').replaceChildren();for(const g of goals){const o=node('option',g.objective+' · '+g.edition+' · '+g.phase+' · '+g.target_date.slice(0,10));o.value=g.id;el('goal').append(o);}if(selected)el('goal').value=selected;await load();}
+async function skills(){el('skills').replaceChildren();if(!el('matrix').value)return;for(const s of (await request('/api/v1/curriculum/skills?'+new URLSearchParams({matrix:el('matrix').value}))).skills){const label=node('label',s.subject+' · '+s.title),input=document.createElement('input');input.type='checkbox';input.name='skillId';input.value=s.id;label.prepend(input);el('skills').append(label);}}
+el('matrix').onchange=()=>skills().catch(e=>status(e.message));
+el('goal').onchange=()=>load().catch(e=>status(e.message));
+el('goal-form').onsubmit=async e=>{e.preventDefault();try{const result=await request('/api/v1/goals',new FormData(e.target));await goals(result.id);status('Objetivo criado.');}catch(e){status('Selecione habilidades compatíveis e data válida. '+e.message);}};
+el('start').onclick=()=>action('start',{budget:el('budget').value});
+for(const op of ['pause','resume','finish'])el(op).onclick=()=>action(op);
+el('skip').onclick=()=>action('skip',{response:state.current.id});
+el('answer').onsubmit=e=>{e.preventDefault();action('answer',{response:state.current.id,choice:new FormData(e.target).get('choice')});};
+setInterval(()=>{const s=state?.session;if(!s||s.status==='finished')return;const left=Math.max(0,s.remainingSeconds-(s.status==='active'?Math.floor((Date.now()-loadedAt)/1000):0));el('timer').textContent='Tempo restante: '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0');if(left===0&&!busy){busy=true;load().catch(e=>status(e.message)).finally(()=>busy=false);}},1000);
+try{await request('/api/v1/session');el('workspace').hidden=false;for(const m of (await request('/api/v1/curriculum')).matrices){const o=node('option',m.objective+' · '+m.edition+' · '+m.phase+' · v'+m.version);o.value=m.id;el('matrix').append(o);}await skills();await goals();if(!el('matrix').value)status('Nenhuma matriz publicada disponível.');}catch(e){status('Entre no Atlas pelo calendário. '+e.message);}

@@ -7,7 +7,7 @@
     "node": "24.24.0"
   },
   "scripts": {
-    "test": "node --test",
+    "test": "node --test --test-concurrency=1",
     "check": "tsc --noEmit",
     "test:browser": "node --test --test-concurrency=1 tests/browser/*.browser.ts"
   },

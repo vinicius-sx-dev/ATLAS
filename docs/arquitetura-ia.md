@@ -26,3 +26,11 @@ Os testes CPU executam otimização em dados sintéticos de engenharia e verific
 Referências: [Piech et al., Deep Knowledge Tracing, NeurIPS 2015](https://proceedings.neurips.cc/paper_files/paper/2015/hash/bac9162b47c56fc8a4d2a519803d51b3-Abstract.html) e [Ghosh, Heffernan e Lan, Context-Aware Attentive Knowledge Tracing, 2020](https://arxiv.org/abs/2007.12324).
 
 As revisões FSRS têm trilha persistida por aluno, cartão e chave idempotente. A seleção adaptativa, o pipeline de dados, a avaliação fora da amostra, o registro e a governança de modelos estão pendentes.
+
+## Sondagem objetiva persistida (política bkt-diagnostic-v1)
+
+O diagnóstico usa BKT com prior inicial 0,50, deslize 0,10, adivinhação 0,25 (quatro alternativas) e transição de aprendizagem zero durante a sondagem, pois não há ensino ou gabarito. São hipóteses de engenharia, não estimativas de Corbett e Anderson nem parâmetros ajustados ao Atlas. A avaliação apresenta apenas habilidades com observações; para as outras, a estimativa é nula. Uma probabilidade isolada não desbloqueia domínio. O critério de seleção prioriza incerteza, cobertura, impacto em pré-requisitos e compatibilidade de dificuldade e tempo, com desempate estável. A redução de incerteza é heurística, não informação IRT. A família já exposta ao aluno não volta a aparecer, inclusive em outro objetivo. Itens precisam ser aprovados por revisor diferente do autor; o gabarito não é enviado ao cliente.
+
+A sessão guarda respostas binárias, itens pulados, orçamento, consumo e versão. O relógio do servidor conta o tempo decorrido enquanto a sessão está ativa, inclusive com a página fechada; o aluno pode pausar explicitamente e solicitar orçamento ampliado. A expiração é aplicada na operação seguinte. Sem itens elegíveis, encerra e mostra habilidades sem evidência. O motor usa apenas respostas aceitas e compatíveis com o escopo, nunca preenchimento artificial nem rede neural não calibrada.
+
+Limitações: o conjunto de itens objetivos ainda não substitui o blueprint completo de transferência/justificativas abertas; faltam políticas de retificação, sondagens incrementais, ledger unificado com avaliações abertas, calibração empírica, parâmetros por disciplina e integração do diagnóstico ao plano.

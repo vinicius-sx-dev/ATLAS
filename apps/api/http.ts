@@ -1,3 +1,4 @@
+import { DiagnosticConflict, diagnosticItems, draftDiagnosticItem, publishDiagnosticItem, diagnosticOperation } from "./diagnostics.ts";
 import { AssistantConflict, assistantHistory, assistantProposals, assistantTurn, confirmAssistantProposal } from "./assistant.ts";
 import { createEssayAttempt, enemCompetencies, essayHistory, essayThemes, registerEssayTheme } from "./essays.ts";
 import { saveArtifact } from "./answer-artifacts.ts";
@@ -91,6 +92,10 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
       const token = /(?:^|;\s*)atlas_session=([A-Za-z0-9_-]{43})(?:;|$)/.exec(request.headers.cookie ?? "")?.[1] ?? "";
       const calendarAssets = {
         "/": ["calendar.html", "text/html; charset=utf-8"],
+        "/diagnostico": ["diagnostic.html", "text/html; charset=utf-8"],
+        "/editorial/diagnostico": ["diagnostic-editor.html", "text/html; charset=utf-8"],
+        "/assets/diagnostic.js": ["diagnostic.js", "text/javascript; charset=utf-8"],
+        "/assets/diagnostic-editor.js": ["diagnostic-editor.js", "text/javascript; charset=utf-8"],
         "/materiais": ["editorial.html", "text/html; charset=utf-8"],
         "/editorial": ["editorial.html", "text/html; charset=utf-8"],
         "/matrizes": ["matrices.html", "text/html; charset=utf-8"],
@@ -262,12 +267,51 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
         json(response, 200, { matrices: rows });
         return;
       }
+      if (request.method === "GET" && url.pathname === "/api/v1/goals") {
+        const account=await findSession(pool,token);
+        if(!account) throw new HttpError(401);
+        const {rows}=await pool.query(`SELECT g.id,g.target_date,m.objective,m.edition,m.phase FROM student_goal g JOIN curriculum_matrix m ON m.id=g.matrix_id WHERE g.user_id=$1 ORDER BY g.created_at DESC`,[account.id]);
+        json(response,200,{goals:rows});return;
+      }
+      if (request.method === "GET" && url.pathname === "/api/v1/curriculum/skills") {
+        const account=await findSession(pool,token);
+        if(!account) throw new HttpError(401);
+        const matrix=url.searchParams.get("matrix")??"";
+        if(!uuid.test(matrix)) throw new HttpError(400);
+        const {rows}=await pool.query(`SELECT s.id,s.subject,s.title FROM curriculum_matrix_skill ms JOIN curriculum_skill s ON s.id=ms.skill_id JOIN curriculum_matrix m ON m.id=ms.matrix_id WHERE m.id=$1 AND m.published_at IS NOT NULL AND m.retired_at IS NULL ORDER BY s.subject,s.title`,[matrix]);
+        json(response,200,{skills:rows});return;
+      }
+      if(request.method==="GET" && url.pathname==="/api/v1/editorial/diagnostic") {
+        const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);
+        json(response,200,{items:await diagnosticItems(pool,actor)});return;
+      }
+      if(request.method==="GET" && url.pathname==="/api/v1/diagnostic") {
+        const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);
+        const goal=url.searchParams.get("goal")??"";if(!uuid.test(goal))throw new HttpError(400);
+        json(response,200,await diagnosticOperation(pool,actor.id,{goal,operation:"read"}));return;
+      }
       if (request.method !== "POST") throw new HttpError(404);
       const tokenForm = url.pathname === "/verify" || url.pathname === "/reset-password";
       // Chromium serializes the Origin as null for forms served with no-referrer.
       const privateForm = tokenForm && request.headers.origin === "null" &&
         request.headers["sec-fetch-site"] === "same-origin";
       if (request.headers.origin !== publicUrl.origin && !privateForm) throw new HttpError(403);
+      if(url.pathname==="/api/v1/editorial/diagnostic") {
+        const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);
+        const f=await readForm(request,32768);
+        if(f.get("operation")==="publish") {
+          const id=f.get("id")??"";if(!uuid.test(id))throw new HttpError(400);
+          await publishDiagnosticItem(pool,actor,id);json(response,200,{published:true});return;
+        }
+        const skill=f.get("skill")??"";if(!uuid.test(skill))throw new HttpError(400);
+        json(response,201,await draftDiagnosticItem(pool,actor,{skill,family:f.get("family")??"",prompt:f.get("prompt")??"",options:f.getAll("option"),correct:Number(f.get("correct")),difficulty:Number(f.get("difficulty")),seconds:Number(f.get("seconds")),source:f.get("source")??"",rights:f.get("rights")??""}));return;
+      }
+      if(url.pathname==="/api/v1/diagnostic") {
+        const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);
+        const f=await readForm(request);const goal=f.get("goal")??"", operation=f.get("operation")??"";const item=f.get("response")??undefined;
+        if(!uuid.test(goal)||!["start","pause","resume","finish","answer","skip"].includes(operation)||(["answer","skip"].includes(operation)&&(!item||!uuid.test(item)))||(operation==="answer"&&!/^[0-3]$/.test(f.get("choice")??"")))throw new HttpError(400);
+        json(response,200,await diagnosticOperation(pool,actor.id,{goal,operation,revision:Number(f.get("revision")),response:item,choice:Number(f.get("choice")),budget:f.has("budget")?Number(f.get("budget")):undefined}));return;
+      }
       if (url.pathname === "/api/v1/calendar/notes") {
         const account = await findSession(pool, token);
         if (!account) throw new HttpError(401);
@@ -578,7 +622,7 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
       response.setHeader("Set-Cookie", sessionCookie(session, secure));
       response.writeHead(204).end();
     } catch (error) {
-      if (error instanceof ReviewConflict || error instanceof NoteConflict || error instanceof StudyCalendarConflict || error instanceof EditorialConflict || error instanceof AttemptConflict || error instanceof AssistantConflict) {
+      if (error instanceof ReviewConflict || error instanceof NoteConflict || error instanceof StudyCalendarConflict || error instanceof EditorialConflict || error instanceof AttemptConflict || error instanceof AssistantConflict || error instanceof DiagnosticConflict) {
         json(response, 409, { error: error.message });
         return;
       }

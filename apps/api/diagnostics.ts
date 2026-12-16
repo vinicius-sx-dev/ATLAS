@@ -1,0 +1,102 @@
+import type {Pool,PoolClient} from 'pg';
+import {diagnosticPolicy, diagnosticProfile, selectDiagnostic, type Candidate, type Observation} from '../../packages/domain/diagnostic.ts';
+import {EditorialDenied} from './editorial.ts';
+export class DiagnosticConflict extends Error {}
+type Actor = {id:string;role:string};
+export async function diagnosticItems(pool:Pool,actor:Actor) {
+  if (!['editor','reviewer','admin'].includes(actor.role)) throw new EditorialDenied();
+  return (await pool.query(`SELECT d.*,s.title AS skill FROM diagnostic_item d JOIN curriculum_skill s ON s.id=d.skill_id
+    WHERE $1::text<>'editor' OR d.author_id=$2 ORDER BY d.published_at NULLS FIRST,d.id LIMIT 200`,[actor.role,actor.id])).rows;
+}
+export async function draftDiagnosticItem(pool:Pool,actor:Actor,input:{skill:string;family:string;prompt:string;options:string[];correct:number;difficulty:number;seconds:number;source:string;rights:string}) {
+  if (!['editor','admin'].includes(actor.role)) throw new EditorialDenied();
+  const url=URL.parse(input.source);
+  if (!url || url.protocol!=='https:' || url.username || url.password || input.source.length>2048 || !input.rights.trim() || input.rights.length>1000 || !/^[a-z0-9-]{1,120}$/.test(input.family) || !input.prompt.trim() || input.prompt.length>8000 || input.options.length!==4 || new Set(input.options.map(x=>x.trim())).size!==4 || input.options.some(x=>!x.trim()||x.length>1500) || !Number.isInteger(input.correct)||input.correct<0||input.correct>3||![1,2,3].includes(input.difficulty)||!Number.isInteger(input.seconds)||input.seconds<30||input.seconds>240) throw new RangeError('INVALID_ITEM');
+  const {rows:[item]}=await pool.query(`INSERT INTO diagnostic_item(skill_id,family,prompt,options,correct_index,difficulty,expected_seconds,source_url,rights,author_id)
+    SELECT id,$2,$3,$4,$5,$6,$7,$8,$9,$10 FROM curriculum_skill WHERE id=$1 RETURNING id`,[input.skill,input.family,input.prompt,input.options,input.correct,input.difficulty,input.seconds,url.href,input.rights,actor.id]);
+  if (!item) throw new RangeError('UNKNOWN_SKILL');
+  return item;
+}
+export async function publishDiagnosticItem(pool:Pool,actor:Actor,id:string) {
+  if (!['reviewer','admin'].includes(actor.role)) throw new EditorialDenied();
+  const result=await pool.query(`UPDATE diagnostic_item SET reviewer_id=$2,published_at=now() WHERE id=$1 AND author_id<>$2 AND published_at IS NULL`,[id,actor.id]);
+  if (!result.rowCount) throw new DiagnosticConflict('ITEM_UNAVAILABLE_OR_SELF_REVIEW');
+}
+type Session={id:string;goal_id:string;status:string;revision:number;budget_seconds:number;consumed_seconds:number;active_since:Date|null};
+async function tick(client:PoolClient,s:Session,now:Date) {
+  if(s.status!=='active') return;
+  const elapsed=Math.max(0,Math.floor((now.getTime()-s.active_since!.getTime())/1000));
+  if(!elapsed) return;
+  s.consumed_seconds=Math.min(s.budget_seconds,s.consumed_seconds+elapsed);
+  s.active_since=new Date(s.active_since!.getTime()+elapsed*1000);
+  if(s.consumed_seconds===s.budget_seconds) {
+    s.status='finished'; s.active_since=null; s.revision++;
+    await client.query(`UPDATE diagnostic_response SET status='timeout',answered_at=$2 WHERE session_id=$1 AND status='current'`,[s.id,now]);
+  }
+  await client.query(`UPDATE diagnostic_session SET consumed_seconds=$2,active_since=$3,status=$4,revision=$5 WHERE id=$1`,[s.id,s.consumed_seconds,s.active_since,s.status,s.revision]);
+}
+async function observations(client:PoolClient,goal:string) {
+  return (await client.query<Observation>(`SELECT i.skill_id,r.correct FROM diagnostic_response r JOIN diagnostic_item i ON i.id=r.item_id
+    JOIN diagnostic_session s ON s.id=r.session_id JOIN student_goal g ON g.id=s.goal_id
+    WHERE r.status='answered' AND g.user_id=(SELECT user_id FROM student_goal WHERE id=$1)
+      AND i.skill_id IN(SELECT skill_id FROM student_goal_skill WHERE goal_id=$1)
+    ORDER BY r.answered_at,r.id`,[goal])).rows;
+}
+async function pick(client:PoolClient,s:Session) {
+  if(s.status!=='active') return;
+  if((await client.query(`SELECT 1 FROM diagnostic_response WHERE session_id=$1 AND status='current'`,[s.id])).rowCount) return;
+  const {rows}=await client.query<Candidate>(`SELECT i.id,i.skill_id,i.family,i.difficulty,i.expected_seconds,
+      (SELECT count(*)::int FROM curriculum_prerequisite p WHERE p.matrix_id=g.matrix_id AND p.prerequisite_id=i.skill_id) AS impact
+    FROM diagnostic_item i JOIN student_goal_skill gs ON gs.skill_id=i.skill_id JOIN student_goal g ON g.id=gs.goal_id
+    WHERE g.id=$1 AND i.published_at IS NOT NULL AND NOT EXISTS(
+      SELECT 1 FROM diagnostic_response r JOIN diagnostic_item old ON old.id=r.item_id JOIN diagnostic_session ds ON ds.id=r.session_id
+      JOIN student_goal og ON og.id=ds.goal_id WHERE og.user_id=g.user_id AND old.family=i.family)`,[s.goal_id]);
+  const next=selectDiagnostic(rows,await observations(client,s.goal_id),s.budget_seconds-s.consumed_seconds);
+  if(!next) {
+    s.status='finished';s.active_since=null;s.revision++;
+    await client.query(`UPDATE diagnostic_session SET status='finished',active_since=NULL,revision=$2 WHERE id=$1`,[s.id,s.revision]);return;
+  }
+  await client.query(`INSERT INTO diagnostic_response(session_id,item_id,position,selection_reason,status)
+    SELECT $1,$2,coalesce(max(position),0)+1,$3,'current' FROM diagnostic_response WHERE session_id=$1`,[s.id,next.candidate.id,next.reason]);
+}
+export async function diagnosticOperation(pool:Pool,user:string,input:{goal:string;operation:string;revision?:number;response?:string;choice?:number;budget?:number},now=new Date()) {
+  const client=await pool.connect();
+  try {
+    await client.query('BEGIN');
+    // Serialize all diagnostics of a learner, including cross-goal exposure.
+    await client.query('SELECT id FROM atlas_user WHERE id=$1 FOR UPDATE',[user]);
+    const goal=(await client.query('SELECT id FROM student_goal WHERE id=$1 AND user_id=$2',[input.goal,user])).rows[0];
+    if(!goal) throw new EditorialDenied();
+    let s=(await client.query<Session>('SELECT * FROM diagnostic_session WHERE goal_id=$1 ORDER BY created_at DESC,id DESC LIMIT 1 FOR UPDATE',[input.goal])).rows[0];
+    if(input.operation==='start' && !s) {
+      const budget=input.budget??1200;
+      if(![1200,1800,2400].includes(budget)) throw new RangeError('INVALID_BUDGET');
+      s=(await client.query<Session>(`INSERT INTO diagnostic_session(goal_id,policy,status,budget_seconds,active_since) VALUES($1,$2,'active',$3,$4) RETURNING *`,[input.goal,diagnosticPolicy,budget,now])).rows[0];
+    }
+    if(!s) {await client.query('COMMIT');return {session:null};}
+    await tick(client,s,now);
+    if(!['read','start'].includes(input.operation)&&s.status!=='finished') {
+      if(input.revision!==s.revision) throw new DiagnosticConflict('STALE_DIAGNOSTIC');
+      if(input.operation==='answer'||input.operation==='skip') {
+        if(s.status!=='active') throw new DiagnosticConflict('DIAGNOSTIC_PAUSED');
+        const choice=input.operation==='answer'?input.choice:null;
+        if(choice!==null && (!Number.isInteger(choice)||choice!<0||choice!>3)) throw new RangeError('INVALID_CHOICE');
+        const result=await client.query(`UPDATE diagnostic_response r SET status=$3, choice=$4,correct=CASE WHEN $4::int IS NULL THEN NULL ELSE i.correct_index=$4 END,answered_at=$5
+          FROM diagnostic_item i WHERE r.item_id=i.id AND r.session_id=$1 AND r.id=$2 AND r.status='current'`,[s.id,input.response,input.operation==='answer'?'answered':'skipped',choice,now]);
+        if(!result.rowCount) throw new DiagnosticConflict('ITEM_NOT_CURRENT');
+      } else if(input.operation==='pause' && s.status==='active') {s.status='paused';s.active_since=null;}
+      else if(input.operation==='resume' && s.status==='paused') {s.status='active';s.active_since=now;}
+      else if(input.operation==='finish') {s.status='finished';s.active_since=null;await client.query(`UPDATE diagnostic_response SET status='skipped',answered_at=$2 WHERE session_id=$1 AND status='current'`,[s.id,now]);}
+      else throw new DiagnosticConflict('INVALID_DIAGNOSTIC_TRANSITION');
+      s.revision++;
+      await client.query(`UPDATE diagnostic_session SET status=$2,active_since=$3,revision=$4 WHERE id=$1`,[s.id,s.status,s.active_since,s.revision]);
+    }
+    await pick(client,s);
+    const current=(await client.query(`SELECT r.id,r.position,r.selection_reason,i.prompt,i.options,i.expected_seconds FROM diagnostic_response r JOIN diagnostic_item i ON i.id=r.item_id WHERE r.session_id=$1 AND r.status='current'`,[s.id])).rows[0]??null;
+    const profile=diagnosticProfile(await observations(client,input.goal));
+    const skills=(await client.query<{id:string;title:string;subject:string}>(`SELECT s.id,s.title,s.subject FROM student_goal_skill gs JOIN curriculum_skill s ON s.id=gs.skill_id WHERE gs.goal_id=$1 ORDER BY s.subject,s.title`,[input.goal])).rows;
+    const report=s.status==='finished'?skills.map(skill=>({...skill,estimatedMastery:profile.get(skill.id)?.estimate??null,observations:profile.get(skill.id)?.count??0})):null;
+    await client.query('COMMIT');
+    return {session:{id:s.id,status:s.status,revision:s.revision,remainingSeconds:s.budget_seconds-s.consumed_seconds,policy:diagnosticPolicy},current,report};
+  } catch(e) {await client.query('ROLLBACK');throw e;} finally {client.release();}
+}
