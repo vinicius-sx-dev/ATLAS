@@ -1,0 +1,34 @@
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+:root { color: #192a26; background: #f3f5ef; font-family: system-ui, sans-serif; }
+body { margin: 0; }
+header { min-height: 68px; padding: 12px max(5vw, 16px); display: flex; justify-content: space-between; align-items: center; color: #fff; background: #173b32; }
+header strong { font-size: 1.35rem; letter-spacing: .04em; }
+main { max-width: 1440px; margin: 0 auto; padding: clamp(16px, 4vw, 52px); }
+h1 { font-size: clamp(2rem, 5vw, 4rem); letter-spacing: -.06em; margin: 0 0 20px; }
+h2 { font-size: 1rem; margin: 0; }
+.toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 16px; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { min-height: 44px; border: 1px solid #638077; border-radius: 8px; background: #fff; padding: 6px 12px; cursor: pointer; }
+button[type=submit] { color: #fff; background: #215144; }
+button:disabled { opacity: .6; cursor: wait; }
+:focus-visible { outline: 3px solid #385efe; outline-offset: 2px; }
+.days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+.day { min-height: 180px; padding: 9px; border: 1px solid #b8c8bd; border-radius: 10px; background: #fff; }
+.day[aria-current=date] { border: 2px solid #325d50; }
+.day[data-drag-over] { outline: 3px solid #385efe; }
+.day h3 { font-size: .9rem; margin: 0 0 8px; }
+.note { display: block; width: 100%; text-align: start; overflow-wrap: anywhere; white-space: pre-wrap; margin: 8px 0; }
+.note[data-color=sand] { background: #f7e8be; }
+.note[data-color=mint] { background: #d5eadb; }
+.note[data-color=lilac] { background: #e9ddf6; }
+.note[data-color=sky] { background: #d9edf6; }
+form { display: grid; gap: 12px; max-width: 440px; }
+label { display: grid; gap: 4px; font-weight: 600; }
+textarea, input, select { min-height: 44px; border: 1px solid #638077; border-radius: 6px; padding: 8px; width: 100%; background: #fff; }
+dialog { width: min(440px, calc(100% - 24px)); border: 1px solid #638077; border-radius: 12px; padding: 18px; color: inherit; }
+dialog::backdrop { background: #0d251caa; }
+#editor-error { color: #8a221a; }
+#editor-error:empty, #status:empty { display: none; }
+@media (max-width: 960px) { .days { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .days { grid-template-columns: 1fr; } .day { min-height: 108px; } }

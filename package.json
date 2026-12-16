@@ -9,7 +9,7 @@
   "scripts": {
     "test": "node --test",
     "check": "tsc --noEmit",
-    "test:browser": "node --test tests/browser/auth.browser.ts"
+    "test:browser": "node --test --test-concurrency=1 tests/browser/*.browser.ts"
   },
   "devDependencies": {
     "@types/node": "24.10.1",

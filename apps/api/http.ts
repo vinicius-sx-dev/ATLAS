@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { Pool } from "pg";
 import { requestAccountMail, resetPassword } from "./account-recovery.ts";
@@ -52,6 +53,20 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL) {
     try {
       const url = new URL(request.url ?? "/", publicUrl);
       const token = /(?:^|;\s*)atlas_session=([A-Za-z0-9_-]{43})(?:;|$)/.exec(request.headers.cookie ?? "")?.[1] ?? "";
+      const calendarAssets = {
+        "/": ["calendar.html", "text/html; charset=utf-8"],
+        "/assets/calendar.css": ["calendar.css", "text/css; charset=utf-8"],
+        "/assets/calendar.js": ["calendar.js", "text/javascript; charset=utf-8"],
+      } as const;
+      if (request.method === "GET" && Object.hasOwn(calendarAssets, url.pathname)) {
+        const [file, mediaType] = calendarAssets[url.pathname as keyof typeof calendarAssets];
+        const asset = await readFile(new URL("./web/" + file, import.meta.url));
+        response.setHeader("Referrer-Policy", "same-origin");
+        response.setHeader("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
+        response.writeHead(200, { "Content-Type": mediaType });
+        response.end(asset);
+        return;
+      }
       if (request.method === "GET" && url.pathname === "/verify") {
         const candidate = url.searchParams.get("token") ?? "";
         if (!/^[A-Za-z0-9_-]{43}$/.test(candidate)) throw new HttpError(400);
