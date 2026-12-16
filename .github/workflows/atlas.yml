@@ -8,6 +8,20 @@ permissions:
 jobs:
   checks:
     runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:17.5
+        env:
+          POSTGRES_DB: atlas_ci
+          POSTGRES_USER: atlas_ci
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U atlas_ci -d atlas_ci"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -18,3 +32,10 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
       - run: pnpm test
+      - name: Verify migrations and idempotent replay
+        env:
+          DATABASE_URL: postgresql://atlas_ci@127.0.0.1:${{ job.services.postgres.ports[5432] }}/atlas_ci
+        run: |
+          pnpm --filter @atlas/db migrate
+          pnpm --filter @atlas/db migrate | tee migration-replay.log
+          grep -Fx 'Schema current. 0 migration(s) applied.' migration-replay.log
