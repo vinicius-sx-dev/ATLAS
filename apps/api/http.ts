@@ -3,6 +3,8 @@ import type { Pool } from "pg";
 import { requestAccountMail, resetPassword } from "./account-recovery.ts";
 import { allowAuth } from "./auth-rate-limit.ts";
 import { confirmEmail, register } from "./registration.ts";
+import { CurriculumError } from "../../packages/domain/curriculum.ts";
+import { createGoal } from "./goals.ts";
 import { findSession, login, logout, sessionCookie } from "./sessions.ts";
 
 class HttpError extends Error {
@@ -77,8 +79,33 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL) {
         json(response, account ? 200 : 401, account ?? { error: "UNAUTHENTICATED" });
         return;
       }
+      if (request.method === "GET" && url.pathname === "/api/v1/curriculum") {
+        const { rows } = await pool.query(`
+          SELECT id, objective, edition, phase, version FROM curriculum_matrix
+          WHERE published_at IS NOT NULL AND retired_at IS NULL ORDER BY objective, edition, phase, version DESC
+        `);
+        json(response, 200, { matrices: rows });
+        return;
+      }
       if (request.method !== "POST") throw new HttpError(404);
       if (request.headers.origin !== publicUrl.origin) throw new HttpError(403);
+      if (url.pathname === "/api/v1/goals") {
+        const account = await findSession(pool, token);
+        if (!account) throw new HttpError(401);
+        const form = await readForm(request);
+        const matrixId = form.get("matrixId") ?? "";
+        const skillIds = form.getAll("skillId");
+        const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
+        const targetDate = form.get("targetDate") ?? "";
+        const date = new Date(targetDate);
+        if (!uuid.test(matrixId) || !skillIds.length || skillIds.length > 150 ||
+            skillIds.some((id) => !uuid.test(id)) || !/^\d{4}-\d{2}-\d{2}$/.test(targetDate) ||
+            !Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== targetDate) {
+          throw new HttpError(400);
+        }
+        json(response, 201, await createGoal(pool, account.id, { matrixId, targetDate, skillIds }));
+        return;
+      }
       if (url.pathname === "/reset-password") {
         const form = await readForm(request);
         if (!await allowAuth(pool, url.pathname, request.socket.remoteAddress ?? "unknown", "")) throw new HttpError(429);
@@ -126,6 +153,10 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL) {
       response.setHeader("Set-Cookie", sessionCookie(session, secure));
       response.writeHead(204).end();
     } catch (error) {
+      if (error instanceof CurriculumError) {
+        json(response, 422, { error: error.code });
+        return;
+      }
       const status = error instanceof HttpError ? error.status : error instanceof RangeError ? 400 : 500;
       json(response, status, { error: status === 500 ? "INTERNAL_ERROR" : "REQUEST_REJECTED" });
     }

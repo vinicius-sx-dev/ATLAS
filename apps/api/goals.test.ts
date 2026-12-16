@@ -1,0 +1,57 @@
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { test } from "node:test";
+import { Pool } from "pg";
+import { createGoal } from "./goals.ts";
+
+const connectionString = process.env.ATLAS_TEST_DATABASE_URL;
+test("rejects cross-matrix skills atomically and enrolls in prerequisites in order", { skip: !connectionString }, async () => {
+  const pool = new Pool({ connectionString });
+  const user = randomUUID();
+  const source = randomUUID();
+  const matrix = randomUUID();
+  const base = randomUUID();
+  const advanced = randomUUID();
+  const outside = randomUUID();
+  try {
+    await pool.query("INSERT INTO atlas_user(id, email, password_hash) VALUES ($1, $2, 'unused-test')", [user, user + "@example.test"]);
+    await pool.query(`
+      INSERT INTO curriculum_source(id, url, title, publisher, consulted_on, edition_label, rights_note)
+      VALUES ($1, 'https://example.test', 'Test fixture', 'Test fixture', current_date, $2, 'Test fixture')
+    `, [source, source]);
+    await pool.query(`
+      INSERT INTO curriculum_matrix(id, objective, edition, phase, version, source_id, published_at)
+      VALUES ($1, 'TEST_ONLY', $2, 'test', 1, $3, now())
+    `, [matrix, matrix, source]);
+    await pool.query(`
+      INSERT INTO curriculum_skill(id, code, subject, title)
+      SELECT id, id::text, 'Test fixture', 'Test fixture' FROM unnest($1::uuid[]) AS skill(id)
+    `, [[base, advanced, outside]]);
+    await pool.query(`
+      INSERT INTO curriculum_matrix_skill(matrix_id, skill_id, source_locator)
+      VALUES ($1, $2, 'Test fixture'), ($1, $3, 'Test fixture')
+    `, [matrix, base, advanced]);
+    await assert.rejects(pool.query(`
+      INSERT INTO curriculum_prerequisite(matrix_id, skill_id, prerequisite_id) VALUES ($1, $2, $3)
+    `, [matrix, advanced, outside]), { code: "23503" });
+    await pool.query(`
+      INSERT INTO curriculum_prerequisite(matrix_id, skill_id, prerequisite_id) VALUES ($1, $2, $3)
+    `, [matrix, advanced, base]);
+    await assert.rejects(
+      createGoal(pool, user, { matrixId: matrix, targetDate: "2030-01-01", skillIds: [outside] }),
+      { code: "OUTSIDE_MATRIX" },
+    );
+    assert.equal((await pool.query("SELECT id FROM student_goal WHERE user_id = $1", [user])).rowCount, 0);
+    const goal = await createGoal(pool, user, { matrixId: matrix, targetDate: "2030-01-01", skillIds: [advanced] });
+    assert.deepEqual(goal.orderedSkillIds, [base, advanced]);
+    assert.equal((await pool.query("SELECT skill_id FROM student_goal_skill WHERE goal_id = $1", [goal.id])).rowCount, 2);
+  } finally {
+    await pool.query("DELETE FROM atlas_user WHERE id = $1", [user]);
+    await pool.query("DELETE FROM curriculum_prerequisite WHERE matrix_id = $1", [matrix]);
+    await pool.query("DELETE FROM curriculum_matrix_skill WHERE matrix_id = $1", [matrix]);
+    await pool.query("DELETE FROM curriculum_matrix WHERE id = $1", [matrix]);
+    await pool.query("DELETE FROM curriculum_source WHERE id = $1", [source]);
+    await pool.query("DELETE FROM curriculum_skill WHERE id = ANY($1::uuid[])", [[base, advanced, outside]]);
+    await pool.end();
+  }
+});
