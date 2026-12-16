@@ -1,4 +1,4 @@
-import { AssistantConflict, assistantHistory, assistantTurn } from "./assistant.ts";
+import { AssistantConflict, assistantHistory, assistantProposals, assistantTurn, confirmAssistantProposal } from "./assistant.ts";
 import { createEssayAttempt, enemCompetencies, essayHistory, essayThemes, registerEssayTheme } from "./essays.ts";
 import { saveArtifact } from "./answer-artifacts.ts";
 import { ProviderError, type ChatProvider } from "./ai/provider.ts";
@@ -179,8 +179,10 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
         if (!account) throw new HttpError(401);
         const conversation = url.searchParams.get("conversation");
         if (conversation && !uuid.test(conversation)) throw new HttpError(400);
-        const messages = conversation ? await assistantHistory(pool,account.id,conversation) : [];
-        json(response,200,{messages,available:Boolean(grading)});
+        const [messages,proposals] = conversation ? await Promise.all([
+          assistantHistory(pool,account.id,conversation), assistantProposals(pool,account.id,conversation),
+        ]) : [[],[]];
+        json(response,200,{messages,proposals,available:Boolean(grading)});
         return;
       }
       if (request.method === "GET" && url.pathname === "/api/v1/essays") {
@@ -298,6 +300,16 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
         const mime = request.headers["content-type"]?.split(";")[0] ?? "";
         if (!["image/jpeg","image/png","image/webp","application/pdf"].includes(mime)) throw new HttpError(415);
         json(response,201,await saveArtifact(pool,account.id,await readBody(request,8_388_608),mime));
+        return;
+      }
+      if (url.pathname === "/api/v1/assistant/confirm") {
+        const account = await findSession(pool,token);
+        if (!account) throw new HttpError(401);
+        const fields = await readForm(request);
+        const proposal = fields.get("id") ?? "";
+        if (!uuid.test(proposal)) throw new HttpError(400);
+        await confirmAssistantProposal(pool,account.id,proposal);
+        json(response,200,{accepted:true});
         return;
       }
       if (url.pathname === "/api/v1/assistant") {

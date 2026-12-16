@@ -63,3 +63,4 @@ header a { color: inherit; }
 #messages { list-style: none; padding: 0; max-width: 720px; }
 #messages li { background: #fff; margin-block: 12px; border: 1px solid #b8c8bd; border-radius: 10px; padding: 12px; }
 #messages p { margin: 6px 0; }
+#proposals article { max-width: 720px; background: #fff; border: 1px solid #638077; border-radius: 10px; padding: 14px; margin: 12px 0; }

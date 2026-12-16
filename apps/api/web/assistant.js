@@ -25,6 +25,34 @@ async function request(path, fields) {
   if (!response.ok) throw Object.assign(new Error("Falha no pedido"),{status:response.status});
   return response.json();
 }
+function renderProposals(proposals) {
+  const section = get("proposals");
+  section.replaceChildren();
+  for (const proposal of proposals) {
+    const card = document.createElement("article");
+    const title = document.createElement("h2");
+    title.textContent = "Proposta para " + proposal.title;
+    const before = document.createElement("p");
+    const after = document.createElement("p");
+    const span = (start,end) => new Date(start).toLocaleString("pt-BR") + " até " + new Date(end).toLocaleString("pt-BR");
+    before.textContent = "Horário atual: " + span(proposal.before_start,proposal.before_end);
+    after.textContent = "Horário sugerido: " + span(proposal.proposed_start,proposal.proposed_end);
+    const confirm = document.createElement("button");
+    confirm.textContent = "Confirmar mudança de horário";
+    confirm.addEventListener("click",async () => {
+      confirm.disabled = true;
+      try {
+        await request(endpoint + "/confirm",{id:proposal.id});
+        card.remove();
+        status("Mudança aplicada ao calendário.");
+      } catch {
+        status("A proposta expirou ou a sessão mudou. Solicite outra proposta.");
+      }
+    });
+    card.append(title,before,after,confirm);
+    section.append(card);
+  }
+}
 function updateUrl(id) {
   if (id) locationUrl.searchParams.set("conversa",id);
   else locationUrl.searchParams.delete("conversa");
@@ -34,6 +62,7 @@ get("new-chat").addEventListener("click",() => {
   conversation = "";
   updateUrl("");
   get("messages").replaceChildren();
+  renderProposals([]);
   form.reset();
   status("");
 });
@@ -52,6 +81,7 @@ form.addEventListener("submit",async (event) => {
     updateUrl(conversation);
     append("user",text);
     append("assistant",result.answer,result.links);
+    renderProposals(result.proposals);
     form.reset();
     status("");
   } catch { status("Não foi possível obter uma resposta. Revise a mensagem ou tente novamente."); }
@@ -60,6 +90,7 @@ form.addEventListener("submit",async (event) => {
 try {
   const result = await request(endpoint + "?" + new URLSearchParams({conversation}));
   for (const message of result.messages) append(message.role,message.body);
+  renderProposals(result.proposals);
   form.hidden = !result.available;
   if (!result.available) status("O assistente está indisponível neste ambiente.");
 } catch (error) {

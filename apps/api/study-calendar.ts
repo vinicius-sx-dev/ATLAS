@@ -56,7 +56,7 @@ export async function listStudySessions(pool: Pool, userId: string, from: string
   }));
 }
 
-async function atomic<T>(pool: Pool, userId: string, operation: (client: PoolClient) => Promise<T>): Promise<T> {
+export async function calendarTransaction<T>(pool: Pool, userId: string, operation: (client: PoolClient) => Promise<T>): Promise<T> {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
@@ -87,7 +87,7 @@ export function createStudySession(pool: Pool, userId: string, input: {
   const title = input.title.trim();
   if (!title || title.length > 120 || !input.flashcardIds.length || input.flashcardIds.length > 50 ||
       new Set(input.flashcardIds).size !== input.flashcardIds.length) throw new RangeError("INVALID_SESSION");
-  return atomic(pool, userId, async (client) => {
+  return calendarTransaction(pool, userId, async (client) => {
     const cards = await client.query(`
       SELECT card.id FROM flashcard card
       JOIN student_goal_skill membership ON membership.skill_id = card.skill_id
@@ -110,53 +110,55 @@ export function createStudySession(pool: Pool, userId: string, input: {
 }
 
 export function changeStudySession(pool: Pool, userId: string, input: SessionChange, preview: boolean) {
+  return calendarTransaction(pool,userId,(client) => changeStudySessionInTransaction(client,userId,input,preview));
+}
+
+export async function changeStudySessionInTransaction(client: PoolClient, userId: string, input: SessionChange, preview: boolean) {
   const changeId = preview ? null : randomUUID();
-  return atomic(pool, userId, async (client) => {
-    const ids = input.kind === "swap" ? [input.id, input.otherId] : [input.id];
-    const { rows } = await client.query<Row>(`
-      SELECT ${sessionColumns}
-      FROM study_calendar_session s LEFT JOIN study_calendar_activity a ON a.session_id = s.id
-      WHERE s.user_id = $1 AND s.id = ANY($2::uuid[]) GROUP BY s.id
-    `, [userId, ids]);
-    const first = rows.find((row) => row.id === input.id);
-    if (!first || first.cancelled_at || first.revision !== input.revision || first.done > 0) {
+  const ids = input.kind === "swap" ? [input.id, input.otherId] : [input.id];
+  const { rows } = await client.query<Row>(`
+    SELECT ${sessionColumns}
+    FROM study_calendar_session s LEFT JOIN study_calendar_activity a ON a.session_id = s.id
+    WHERE s.user_id = $1 AND s.id = ANY($2::uuid[]) GROUP BY s.id
+  `, [userId, ids]);
+  const first = rows.find((row) => row.id === input.id);
+  if (!first || first.cancelled_at || first.revision !== input.revision || first.done > 0) {
+    throw new StudyCalendarConflict("SESSION_MISSING_STALE_OR_STARTED");
+  }
+  let proposed: Slot[];
+  if (input.kind === "cancel") {
+    proposed = [{ row: first, start: first.start_at, end: first.end_at, cancel: true }];
+  } else if (input.kind === "move") {
+    windowLength(input.start, input.end);
+    proposed = [{ row: first, start: input.start, end: input.end, cancel: false }];
+  } else {
+    const other = rows.find((row) => row.id === input.otherId && row.id !== first.id);
+    if (!other || other.cancelled_at || other.revision !== input.otherRevision || other.done > 0) {
       throw new StudyCalendarConflict("SESSION_MISSING_STALE_OR_STARTED");
     }
-    let proposed: Slot[];
-    if (input.kind === "cancel") {
-      proposed = [{ row: first, start: first.start_at, end: first.end_at, cancel: true }];
-    } else if (input.kind === "move") {
-      windowLength(input.start, input.end);
-      proposed = [{ row: first, start: input.start, end: input.end, cancel: false }];
-    } else {
-      const other = rows.find((row) => row.id === input.otherId && row.id !== first.id);
-      if (!other || other.cancelled_at || other.revision !== input.otherRevision || other.done > 0) {
-        throw new StudyCalendarConflict("SESSION_MISSING_STALE_OR_STARTED");
-      }
-      const shifted = (row: Row, start: Date) => ({
-        row, start, end: new Date(start.getTime() + row.end_at.getTime() - row.start_at.getTime()), cancel: false,
-      });
-      proposed = [shifted(first, other.start_at), shifted(other, first.start_at)];
-      const [a, b] = proposed;
-      if (a.start < b.end && a.end > b.start) throw new StudyCalendarConflict("SESSION_OVERLAP");
-    }
-    for (const slot of proposed) {
-      if (!slot.cancel) await overlaps(client, userId, slot.start, slot.end, ids);
-      if (preview) continue;
-      await client.query("UPDATE study_session_timer SET active = false, revision = revision + 1 WHERE session_id = $1 AND active", [slot.row.id]);
-      await client.query(`
-        INSERT INTO study_calendar_change(session_id, batch_id, old_revision, old_start_at, old_end_at, old_cancelled_at, kind)
-        SELECT id, $3, revision, start_at, end_at, cancelled_at, $2 FROM study_calendar_session WHERE id = $1
-      `, [slot.row.id, input.kind, changeId]);
-      await client.query(`
-        UPDATE study_calendar_session SET start_at = $2, end_at = $3,
-          cancelled_at = CASE WHEN $4 THEN now() ELSE NULL END, revision = revision + 1 WHERE id = $1
-      `, [slot.row.id, slot.start, slot.end, slot.cancel]);
-    }
-    return proposed.map(({ row, start, end, cancel }) => ({
-      id: row.id, title: row.title, previousStart: row.start_at, previousEnd: row.end_at, start, end, cancel, changeId,
-    }));
-  });
+    const shifted = (row: Row, start: Date) => ({
+      row, start, end: new Date(start.getTime() + row.end_at.getTime() - row.start_at.getTime()), cancel: false,
+    });
+    proposed = [shifted(first, other.start_at), shifted(other, first.start_at)];
+    const [a, b] = proposed;
+    if (a.start < b.end && a.end > b.start) throw new StudyCalendarConflict("SESSION_OVERLAP");
+  }
+  for (const slot of proposed) {
+    if (!slot.cancel) await overlaps(client, userId, slot.start, slot.end, ids);
+    if (preview) continue;
+    await client.query("UPDATE study_session_timer SET active = false, revision = revision + 1 WHERE session_id = $1 AND active", [slot.row.id]);
+    await client.query(`
+      INSERT INTO study_calendar_change(session_id, batch_id, old_revision, old_start_at, old_end_at, old_cancelled_at, kind)
+      SELECT id, $3, revision, start_at, end_at, cancelled_at, $2 FROM study_calendar_session WHERE id = $1
+    `, [slot.row.id, input.kind, changeId]);
+    await client.query(`
+      UPDATE study_calendar_session SET start_at = $2, end_at = $3,
+        cancelled_at = CASE WHEN $4 THEN now() ELSE NULL END, revision = revision + 1 WHERE id = $1
+    `, [slot.row.id, slot.start, slot.end, slot.cancel]);
+  }
+  return proposed.map(({ row, start, end, cancel }) => ({
+    id: row.id, title: row.title, previousStart: row.start_at, previousEnd: row.end_at, start, end, cancel, changeId,
+  }));
 }
 
 export async function studySessionOptions(pool: Pool, userId: string) {
@@ -191,7 +193,7 @@ export function cancelStudyDay(pool: Pool, userId: string, day: string, timezone
   if (!isCalendarDate(day) || expected.length > 100) throw new RangeError("INVALID_CALENDAR_RANGE");
   dayInZone(new Date(), timezone);
   const changeId = preview ? null : randomUUID();
-  return atomic(pool, userId, async (client) => {
+  return calendarTransaction(pool, userId, async (client) => {
     const { rows } = await client.query<Row>(`
       SELECT ${sessionColumns}
       FROM study_calendar_session s LEFT JOIN study_calendar_activity a ON a.session_id = s.id
@@ -220,7 +222,7 @@ export function cancelStudyDay(pool: Pool, userId: string, day: string, timezone
 
 export function undoStudyChange(pool: Pool, userId: string, changeId: string): Promise<void> {
   const undoId = randomUUID();
-  return atomic(pool, userId, async (client) => {
+  return calendarTransaction(pool, userId, async (client) => {
     const { rows } = await client.query<{
       id: string; revision: number; old_revision: number; old_start_at: Date; old_end_at: Date;
       old_cancelled_at: Date | null; started: boolean;
@@ -255,7 +257,7 @@ type Timer = { active: boolean; revision: number; verifiedMs: number };
 export function updateStudyTimer(
   pool: Pool, userId: string, sessionId: string, operation: "get" | "start" | "heartbeat" | "pause", revision?: number,
 ): Promise<Timer> {
-  return atomic(pool, userId, async (client) => {
+  return calendarTransaction(pool, userId, async (client) => {
     const session = await client.query(`
       SELECT id FROM study_calendar_session WHERE id = $1 AND user_id = $2 AND cancelled_at IS NULL
     `, [sessionId, userId]);

@@ -23,6 +23,7 @@ test("assistant uses actual owner-scoped tools and refuses an injected user ID",
     {id:"control", name:"get_study_time", args:{from:"2030-01-01",through:"2030-01-01",timezone:"UTC",userId:other}},
     {id:"calendar", name:"get_help_route", args:{featureId:"calendar"}},
   ];
+  let sessionId = "";
   let toolResults: Map<string,unknown> | undefined;
   const upstream = createServer(async (request,response) => {
     const chunks: Buffer[] = [];
@@ -31,7 +32,10 @@ test("assistant uses actual owner-scoped tools and refuses an injected user ID",
     const returns = input.filter((item: {type:string}) => item.type === "function_call_output");
     let output;
     if (!returns.length) {
-      output = cases.map((fixture) => ({
+      const fixtures = [...cases,{id:"move",name:"propose_session_move",args:{
+        sessionId,revision:"1",start:"2030-01-02T09:00:00Z",end:"2030-01-02T10:00:00Z",
+      }}];
+      output = fixtures.map((fixture) => ({
         type:"function_call",call_id:fixture.id,name:fixture.name,arguments:JSON.stringify(fixture.args),
       }));
     } else {
@@ -67,6 +71,8 @@ test("assistant uses actual owner-scoped tools and refuses an injected user ID",
       ) INSERT INTO study_session_timer(session_id,user_id,verified_ms,last_seen_at,active)
       SELECT id,user_id,CASE WHEN user_id=$3 THEN 3600000 ELSE 9000000 END,now(),false FROM sessions
     `,[[user,other],matrix,user]);
+    const {rows:[session]} = await pool.query<{id:string}>("SELECT id FROM study_calendar_session WHERE user_id=$1",[user]);
+    sessionId = session.id;
     await new Promise<void>((resolve,reject) => { upstream.once("error",reject); upstream.listen(0,"127.0.0.1",resolve); });
     const fixture = upstream.address();
     assert.ok(fixture && typeof fixture !== "string");
@@ -106,11 +112,30 @@ test("assistant uses actual owner-scoped tools and refuses an injected user ID",
         {tool_name:"get_study_time",status:"ok"},
         {tool_name:"rejected",status:"rejected"},
         {tool_name:"get_help_route",status:"ok"},
+        {tool_name:"propose_session_move",status:"ok"},
       ]);
+      const { rows: [before] } = await pool.query<{start_at:Date}>("SELECT start_at FROM study_calendar_session WHERE id=$1",[sessionId]);
+      assert.equal(before.start_at.toISOString(),"2030-01-01T09:00:00.000Z");
+      const proposal = toolResults?.get("move") as {id:string;requires_confirmation:boolean};
+      assert.equal(proposal.requires_confirmation,true);
+      const forbidden = await outsider.request.post(new URL("/api/v1/assistant/confirm",url).href,{
+        headers:{origin:url.origin},form:{id:proposal.id},
+      });
+      assert.equal(forbidden.status(),409);
       await page.reload();
       await page.getByText(/Você registrou 1 hora/).waitFor();
       const cross = await outsider.request.get(new URL("/api/v1/assistant?conversation="+conversation,url).href);
-      assert.deepEqual(await cross.json(),{messages:[],available:true});
+      assert.deepEqual(await cross.json(),{messages:[],proposals:[],available:true});
+      await page.getByRole("button",{name:"Confirmar mudança de horário"}).click();
+      await page.getByText("Mudança aplicada ao calendário.").waitFor();
+      const {rows:[after]} = await pool.query<{start_at:Date;revision:number}>("SELECT start_at,revision FROM study_calendar_session WHERE id=$1",[sessionId]);
+      assert.equal(after.start_at.toISOString(),"2030-01-02T09:00:00.000Z");
+      assert.equal(after.revision,2);
+      const repeat = await learner.request.post(new URL("/api/v1/assistant/confirm",url).href,{
+        headers:{origin:url.origin},form:{id:proposal.id},
+      });
+      assert.equal(repeat.status(),200);
+      assert.equal((await pool.query("SELECT id FROM study_calendar_change WHERE session_id=$1",[sessionId])).rowCount,1);
     } finally { await browser.close(); }
   } finally {
     if (server?.listening) await new Promise<void>((resolve) => server!.close(() => resolve()));
