@@ -3,6 +3,7 @@ import type { Pool } from "pg";
 import { requestAccountMail, resetPassword } from "./account-recovery.ts";
 import { allowAuth } from "./auth-rate-limit.ts";
 import { confirmEmail, register } from "./registration.ts";
+import { createNote, listNotes, noteColors, NoteConflict, removeNote, replaceNote, restoreNote } from "./calendar-notes.ts";
 import { CurriculumError } from "../../packages/domain/curriculum.ts";
 import { recordReview, ReviewConflict } from "./flashcard-reviews.ts";
 import { createGoal } from "./goals.ts";
@@ -80,6 +81,13 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL) {
         json(response, account ? 200 : 401, account ?? { error: "UNAUTHENTICATED" });
         return;
       }
+      if (request.method === "GET" && url.pathname === "/api/v1/calendar/notes") {
+        const account = await findSession(pool, token);
+        if (!account) throw new HttpError(401);
+        const notes = await listNotes(pool, account.id, url.searchParams.get("start") ?? "", url.searchParams.get("end") ?? "");
+        json(response, 200, { notes });
+        return;
+      }
       if (request.method === "GET" && url.pathname === "/api/v1/curriculum") {
         const { rows } = await pool.query(`
           SELECT id, objective, edition, phase, version FROM curriculum_matrix
@@ -94,6 +102,31 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL) {
       const privateForm = tokenForm && request.headers.origin === "null" &&
         request.headers["sec-fetch-site"] === "same-origin";
       if (request.headers.origin !== publicUrl.origin && !privateForm) throw new HttpError(403);
+      if (url.pathname === "/api/v1/calendar/notes") {
+        const account = await findSession(pool, token);
+        if (!account) throw new HttpError(401);
+        const form = await readForm(request);
+        const id = form.get("id") ?? "";
+        const revision = Number(form.get("revision"));
+        const operation = form.get("operation");
+        if (id && (!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id) ||
+                   !Number.isInteger(revision) || revision < 1 || revision >= 2147483647)) throw new HttpError(400);
+        if (id && operation === "remove") {
+          json(response, 200, { revision: await removeNote(pool, account.id, id, revision) });
+          return;
+        }
+        if (id && operation === "restore") {
+          json(response, 200, await restoreNote(pool, account.id, id, revision));
+          return;
+        }
+        const color = noteColors.find((candidate) => candidate === form.get("color"));
+        if (!color || (operation !== "create" && operation !== "replace") ||
+            (operation === "create" && id) || (operation === "replace" && !id)) throw new HttpError(400);
+        const note = { day: form.get("day") ?? "", body: form.get("body") ?? "", color };
+        if (operation === "create") json(response, 201, await createNote(pool, account.id, note));
+        else json(response, 200, await replaceNote(pool, account.id, id, revision, note));
+        return;
+      }
       if (url.pathname === "/api/v1/flashcard-review") {
         const account = await findSession(pool, token);
         if (!account) throw new HttpError(401);
@@ -173,7 +206,7 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL) {
       response.setHeader("Set-Cookie", sessionCookie(session, secure));
       response.writeHead(204).end();
     } catch (error) {
-      if (error instanceof ReviewConflict) {
+      if (error instanceof ReviewConflict || error instanceof NoteConflict) {
         json(response, 409, { error: error.message });
         return;
       }

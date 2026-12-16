@@ -48,6 +48,32 @@ test("verification GET preserves token, POST enables login and logout revokes se
     assert.match(cookie, /HttpOnly; SameSite=Lax/);
     const headers = { cookie: cookie.split(";")[0] };
     assert.equal((await fetch(base + "/api/v1/session", { headers })).status, 200);
+    const noteApi = "/api/v1/calendar/notes";
+    const notesQuery = noteApi + "?start=2030-01-01&end=2030-01-07";
+    const noteResponse = await post(noteApi, {
+      operation: "create", day: "2030-01-01", body: "Read chapter one", color: "mint",
+    }, configured.origin, headers.cookie);
+    assert.equal(noteResponse.status, 201);
+    const note = await noteResponse.json() as { id: string; revision: number };
+    const move = {
+      operation: "replace", id: note.id, revision: String(note.revision), day: "2030-01-02",
+      body: "Read chapter one", color: "mint",
+    };
+    const races = await Promise.all([
+      post(noteApi, move, configured.origin, headers.cookie),
+      post(noteApi, move, configured.origin, headers.cookie),
+    ]);
+    assert.deepEqual(races.map((response) => response.status).sort(), [200, 409]);
+    const listed = await fetch(base + notesQuery, { headers }).then((response) => response.json());
+    assert.deepEqual(listed, { notes: [{ id: note.id, day: "2030-01-02", body: "Read chapter one", color: "mint", revision: 2 }] });
+    const deletion = await post(noteApi, { operation: "remove", id: note.id, revision: "2" }, configured.origin, headers.cookie);
+    assert.deepEqual(await deletion.json(), { revision: 3 });
+    const empty = await fetch(base + notesQuery, { headers }).then((response) => response.json());
+    assert.deepEqual(empty, { notes: [] });
+    const undo = await post(noteApi, { operation: "restore", id: note.id, revision: "3" }, configured.origin, headers.cookie);
+    assert.equal(undo.status, 200);
+    assert.equal((await fetch(base + notesQuery)).status, 401);
+
     assert.equal((await post("/api/v1/request-password-reset", { email })).status, 202);
     assert.equal((await post("/api/v1/request-password-reset", { email })).status, 202);
     const resetJobs = await pool.query(`
