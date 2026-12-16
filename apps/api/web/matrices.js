@@ -74,6 +74,18 @@ async function list() {
     if (author && row.state === "draft") item.append(button("Enviar para revisão", () => void transition(row.id, "submit")));
     if (reviewer && row.state === "submitted") item.append(button("Publicar", () => void transition(row.id, "publish")));
     if (author && row.state === "published") item.append(button("Retirar", () => void transition(row.id, "retire")));
+    const details=document.createElement("details");
+    const summary=document.createElement("summary");
+    summary.textContent="Conferir fonte e "+(row.skills?.length??0)+" habilidades";
+    const source=document.createElement("a");source.href=row.source_url;source.rel="noreferrer";source.textContent=row.source_title+" · "+row.source_edition;
+    const rights=document.createElement("p");rights.textContent=row.rights;
+    const skills=document.createElement("ul");
+    for(const skill of row.skills??[]){
+      const line=document.createElement("li");
+      line.textContent=skill.code+" · "+skill.subject+" · "+skill.title+" · "+skill.locator+(skill.prerequisites.length?" · Pré-requisitos propostos: "+skill.prerequisites.join(", "):"");
+      skills.append(line);
+    }
+    details.append(summary,source,rights,skills);item.append(details);
     target.append(item);
   }
   if (!matrices.length) find("matrix-status").textContent = "Nenhuma matriz editorial cadastrada.";

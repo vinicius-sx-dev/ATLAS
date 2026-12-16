@@ -1,0 +1,68 @@
+// Original short labels, not transcription of institutional documents.
+// Source locators and edition uncertainties must be reviewed before publication.
+export type SeedSkill={code:string;subject:string;title:string;locator:string;prerequisites:string[]};
+const groups=(prefix:string,subject:string,labels:string[],locator:(n:number)=>string):SeedSkill[]=>labels.map((title,index)=>({
+  code:prefix+'-'+String(index+1).padStart(2,'0'),subject,title,locator:locator(index+1),prerequisites:[]
+}));
+const enem= [
+  ...groups('ENEM-LC','Linguagens',[
+    'Meios expressivos e comunicação','Comunicação aplicada a desafios sociais','Informação e função social dos meios','Leitura crítica dos sistemas comunicativos',
+    'Vocabulário estrangeiro em contexto','Acesso intercultural pela língua estrangeira','Estrutura textual e uso social em língua estrangeira','Diversidade cultural multilíngue',
+    'Movimento e práticas sociais','Adaptação dos hábitos do corpo','Inclusão nas práticas corporais','Arte na sociedade','Estética, cultura e preconceito','Pluralidade de expressões artísticas',
+    'Literatura e contexto de produção','Estética literária e construção textual','Permanências sociais na literatura','Encadeamento temático e gêneros','Intenção comunicativa e funções da linguagem','Memória e diversidade linguística',
+    'Persuasão verbal e visual','Cotejo de posições em textos','Intenção, público e argumentação','Recursos de convencimento','Variação regional, social e de registro','Adequação linguística em contexto','Português padrão em situações comunicativas','Tecnologias e seus efeitos sociais','Linguagens dos meios tecnológicos','Informação, sociedade e produção de saber'
+  ],n=>'Linguagens e Códigos, H'+n),
+  ...groups('ENEM-MT','Matemática',[
+    'Representações numéricas','Padrões e métodos de contagem','Aplicações de operações aritméticas','Validação de resultados quantitativos','Decisões fundamentadas em números',
+    'Orientação espacial e projeções','Propriedades de formas geométricas','Aplicações da geometria','Justificação geométrica','Conversão e relação de unidades','Escalas e representações','Aplicações de medidas','Validação de medições','Decisões com geometria e medidas',
+    'Dependência funcional de grandezas','Proporcionalidade direta e inversa','Argumentação sobre variação','Decisões baseadas em variação','Expressões algébricas de relações','Leitura de gráficos cartesianos','Modelagem algébrica de problemas','Argumentação algébrica e geométrica','Decisões apoiadas em modelos algébricos',
+    'Inferência a partir de dados','Problemas com tabelas e gráficos','Argumentação com dados','Resumo e dispersão de dados','Aplicações de estatística e chance','Argumentação estatística','Decisões sob incerteza'
+  ],n=>'Matemática, H'+n),
+  ...groups('ENEM-CN','Ciências da Natureza',[
+    'Oscilações e ondas na prática','Ciência aplicada a necessidades humanas','Ciência e interpretações cotidianas','Sustentabilidade e intervenção ambiental','Projetos de circuitos domésticos','Leitura de instruções tecnológicas','Critérios de controle de materiais',
+    'Transformação e reaproveitamento de recursos','Ciclos e fluxos em ecossistemas','Trajeto e efeitos da poluição','Biotecnologia e responsabilidade','Impactos ambientais de atividades econômicas',
+    'Hereditariedade e expressão de características','Funções vitais e regulação','Evidência experimental em biologia','Evolução e classificação biológica','Representação científica de informações','Propriedades e função dos materiais','Métodos científicos para problemas sociais',
+    'Dinâmica de corpos e sistemas','Termodinâmica e eletromagnetismo aplicados','Interações radiação-matéria','Escolhas energéticas e consequências',
+    'Linguagem química e substâncias','Processos de obtenção de materiais','Recursos minerais e energia na química','Riscos e benefícios de soluções químicas','Adaptação biológica e distribuição','Tecnologias baseadas em organismos','Saúde e ambiente: decisão fundamentada'
+  ],n=>'Ciências da Natureza, H'+n),
+  ...groups('ENEM-CH','Ciências Humanas',[
+    'Documentos e história cultural','Memória coletiva','Origens históricas de manifestações culturais','Cotejo de fontes culturais','Diversidade do patrimônio artístico','Mapas e representações territoriais','Relações internacionais de poder','Estados e deslocamentos populacionais','Organização política e econômica em escalas','Participação coletiva e movimentos sociais',
+    'Práticas sociais no tempo e espaço','Justiça e ordem social','Movimentos sociais e poder','Perspectivas sobre instituições','Conflitos e crítica histórica','Técnicas e mundo do trabalho','Tecnologia e território produtivo','Produção e circulação de riqueza','Transformação dos espaços urbanos e rurais','Debate sobre tecnologia e trabalho',
+    'Mídia e vida coletiva','Lutas por direitos e políticas públicas','Ética na organização política','Democracia e cidadania','Inclusão social','Ocupação humana e paisagem','Relações históricas entre sociedade e ambiente','Tecnologia e transformação ambiental','Recursos naturais e espaço geográfico','Conservação e degradação em diferentes escalas'
+  ],n=>'Ciências Humanas, H'+n)
+];
+const itaPhysics=groups('ITA-FIS','Física',[
+  'Medidas, vetores e dimensões','Descrição dos movimentos','Estática e torque','Dinâmica e quantidade de movimento','Trabalho e conservação de energia','Gravidade e órbitas','Oscilações mecânicas','Hidrostática e escoamentos','Temperatura, gases e termodinâmica','Ondas mecânicas e acústica','Formação de imagens e óptica','Interferência, difração e polarização','Eletrostática e capacitores','Corrente contínua e circuitos','Magnetismo e forças magnéticas','Indução e campos variáveis','Física quântica inicial e relatividade'
+],n=>'Anexo D, Física, item '+n);
+const itaMath=groups('ITA-MAT','Matemática',[
+  'Conjuntos, aritmética e indução','Sequências e progressões','Funções, equações e desigualdades','Trigonometria','Complexos e raízes','Polinômios e equações','Contagem e probabilidade','Álgebra matricial e sistemas','Geometria euclidiana plana','Geometria cartesiana e cônicas','Geometria espacial e volumes'
+],n=>'Anexo D, Matemática, item '+n);
+const itaChem=groups('ITA-QUI','Química',[
+  'Ciência química e investigação','Propriedades e estados da matéria','Misturas e separação','Periodicidade e substâncias','Estrutura atômica e massas','Mol, gases e estequiometria básica','Ligações e interações moleculares','Soluções e efeitos coligativos','Reações e balanços quantitativos','Equilíbrio de reações','Energia e espontaneidade química','Velocidade de reações','Química inorgânica e soluções aquosas','Oxirredução e eletroquímica','Química orgânica e isômeros','Moléculas biológicas','Polimerização e materiais','Química dos ciclos ambientais'
+],n=>'Anexo D, Química, item '+n);
+const itaEnglish=groups('ITA-ING','Inglês',['Leitura global de textos autênticos','Inferência lexical e gramática em contexto','Síntese, intenção e relações discursivas'],()=> 'Anexo D, Inglês');
+const itaPortuguese=groups('ITA-POR','Português',['Formação e classes das palavras','Estrutura sintática, regência e pontuação','Relações semânticas e intertextualidade','Recursos estilísticos','Interpretação e diversidade linguística','Literatura do Brasil e de Portugal'],n=>'Anexo D, Português, item '+n);
+const itaWriting=groups('ITA-RED','Redação',['Tese e desenvolvimento argumentativo','Organização, coerência e coesão','Adequação à escrita padrão'],()=> 'Anexo D, Redação');
+export const sourceSets={
+  enem:{url:'https://download.inep.gov.br/download/enem/matriz_referencia.pdf',title:'Matriz de referência ENEM',publisher:'INEP',edition:'Documento histórico; reconferir publicação 2026',rights:'Referência por link; rótulos originais Atlas; não redistribui prova nem documento.',consulted:'2026-12-16'},
+  ita:{url:'https://www.vestibular.ita.br/instrucoes/edital_2027.pdf',title:'Edital de admissão ITA 2027',publisher:'Instituto Tecnológico de Aeronáutica',edition:'Edital 2027 — Anexo D traz cabeçalho 2026',rights:'Referência por link; rótulos originais Atlas; verificar retificações e discrepância antes da publicação.',consulted:'2026-12-16'}
+} as const;
+export type SeedMatrix={key:string;objective:string;edition:string;phase:string;source:keyof typeof sourceSets;skills:SeedSkill[]};
+export const seedMatrices:SeedMatrix[]=[
+  {key:'enem-matriz-referencia-historica',objective:'ENEM',edition:'Referência histórica — revisão 2026 pendente',phase:'Prova objetiva — matriz de referência',source:'enem',skills:enem},
+  {key:'ita-2027-fase1',objective:'ITA',edition:'2027 — Anexo D a verificar',phase:'Primeira fase',source:'ita',skills:[...itaMath,...itaPhysics,...itaChem,...itaEnglish]},
+  {key:'ita-2027-fase2',objective:'ITA',edition:'2027 — Anexo D a verificar',phase:'Segunda fase',source:'ita',skills:[...itaMath,...itaPhysics,...itaChem,...itaPortuguese,...itaWriting]}
+];
+
+// Atlas pedagogical proposals; NOT prescribed institutional prerequisite edges.
+// An independent editor must validate them together with the draft scope.
+const required:Record<string,string[]>={
+  'ENEM-MT-03':['ENEM-MT-01'],'ENEM-MT-08':['ENEM-MT-07'],'ENEM-MT-12':['ENEM-MT-10'],
+  'ENEM-MT-16':['ENEM-MT-15'],'ENEM-MT-21':['ENEM-MT-19','ENEM-MT-20'],'ENEM-MT-28':['ENEM-MT-27'],
+  'ITA-MAT-02':['ITA-MAT-01'],'ITA-MAT-03':['ITA-MAT-01'],'ITA-MAT-04':['ITA-MAT-03'],
+  'ITA-MAT-05':['ITA-MAT-04'],'ITA-MAT-06':['ITA-MAT-03','ITA-MAT-05'],'ITA-MAT-10':['ITA-MAT-03','ITA-MAT-09'],'ITA-MAT-11':['ITA-MAT-09'],
+  'ITA-FIS-02':['ITA-FIS-01'],'ITA-FIS-04':['ITA-FIS-02','ITA-FIS-03'],'ITA-FIS-05':['ITA-FIS-04'],'ITA-FIS-06':['ITA-FIS-04'],'ITA-FIS-07':['ITA-FIS-04','ITA-FIS-05'],
+  'ITA-FIS-10':['ITA-FIS-07'],'ITA-FIS-12':['ITA-FIS-10','ITA-FIS-11'],'ITA-FIS-14':['ITA-FIS-13'],'ITA-FIS-15':['ITA-FIS-13','ITA-FIS-14'],'ITA-FIS-16':['ITA-FIS-15'],
+  'ITA-QUI-07':['ITA-QUI-05'],'ITA-QUI-09':['ITA-QUI-06'],'ITA-QUI-10':['ITA-QUI-09'],'ITA-QUI-11':['ITA-QUI-09'],'ITA-QUI-12':['ITA-QUI-09'],'ITA-QUI-14':['ITA-QUI-09'],'ITA-QUI-16':['ITA-QUI-15'],'ITA-QUI-17':['ITA-QUI-15']
+};
+for(const matrix of seedMatrices)for(const skill of matrix.skills)skill.prerequisites=required[skill.code]??[];

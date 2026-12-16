@@ -62,8 +62,15 @@ export async function draftMatrix(pool: Pool, actor: Staff, definition: Definiti
 export async function listMatrixEditorial(pool: Pool, actor: Staff) {
   if (!isEditor(actor)) throw new EditorialDenied();
   const { rows } = await pool.query(`
-    SELECT m.id,m.objective,m.edition,m.phase,m.version,w.state
+    SELECT m.id,m.objective,m.edition,m.phase,m.version,w.state,
+      source.url AS source_url,source.title AS source_title,source.edition_label AS source_edition,
+      source.rights_note AS rights,
+      (SELECT jsonb_agg(jsonb_build_object('code',s.code,'title',s.title,'subject',s.subject,'locator',ms.source_locator,
+        'prerequisites',(SELECT COALESCE(jsonb_agg(p.code ORDER BY p.code),'[]'::jsonb) FROM curriculum_prerequisite e
+          JOIN curriculum_skill p ON p.id=e.prerequisite_id WHERE e.matrix_id=m.id AND e.skill_id=s.id)) ORDER BY s.code)
+       FROM curriculum_matrix_skill ms JOIN curriculum_skill s ON s.id=ms.skill_id WHERE ms.matrix_id=m.id) AS skills
     FROM curriculum_matrix m JOIN curriculum_matrix_editorial w ON w.matrix_id=m.id
+    JOIN curriculum_source source ON source.id=m.source_id
     WHERE $1 <> 'editor' OR w.author_id=$2 ORDER BY m.objective,m.edition,m.phase,m.version DESC LIMIT 150
   `, [actor.role, actor.id]);
   return rows;

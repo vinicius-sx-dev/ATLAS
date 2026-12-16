@@ -168,6 +168,9 @@ test("editor drafts structured lesson, independent reviewer publishes and studen
       const catalog = new URL("/api/v1/curriculum", publicUrl).href;
       assert.deepEqual(await (await student.context().request.get(catalog)).json(), { matrices: [] });
       await reviewer.goto(new URL("/matrizes", publicUrl).href);
+      await reviewer.getByText("Conferir fonte e 1 habilidades", { exact: true }).click();
+      assert.equal(await reviewer.getByRole("link", {name:/Fonte de teste/}).getAttribute("href"),"https://example.test/"+scope);
+      assert.ok(await reviewer.getByText(/Derivadas.*Seção 1/).isVisible());
       await reviewer.getByRole("button", { name: "Publicar" }).click();
       await reviewer.getByText(/Matriz de teste.*Publicada/).waitFor();
       const published = await (await student.context().request.get(catalog)).json();

@@ -64,7 +64,7 @@ jobs:
           chmod +x "$client/pg_dump" "$client/pg_restore"
           export PATH="$client:$PATH"
           pg_dump --version
-          node --test packages/db/backup.test.ts
+          node --test --test-concurrency=1 packages/db/backup.test.ts packages/db/seed-curriculum.test.ts
       - name: Install Chromium and Poppler
         run: |
           pnpm exec playwright-core install --with-deps chromium --only-shell

@@ -16,6 +16,8 @@ node --env-file=.env apps/api/main.ts
 node --env-file=.env apps/worker/main.ts
 ```
 
+Para carregar os rascunhos curriculares reais iniciais, consulte [acervo inicial](docs/acervo-inicial.md). O seed não publica automaticamente e exige autor editorial verificado.
+
 O login e serviços educacionais estão disponíveis no endereço configurado por `APP_PUBLIC_URL`. As APIs de registro e verificação utilizam SMTP real; para desenvolvimento, configure um servidor SMTP de captura local. IA e visão permanecem desativadas até configuração explícita do adaptador via ambiente. Os testes incluem harnesses locais, sem dependência de provedores pagos.
 
 ## Compose
