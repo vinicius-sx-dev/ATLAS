@@ -77,7 +77,7 @@ function json(response: ServerResponse, status: number, data: object): void {
   response.end(JSON.stringify(data));
 }
 
-export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, grading: (GradingProvider & ChatProvider) | null = null) {
+export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, grading: (GradingProvider & ChatProvider) | null = null, calendarClock: () => Date = () => new Date()) {
   const secure = publicUrl.protocol === "https:";
   if (!secure && (process.env.NODE_ENV === "production" || publicUrl.protocol !== "http:")) {
     throw new Error("Invalid APP_PUBLIC_URL");
@@ -170,7 +170,7 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
         const account = await findSession(pool, token);
         if (!account) throw new HttpError(401);
         const sessions = await listStudySessions(pool, account.id, url.searchParams.get("start") ?? "",
-          url.searchParams.get("end") ?? "", url.searchParams.get("timezone") ?? "UTC");
+          url.searchParams.get("end") ?? "", url.searchParams.get("timezone") ?? "UTC", calendarClock());
         json(response, 200, { sessions });
         return;
       }

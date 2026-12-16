@@ -36,7 +36,7 @@ function windowLength(start: Date, end: Date): void {
 const sessionColumns = `s.id, s.title, s.start_at, s.end_at, s.revision, s.cancelled_at,
   count(a.flashcard_id)::int AS total, count(a.review_request_id)::int AS done`;
 
-export async function listStudySessions(pool: Pool, userId: string, from: string, through: string, timezone: string) {
+export async function listStudySessions(pool: Pool, userId: string, from: string, through: string, timezone: string, now = new Date()) {
   if (!isCalendarDate(from) || !isCalendarDate(through) || through < from ||
       Date.parse(through) - Date.parse(from) > 42 * 86_400_000) throw new RangeError("INVALID_CALENDAR_RANGE");
   dayInZone(new Date(), timezone);
@@ -48,7 +48,6 @@ export async function listStudySessions(pool: Pool, userId: string, from: string
       AND s.start_at < ($3::date + 1)::timestamp AT TIME ZONE $4
     GROUP BY s.id ORDER BY s.start_at, s.id
   `, [userId, from, through, timezone]);
-  const now = new Date();
   return rows.map((row) => ({
     id: row.id, title: row.title, start: row.start_at, end: row.end_at, revision: row.revision,
     day: dayInZone(row.start_at, timezone), state: sessionStatus(row, now, timezone),

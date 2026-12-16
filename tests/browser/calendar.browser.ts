@@ -12,13 +12,15 @@ if (!connectionString) throw new Error("ATLAS_TEST_DATABASE_URL is required for 
 test("calendar notes persist across sessions and support drag, keyboard and touch", async () => {
   const pool = new Pool({ connectionString });
   const publicUrl = new URL("http://127.0.0.1");
-  const server = createAuthServer(pool, randomBytes(32), publicUrl);
+  const fixedToday = new Date("2030-01-02T12:00:00Z");
+  const server = createAuthServer(pool, randomBytes(32), publicUrl, null, () => fixedToday);
   const email = `calendar-${randomUUID()}@example.test`;
   const password = "calendar browser fixture";
   const source = randomUUID();
   const matrix = randomUUID();
   const skill = randomUUID();
   const card = randomUUID();
+  const secondCard = randomUUID();
   try {
     await pool.query("INSERT INTO atlas_user(email, password_hash, verified_at) VALUES ($1, $2, now())", [email, await hashPassword(password)]);
     await pool.query(`INSERT INTO curriculum_source(id,url,title,publisher,consulted_on,edition_label,rights_note)
@@ -32,7 +34,7 @@ test("calendar notes persist across sessions and support drag, keyboard and touc
       SELECT id,$2,current_date + 30 FROM atlas_user WHERE email = $1 RETURNING id
     ) INSERT INTO student_goal_skill(goal_id,matrix_id,skill_id) SELECT id,$2,$3 FROM goal`, [email,matrix,skill]);
     await pool.query(`INSERT INTO flashcard(id,skill_id,source_id,prompt,answer,published_at)
-      VALUES ($1,$2,$3,'Cartão do teste','Resposta do teste',now())`, [card,skill,source]);
+      VALUES ($1,$2,$3,'Cartão do teste','Resposta do teste',now()), ($4,$2,$3,'Segundo cartão','Segunda resposta',now())`, [card,skill,source,secondCard]);
     await new Promise<void>((resolve, reject) => {
       server.once("error", reject);
       server.listen(0, "127.0.0.1", resolve);
@@ -47,6 +49,7 @@ test("calendar notes persist across sessions and support drag, keyboard and touc
         try {
           const page = await context.newPage();
           page.setDefaultTimeout(7000);
+          await page.clock.setFixedTime(fixedToday);
           const errors: string[] = [];
           page.on("pageerror", (error) => errors.push(error.message));
           await page.goto(publicUrl.href);
@@ -71,6 +74,7 @@ test("calendar notes persist across sessions and support drag, keyboard and touc
             const dialog = page.locator("#study-editor");
             await dialog.getByLabel("Título").fill("Sessão de revisão");
             await dialog.getByRole("checkbox", { name: "Cartão do teste" }).check();
+            await dialog.getByRole("checkbox", { name: "Segundo cartão" }).check();
             const firstDay = await first.getAttribute("data-day");
             assert.ok(firstDay);
             await dialog.getByLabel("Início").fill(firstDay + "T10:00");
@@ -93,6 +97,28 @@ test("calendar notes persist across sessions and support drag, keyboard and touc
             await third.getByRole("button", { name: /Revisão cancelável · Cancelada/ }).waitFor();
             await page.getByRole("button", { name: "Desfazer alteração de sessão" }).click();
             await third.getByRole("button", { name: "Cancelar dia" }).waitFor();
+            const fifth=days.nth(4);
+            for(const [day,title] of [[first,"Revisão perdida"],[fifth,"Revisão futura"]] as const){
+              await page.getByRole("button",{name:"Planejar revisão"}).click();
+              await dialog.getByLabel("Título").fill(title);
+              await dialog.getByRole("checkbox",{name:"Cartão do teste"}).check();
+              const iso=await day.getAttribute("data-day");
+              assert.ok(iso);
+              await dialog.getByLabel("Início").fill(iso+"T14:00");
+              await dialog.getByLabel("Fim").fill(iso+"T15:00");
+              await dialog.getByRole("button",{name:"Salvar"}).click();
+              await day.getByRole("button",{name:new RegExp(title)}).waitFor();
+            }
+            await first.getByRole("button",{name:/Revisão perdida · Perdida/}).waitFor();
+            await fifth.getByRole("button",{name:/Revisão futura · Futuro/}).waitFor();
+            await third.getByRole("button",{name:/Revisão cancelável/}).click();
+            const futureOption=await dialog.locator("#study-swap option").filter({hasText:"Revisão futura"}).getAttribute("value");
+            assert.ok(futureOption);
+            await dialog.getByLabel("Trocar com").selectOption(futureOption);
+            await dialog.getByRole("button",{name:"Prévia da troca"}).click();
+            await dialog.getByRole("button",{name:"Confirmar alteração"}).click();
+            await third.getByRole("button",{name:/Revisão futura/}).waitFor();
+            await fifth.getByRole("button",{name:/Revisão cancelável · Futuro/}).waitFor();
           } else if (width === 768) {
             const item = second.getByRole("button", { name: note });
             await item.focus();
@@ -110,7 +136,13 @@ test("calendar notes persist across sessions and support drag, keyboard and touc
             await page.getByText("Cartão do teste", { exact: true }).click();
             await page.getByRole("button", { name: "Bom", exact: true }).click();
             await page.locator("#study-editor").getByRole("button", { name: "Fechar" }).click();
-            await second.getByRole("button", { name: /Sessão de revisão · Concluída 1\/1/ }).waitFor();
+            await second.getByRole("button", { name: /Sessão de revisão · Parcial 1\/2/ }).waitFor();
+            await second.getByRole("button", { name: /Sessão de revisão/ }).click();
+            await page.getByText("Segundo cartão", { exact: true }).click();
+            await page.getByRole("button",{name:"Bom",exact:true}).click();
+            await page.locator("#study-editor").getByRole("button",{name:"Fechar"}).click();
+            await second.getByRole("button",{name:/Sessão de revisão · Concluída 2\/2/}).waitFor();
+            await third.getByRole("button",{name:/Revisão futura/}).waitFor();
           } else if (width === 390) {
             await third.getByRole("button", { name: note }).tap();
             await page.getByRole("button", { name: "Excluir", exact: true }).tap();
@@ -119,6 +151,18 @@ test("calendar notes persist across sessions and support drag, keyboard and touc
             await third.getByRole("button", { name: note }).waitFor();
           } else {
             await third.getByRole("button", { name: note }).waitFor();
+            await third.getByRole("button",{name:/Revisão futura/}).tap();
+            const dialog=page.locator("#study-editor");
+            const day=await third.getAttribute("data-day");
+            assert.ok(day);
+            await dialog.getByLabel("Início").fill(day+"T16:00");
+            await dialog.getByLabel("Fim").fill(day+"T17:00");
+            await dialog.getByRole("button",{name:"Prévia da alteração"}).tap();
+            await dialog.getByRole("button",{name:"Confirmar alteração"}).tap();
+            const moved=third.getByRole("button",{name:/Revisão futura/}).filter({hasText:"16:00"});
+            await moved.waitFor();
+            await page.reload();
+            await third.getByRole("button",{name:/Revisão futura/}).filter({hasText:"16:00"}).waitFor();
           }
           assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
           assert.deepEqual(errors, []);
@@ -135,7 +179,7 @@ test("calendar notes persist across sessions and support drag, keyboard and touc
   } finally {
     if (server.listening) await new Promise<void>((resolve) => server.close(() => resolve()));
     await pool.query("DELETE FROM atlas_user WHERE email = $1", [email]);
-    await pool.query("DELETE FROM flashcard WHERE id = $1", [card]);
+    await pool.query("DELETE FROM flashcard WHERE id = ANY($1::uuid[])", [[card,secondCard]]);
     await pool.query("DELETE FROM curriculum_matrix_skill WHERE matrix_id = $1", [matrix]);
     await pool.query("DELETE FROM curriculum_matrix WHERE id = $1", [matrix]);
     await pool.query("DELETE FROM curriculum_skill WHERE id = $1", [skill]);

@@ -1,26 +1,20 @@
-# Atlas V2.2 — validação do checkpoint inicial
+# Atlas V2.2 — autoavaliação de continuidade
 
-Entrega incompleta. A fase F0 foi iniciada. O checkpoint documental foi publicado na branch privada `feat/atlas-mvp-rebuild`, commit `51f02a6b6f7806e21e9adf27961b33f25784f39e`. A árvore remota foi confirmada pela comparação da branch com o commit inicial de `main`.
+**Entrega incompleta, não é release.** Repositório autorizado: https://github.com/vinicius-sx-dev/ATLAS/tree/feat/atlas-mvp-rebuild. A branch preserva commits progressivos sem sobrescrever a branch principal. A visibilidade foi alterada pelo titular para permitir o clone.
 
-## Evidências executadas
+A última execução CI integral confirmada antes deste checkpoint é [49893375734](https://github.com/vinicius-sx-dev/ATLAS/actions/runs/49893375734), SHA `f72d286eaae321d39e834952b37c86d7a5ec1b72`: três jobs concluídos com sucesso (checks, knowledge-model e compose-smoke). O clone limpo de `ebb3eb5caf6ab4da07e3aa7f9bfbcb3b846e1c91` em /tmp/atlas-clean-build validou instalação frozen, 14 migrations no banco vazio e zero no replay, tsc, 21 testes Node e seis fluxos Chromium desktop/mobile. A restauração autenticada foi testada posteriormente em PostgreSQL 17.5 com cliente 17.12 e na CI. Consulte a trilha cronológica em [CHECKPOINTS.md](CHECKPOINTS.md). Os dados fictícios descritos nos testes são exclusivamente fixtures efêmeras.
 
-- `sha256sum -c MANIFESTO_SHA256.txt` confirmou os oito arquivos listados no manifesto do pacote.
-- A API do GitHub confirmou a permissão de escrita, a atualização da referência e um commit novo na branch de reconstrução.
-- O clone com o certificado do ambiente, a partir do remoto autorizado e com prompts desativados, falhou antes do checkout. Saída: `fatal: could not read Username for 'https://github.com': terminal prompts disabled`. O acesso pelo conector permite publicar pelo GitHub, mas não fornece autenticação para o comando Git local. O clone obrigatório em `/tmp/atlas-clean-build` continua pendente.
-
-## Matriz de aceite V2.2
-
-| Critério | Resultado | Casos de aceite executados | Evidência pendente |
+| Critério | Resultado no checkpoint | Evidências executadas | Falta determinante |
 |---|---|---|---|
-| C01 — currículo e seed | REPROVADO | 0/3 | Seed, fontes, regras no banco e rejeições da API |
-| C02 — SMTP e agendamento | REPROVADO | 0/3 | SMTP local, tokens, worker e notificações |
-| C03 — knowledge tracing | REPROVADO | 0/3 | BKT, DKT/AKT, FSRS, diagnóstico e avaliação técnica |
-| C04 — proficiência | REPROVADO | 0/3 | Grafo, provas, remediação e manutenção |
-| C05 — calendário | REPROVADO | 0/3 | Persistência, estados e interação em navegador |
-| C06 — CMS e curadoria | REPROVADO | 0/3 | Fluxo editorial, CRUD e acervo revisado |
-| C07 — avaliação multimodal | REPROVADO | 0/3 | Rubricas, ingestão, confirmação e isolamento |
-| C08 — redação | REPROVADO | 0/2 | Rubricas por banca, anotações e reescrita |
-| C09 — assistente e replanejamento | REPROVADO | 0/3 | Ferramentas, autorização e plano determinístico |
-| C10 — reprodutibilidade | REPROVADO | 0/4 | Clone, instalação, backup/restore, testes e navegador |
+| C01 Currículo e seed | REPROVADO | `goals.test.ts`, `seed-curriculum.test.ts`, CMS Chromium; replay sem duplicata de três matrizes candidatas (120, 49, 55 membros) | Conferir matriz atual e retificações, revisão humana, acervo publicado e demais blueprints |
+| C02 SMTP e agendador | REPROVADO | `http.test.ts`, `verification-mail.test.ts`, auth Chromium, SMTP loopback, Compose | Scheduler revisionário, proficiência, preferências e push opt-in |
+| C03 Knowledge tracing | REPROVADO | BKT, FSRS, DKT/AKT CPU, `diagnostic.browser.ts` divergência, expiração, isolamento | Ledger unificado, blueprint e corpus adequados, governança/registry e pipeline avaliação |
+| C04 Grafo e proficiência | REPROVADO | `curriculum.test.ts`, `goals.test.ts` rejeições e ordenação | Fluxo de módulo, gate, prova inédita e remediação/ manutenção |
+| C05 Calendário | APROVADO | `calendar.browser.ts` e `study-calendar.test.ts`: C05-a, C05-b e C05-c; persistência, troca, cancelamento, undo, relógio controlado, estados cromáticos e texto, mouse/toque/teclado, quatro resoluções | Nenhuma lacuna própria dos casos de C05; o planejamento de novos módulos e alertas é avaliado nos critérios C04/C09/C02 |
+| C06 CMS e curadoria | REPROVADO | `editorial.browser.ts`, banco diagnóstico e matrizes estruturadas, revisão independente de fixtures | Meta de 800 questões distintas revisadas, 100 lições e demais metas — não foi realizada revisão humana de produção |
+| C07 Multimodal | REPROVADO | `exercise.browser.ts`, `open-attempts.test.ts` foto fixture, PDF 2 páginas, confirmação, correção via HTTP, nota parcial, contestação e isolamento | Evidências de métodos alternativos e fotos de caderno representativas; integração curricular completa |
+| C08 Redação | REPROVADO | `exercise.browser.ts` rubrica ENEM, marcação e reescrita | Outras bancas verificadas, exercícios e temas independentes completos |
+| C09 Assistente/replanejamento | REPROVADO | `assistant.browser.ts` dados PostgreSQL, autorização, proposta e confirmação | Rebalanceamento determinístico de novos tópicos, FSRS e lacunas |
+| C10 Reprodutibilidade | REPROVADO | Clone remoto, instalação congelada, migrations/replay, testes, Compose, recuperação | Seed publicado completo, E2E integrado, exportação/exclusão, gráficos e QA integral |
 
-A implementação funcional está pendente. Os resultados acima decorrem da ausência de execução dos casos de aceite, conforme a matriz. O ZIP é um checkpoint documental.
+**Resultado: 1/10 critérios aprovados localmente; não é autorização de entrega final.** C05 é a avaliação dos casos específicos de calendário revisados em V2.2, não certificação de todo o Atlas nem de acessibilidade global. Para validação definitiva, repetir no SHA de release e apontar logs de CI e capturas correspondentes; os demais critérios continuam binariamente REPROVADOS. Não houve validação de provedores externos nem alegação de calibração científica Atlas. A exigência de revisão editorial real de produção não pode ser simulada por contas de teste.
