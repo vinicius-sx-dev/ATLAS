@@ -8,7 +8,32 @@ import { createNote, listNotes, noteColors, NoteConflict, removeNote, replaceNot
 import { CurriculumError } from "../../packages/domain/curriculum.ts";
 import { recordReview, ReviewConflict } from "./flashcard-reviews.ts";
 import { createGoal } from "./goals.ts";
+import { cancelStudyDay, changeStudySession, createStudySession, listStudySessions, studySessionActivities, studySessionOptions, undoStudyChange, StudyCalendarConflict, type SessionChange } from "./study-calendar.ts";
 import { findSession, login, logout, sessionCookie } from "./sessions.ts";
+
+const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
+
+function sessionChange(form: URLSearchParams): SessionChange {
+  const id = form.get("id") ?? "";
+  const revision = Number(form.get("revision"));
+  const validRevision = (value: number) => Number.isInteger(value) && value > 0 && value < 2147483647;
+  const kind = form.get("kind");
+  if (!uuid.test(id) || !validRevision(revision)) throw new HttpError(400);
+  if (kind === "cancel") return { kind, id, revision };
+  if (kind === "move") return { kind, id, revision, start: readInstant(form, "start"), end: readInstant(form, "end") };
+  const otherId = form.get("otherId") ?? "";
+  const otherRevision = Number(form.get("otherRevision"));
+  if (kind !== "swap" || !uuid.test(otherId) || !validRevision(otherRevision)) throw new HttpError(400);
+  return { kind, id, revision, otherId, otherRevision };
+}
+
+function readInstant(form: URLSearchParams, field: string): Date {
+  const value = form.get(field) ?? "";
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(value)) throw new HttpError(400);
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 19) !== value.slice(0, 19)) throw new HttpError(400);
+  return date;
+}
 
 class HttpError extends Error {
   readonly status: number;
@@ -103,6 +128,28 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL) {
         json(response, 200, { notes });
         return;
       }
+      if (request.method === "GET" && url.pathname === "/api/v1/calendar/sessions") {
+        const account = await findSession(pool, token);
+        if (!account) throw new HttpError(401);
+        const sessions = await listStudySessions(pool, account.id, url.searchParams.get("start") ?? "",
+          url.searchParams.get("end") ?? "", url.searchParams.get("timezone") ?? "UTC");
+        json(response, 200, { sessions });
+        return;
+      }
+      if (request.method === "GET" && url.pathname === "/api/v1/calendar/session-options") {
+        const account = await findSession(pool, token);
+        if (!account) throw new HttpError(401);
+        json(response, 200, { options: await studySessionOptions(pool, account.id) });
+        return;
+      }
+      if (request.method === "GET" && url.pathname === "/api/v1/calendar/activities") {
+        const account = await findSession(pool, token);
+        if (!account) throw new HttpError(401);
+        const session = url.searchParams.get("sessionId") ?? "";
+        if (!uuid.test(session)) throw new HttpError(400);
+        json(response, 200, { activities: await studySessionActivities(pool, account.id, session) });
+        return;
+      }
       if (request.method === "GET" && url.pathname === "/api/v1/curriculum") {
         const { rows } = await pool.query(`
           SELECT id, objective, edition, phase, version FROM curriculum_matrix
@@ -142,6 +189,43 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL) {
         else json(response, 200, await replaceNote(pool, account.id, id, revision, note));
         return;
       }
+      if (url.pathname === "/api/v1/calendar/sessions") {
+        const account = await findSession(pool, token);
+        if (!account) throw new HttpError(401);
+        const form = await readForm(request);
+        const operation = form.get("operation");
+        if (operation === "undo") {
+          const changeId = form.get("changeId") ?? "";
+          if (!uuid.test(changeId)) throw new HttpError(400);
+          await undoStudyChange(pool, account.id, changeId);
+          response.writeHead(204).end();
+          return;
+        }
+        if (operation === "preview-day" || operation === "cancel-day") {
+          const sessions = form.getAll("session").map((value) => {
+            const [id, number, extra] = value.split(":");
+            const revision = Number(number);
+            if (extra !== undefined || !uuid.test(id) || !Number.isInteger(revision) ||
+                revision < 1 || revision >= 2147483647) throw new HttpError(400);
+            return { id, revision };
+          });
+          json(response, 200, { changes: await cancelStudyDay(pool, account.id, form.get("day") ?? "",
+            form.get("timezone") ?? "UTC", sessions, operation === "preview-day") });
+          return;
+        }
+        if (operation === "create") {
+          const goalId = form.get("goalId") ?? "";
+          const flashcardIds = form.getAll("flashcardId");
+          if (!uuid.test(goalId) || flashcardIds.some((id) => !uuid.test(id))) throw new HttpError(400);
+          json(response, 201, await createStudySession(pool, account.id, {
+            goalId, flashcardIds, title: form.get("title") ?? "", start: readInstant(form, "start"), end: readInstant(form, "end"),
+          }));
+        } else {
+          if (operation !== "preview" && operation !== "apply") throw new HttpError(400);
+          json(response, 200, { changes: await changeStudySession(pool, account.id, sessionChange(form), operation === "preview") });
+        }
+        return;
+      }
       if (url.pathname === "/api/v1/flashcard-review") {
         const account = await findSession(pool, token);
         if (!account) throw new HttpError(401);
@@ -149,12 +233,13 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL) {
         const flashcardId = form.get("flashcardId") ?? "";
         const requestId = form.get("requestId") ?? "";
         const rating = form.get("rating");
+        const sessionId = form.get("sessionId") ?? undefined;
         const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
-        if (!uuid.test(flashcardId) || !uuid.test(requestId) ||
+        if (!uuid.test(flashcardId) || !uuid.test(requestId) || (sessionId !== undefined && !uuid.test(sessionId)) ||
             (rating !== "again" && rating !== "hard" && rating !== "good" && rating !== "easy")) {
           throw new HttpError(400);
         }
-        json(response, 200, await recordReview(pool, account.id, { flashcardId, requestId, rating }));
+        json(response, 200, await recordReview(pool, account.id, { flashcardId, requestId, rating, sessionId }));
         return;
       }
       if (url.pathname === "/api/v1/goals") {
@@ -221,7 +306,7 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL) {
       response.setHeader("Set-Cookie", sessionCookie(session, secure));
       response.writeHead(204).end();
     } catch (error) {
-      if (error instanceof ReviewConflict || error instanceof NoteConflict) {
+      if (error instanceof ReviewConflict || error instanceof NoteConflict || error instanceof StudyCalendarConflict) {
         json(response, 409, { error: error.message });
         return;
       }

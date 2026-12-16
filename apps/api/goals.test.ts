@@ -5,6 +5,8 @@ import { Pool } from "pg";
 import { createGoal } from "./goals.ts";
 import { recordReview } from "./flashcard-reviews.ts";
 
+import { changeStudySession, createStudySession, listStudySessions } from "./study-calendar.ts";
+
 const connectionString = process.env.ATLAS_TEST_DATABASE_URL;
 test("rejects cross-matrix skills atomically and enrolls in prerequisites in order", { skip: !connectionString }, async () => {
   const pool = new Pool({ connectionString });
@@ -16,6 +18,7 @@ test("rejects cross-matrix skills atomically and enrolls in prerequisites in ord
   const outside = randomUUID();
   const flashcard = randomUUID();
   const unavailableFlashcard = randomUUID();
+  const secondCard = randomUUID();
   try {
     await pool.query("INSERT INTO atlas_user(id, email, password_hash, verified_at) VALUES ($1, $2, 'unused-test', now())", [user, user + "@example.test"]);
     await pool.query(`
@@ -51,8 +54,9 @@ test("rejects cross-matrix skills atomically and enrolls in prerequisites in ord
     await pool.query(`
       INSERT INTO flashcard(id, skill_id, source_id, prompt, answer, published_at)
       VALUES ($1, $2, $3, 'Fixture question', 'Fixture answer', now()),
-             ($4, $5, $3, 'Other fixture question', 'Fixture answer', now())
-    `, [flashcard, advanced, source, unavailableFlashcard, outside]);
+             ($4, $5, $3, 'Other fixture question', 'Fixture answer', now()),
+             ($6, $7, $3, 'Second fixture question', 'Fixture answer', now())
+    `, [flashcard, advanced, source, unavailableFlashcard, outside, secondCard, base]);
     await assert.rejects(recordReview(pool, user, { flashcardId: unavailableFlashcard, requestId: randomUUID(), rating: "good" }),
       { message: "REVIEW_UNAVAILABLE" });
     const input = { flashcardId: flashcard, requestId: randomUUID(), rating: "good" } as const;
@@ -63,10 +67,38 @@ test("rejects cross-matrix skills atomically and enrolls in prerequisites in ord
     const second = await recordReview(pool, user, { ...input, requestId: randomUUID(), rating: "again" });
     assert.equal(second.version, 2);
     assert.equal((await pool.query("SELECT request_id FROM flashcard_review_event WHERE user_id = $1", [user])).rowCount, 2);
+    const date = (day: number, hour: number) => new Date(Date.UTC(2030, 0, day, hour));
+    const template = { goalId: goal.id, title: "Revisão", flashcardIds: [flashcard, secondCard] };
+    const firstSlot = await createStudySession(pool, user, { ...template, start: date(1, 10), end: date(1, 11) });
+    const otherSlot = await createStudySession(pool, user, { ...template, start: date(2, 14), end: date(2, 15) });
+    await assert.rejects(createStudySession(pool, user, { ...template, start: date(1, 10), end: date(1, 12) }),
+      { message: "SESSION_OVERLAP" });
+    const resized = await changeStudySession(pool, user, {
+      kind: "move", id: firstSlot.id, revision: 1, start: date(1, 10), end: new Date("2030-01-01T10:45:00Z"),
+    }, false);
+    assert.equal(resized[0].end.toISOString(), "2030-01-01T10:45:00.000Z");
+    const swap = { kind: "swap", id: firstSlot.id, revision: 2, otherId: otherSlot.id, otherRevision: 1 } as const;
+    const preview = await changeStudySession(pool, user, swap, true);
+    assert.equal(preview[0].start.toISOString(), date(2, 14).toISOString());
+    let scheduled = await listStudySessions(pool, user, "2030-01-01", "2030-01-07", "UTC");
+    assert.equal(scheduled[0].id, firstSlot.id);
+    assert.ok(scheduled.every((item) => item.state === "FUTURE"));
+    await changeStudySession(pool, user, swap, false);
+    await assert.rejects(changeStudySession(pool, user, swap, false), { message: "SESSION_MISSING_STALE_OR_STARTED" });
+    await changeStudySession(pool, user, { kind: "cancel", id: otherSlot.id, revision: 2 }, false);
+    await recordReview(pool, user, { flashcardId: flashcard, requestId: randomUUID(), rating: "good", sessionId: firstSlot.id });
+    scheduled = await listStudySessions(pool, user, "2030-01-01", "2030-01-07", "UTC");
+    assert.equal(scheduled.find(({ id }) => id === firstSlot.id)?.state, "PARTIAL");
+    assert.equal(scheduled.find(({ id }) => id === otherSlot.id)?.state, "CANCELED");
+    await recordReview(pool, user, { flashcardId: secondCard, requestId: randomUUID(), rating: "good", sessionId: firstSlot.id });
+    scheduled = await listStudySessions(pool, user, "2030-01-01", "2030-01-07", "UTC");
+    assert.equal(scheduled.find(({ id }) => id === firstSlot.id)?.state, "COMPLETE");
+    assert.equal((await pool.query("SELECT id FROM study_calendar_change WHERE session_id = ANY($1::uuid[])", [[firstSlot.id, otherSlot.id]])).rowCount, 4);
+
 
   } finally {
     await pool.query("DELETE FROM atlas_user WHERE id = $1", [user]);
-    await pool.query("DELETE FROM flashcard WHERE id = ANY($1::uuid[])", [[flashcard, unavailableFlashcard]]);
+    await pool.query("DELETE FROM flashcard WHERE id = ANY($1::uuid[])", [[flashcard, unavailableFlashcard, secondCard]]);
     await pool.query("DELETE FROM curriculum_prerequisite WHERE matrix_id = $1", [matrix]);
     await pool.query("DELETE FROM curriculum_matrix_skill WHERE matrix_id = $1", [matrix]);
     await pool.query("DELETE FROM curriculum_matrix WHERE id = $1", [matrix]);

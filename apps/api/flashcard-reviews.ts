@@ -6,23 +6,25 @@ export class ReviewConflict extends Error {}
 type ReviewResult = { flashcardId: string; version: number; dueAt: Date; policyVersion: string };
 
 export async function recordReview(
-  pool: Pool, userId: string, input: { flashcardId: string; requestId: string; rating: MemoryRating },
+  pool: Pool, userId: string, input: { flashcardId: string; requestId: string; rating: MemoryRating; sessionId?: string },
 ): Promise<ReviewResult> {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
     const account = await client.query("SELECT id FROM atlas_user WHERE id = $1 AND verified_at IS NOT NULL FOR UPDATE", [userId]);
     if (account.rowCount !== 1) throw new ReviewConflict("REVIEW_UNAVAILABLE");
-    const { rows: [replayed] } = await client.query<ReviewResult & { rating: MemoryRating }>(`
-      SELECT flashcard_id AS "flashcardId", review_version AS version, due_at AS "dueAt", policy_version AS "policyVersion", rating
-      FROM flashcard_review_event WHERE user_id = $1 AND request_id = $2
+    const { rows: [replayed] } = await client.query<ReviewResult & { rating: MemoryRating; session_id: string | null }>(`
+      SELECT e.flashcard_id AS "flashcardId", review_version AS version, due_at AS "dueAt", policy_version AS "policyVersion", rating, a.session_id
+      FROM flashcard_review_event e LEFT JOIN study_calendar_activity a
+        ON a.user_id = e.user_id AND a.review_request_id = e.request_id
+      WHERE e.user_id = $1 AND e.request_id = $2
     `, [userId, input.requestId]);
     if (replayed) {
-      if (replayed.flashcardId !== input.flashcardId || replayed.rating !== input.rating) {
+      if (replayed.flashcardId !== input.flashcardId || replayed.rating !== input.rating || replayed.session_id !== (input.sessionId ?? null)) {
         throw new ReviewConflict("REQUEST_ID_REUSED");
       }
       await client.query("COMMIT");
-      const { rating: _rating, ...saved } = replayed;
+      const { rating: _rating, session_id: _session, ...saved } = replayed;
       return saved;
     }
     const allowed = await client.query(`
@@ -33,6 +35,14 @@ export async function recordReview(
       ) FOR SHARE
     `, [userId, input.flashcardId]);
     if (allowed.rowCount !== 1) throw new ReviewConflict("REVIEW_UNAVAILABLE");
+    if (input.sessionId) {
+      const activity = await client.query(`
+        SELECT a.flashcard_id FROM study_calendar_activity a JOIN study_calendar_session s ON s.id = a.session_id
+        WHERE a.session_id = $1 AND a.user_id = $2 AND a.flashcard_id = $3
+          AND a.review_request_id IS NULL AND s.cancelled_at IS NULL
+      `, [input.sessionId, userId, input.flashcardId]);
+      if (activity.rowCount !== 1) throw new ReviewConflict("SESSION_ACTIVITY_UNAVAILABLE");
+    }
     const { rows: [memory] } = await client.query<{
       version: number; policy_version: string; card_state: MemoryCard; desired_retention: string;
     }>(`
@@ -56,6 +66,12 @@ export async function recordReview(
         (user_id, flashcard_id, request_id, review_version, occurred_at, rating, policy_version, due_at)
       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
     `, [userId, input.flashcardId, input.requestId, version, now, input.rating, result.policyVersion, result.card.due]);
+    if (input.sessionId) {
+      await client.query(`
+        UPDATE study_calendar_activity SET review_request_id = $4
+        WHERE session_id = $1 AND user_id = $2 AND flashcard_id = $3
+      `, [input.sessionId, userId, input.flashcardId, input.requestId]);
+    }
     await client.query("COMMIT");
     return { flashcardId: input.flashcardId, version, dueAt: result.card.due, policyVersion: result.policyVersion };
   } catch (error) {

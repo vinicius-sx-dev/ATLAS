@@ -25,11 +25,18 @@
 <h2 id="week"></h2>
 <button id="next" aria-label="Próxima semana">→</button>
 <button id="today">Hoje</button>
+<button id="new-session">Planejar revisão</button>
 </div>
+<ul class="legend" aria-label="Estados das sessões">
+<li data-state="FUTURE">◷ Futuro</li><li data-state="TODAY_PENDING">● Hoje</li>
+<li data-state="COMPLETE">✓ Concluída</li><li data-state="PARTIAL">◐ Parcial</li>
+<li data-state="MISSED">! Perdida</li><li data-state="CANCELED">× Cancelada</li>
+</ul>
 <div id="days" class="days"></div>
 </section>
 <p id="status" role="status" aria-live="polite"></p>
 <button id="undo" hidden>Desfazer exclusão</button>
+<button id="undo-session" hidden>Desfazer alteração de sessão</button>
 <noscript>Ative o JavaScript para usar o calendário.</noscript>
 </main>
 <dialog id="editor">
@@ -45,6 +52,35 @@
 <button type="button" id="cancel">Cancelar</button>
 </div>
 </form>
+</dialog>
+<dialog id="day-editor">
+<h2>Cancelar sessões do dia</h2>
+<p id="day-impact"></p>
+<p id="day-error" role="alert"></p>
+<div class="toolbar">
+<button id="day-apply">Confirmar cancelamento</button>
+<button id="day-close">Fechar</button>
+</div>
+</dialog>
+<dialog id="study-editor">
+<form id="study-form">
+<h2 id="study-title">Sessão de estudo</h2>
+<label id="study-name-label">Título <input name="title" maxlength="120"></label>
+<div id="study-options"></div>
+<label>Início <input name="start" type="datetime-local" required></label>
+<label>Fim <input name="end" type="datetime-local" required></label>
+<label id="study-swap-label" hidden>Trocar com <select id="study-swap"></select></label>
+<p id="study-impact" role="status"></p>
+<p id="study-error" role="alert"></p>
+<div class="toolbar">
+<button type="submit" id="study-save">Salvar</button>
+<button type="button" id="study-exchange" hidden>Prévia da troca</button>
+<button type="button" id="study-cancel" hidden>Cancelar sessão</button>
+<button type="button" id="study-apply" hidden>Confirmar alteração</button>
+<button type="button" id="study-close">Fechar</button>
+</div>
+</form>
+<div id="study-activities"></div>
 </dialog>
 </body>
 </html>

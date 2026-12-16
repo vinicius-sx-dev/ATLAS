@@ -32,3 +32,20 @@ dialog::backdrop { background: #0d251caa; }
 #editor-error:empty, #status:empty { display: none; }
 @media (max-width: 960px) { .days { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 520px) { .days { grid-template-columns: 1fr; } .day { min-height: 108px; } }
+.study-session { display: block; width: 100%; text-align: start; overflow-wrap: anywhere; margin: 8px 0; background: #dbeafe; }
+[data-state=TODAY_PENDING] { background: #fff; border: 2px solid #527db5; }
+[data-state=COMPLETE] { background: #dcfce7; }
+[data-state=PARTIAL] { background: #fef3c7; }
+[data-state=MISSED] { background: #fee2e2; }
+[data-state=CANCELED] { background: #e5e7eb; }
+.day-rest { color: #46544d; font-size: .85rem; margin: 6px 0; }
+.study-card-option { display: flex; align-items: center; gap: 8px; overflow-wrap: anywhere; }
+.study-card-option input { width: auto; min-height: auto; }
+#study-options fieldset { max-height: 180px; overflow: auto; margin: 10px 0 0; }
+#study-options:empty, #study-error:empty, #study-impact:empty { display: none; }
+#study-activities details { padding-block: 8px; border-top: 1px solid #b8c8bd; overflow-wrap: anywhere; }
+#study-activities summary { cursor: pointer; }
+
+.legend { display: flex; flex-wrap: wrap; list-style: none; gap: 6px; margin: 0 0 12px; padding: 0; }
+.legend li { border-radius: 6px; padding: 4px 8px; font-size: .82rem; }
+.legend [data-state=FUTURE] { background: #dbeafe; }
