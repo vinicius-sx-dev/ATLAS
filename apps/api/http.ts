@@ -88,7 +88,11 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL) {
         return;
       }
       if (request.method !== "POST") throw new HttpError(404);
-      if (request.headers.origin !== publicUrl.origin) throw new HttpError(403);
+      const tokenForm = url.pathname === "/verify" || url.pathname === "/reset-password";
+      // Chromium serializes the Origin as null for forms served with no-referrer.
+      const privateForm = tokenForm && request.headers.origin === "null" &&
+        request.headers["sec-fetch-site"] === "same-origin";
+      if (request.headers.origin !== publicUrl.origin && !privateForm) throw new HttpError(403);
       if (url.pathname === "/api/v1/goals") {
         const account = await findSession(pool, token);
         if (!account) throw new HttpError(401);

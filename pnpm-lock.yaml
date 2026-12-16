@@ -11,6 +11,21 @@ importers:
       '@types/node':
         specifier: 24.10.1
         version: 24.10.1
+      '@types/pg':
+        specifier: 8.15.6
+        version: 8.15.6
+      '@types/smtp-server':
+        specifier: 3.5.13
+        version: 3.5.13
+      pg:
+        specifier: 8.16.3
+        version: 8.16.3
+      playwright-core:
+        specifier: 1.58.2
+        version: 1.58.2
+      smtp-server:
+        specifier: 3.18.1
+        version: 3.18.1
       typescript:
         specifier: 5.9.3
         version: 5.9.3
@@ -212,6 +227,11 @@ packages:
 
   pgpass@1.0.5:
     resolution: {integrity: sha512-FdW9r/jQZhSeohs1Z3sI1yxFQNFvMcnmfuj4WBMUTxOrAyLMaTcE1aAMBiTlbMNaXvBCQuVi0R7hd8udDSP7ug==}
+
+  playwright-core@1.58.2:
+    resolution: {integrity: sha512-yZkEtftgwS8CsfYo7nm0KE8jsvm6i/PTgVtB8DL726wNf6H2IMsDuxCpJj59KDaxCtSnrWan2AeDqM7JBaultg==}
+    engines: {node: '>=18'}
+    hasBin: true
 
   postgres-array@2.0.0:
     resolution: {integrity: sha512-VpZrUqU5A69eQyW2c5CA1jtLecCsN2U/bD6VilrFDWq5+5UIEVO7nazS3TEcHf1zuPYO/sqGvUvW62g86RXZuA==}
@@ -504,6 +524,8 @@ snapshots:
   pgpass@1.0.5:
     dependencies:
       split2: 4.2.0
+
+  playwright-core@1.58.2: {}
 
   postgres-array@2.0.0: {}
 

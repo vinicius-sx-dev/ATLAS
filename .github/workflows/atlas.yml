@@ -43,6 +43,12 @@ jobs:
         env:
           ATLAS_TEST_DATABASE_URL: postgresql://atlas_ci@127.0.0.1:${{ job.services.postgres.ports[5432] }}/atlas_ci
         run: node --test --test-concurrency=1 apps/worker/verification-mail.test.ts apps/api/http.test.ts apps/api/goals.test.ts
+      - name: Install Chromium for real browser verification
+        run: pnpm exec playwright-core install --with-deps chromium --only-shell
+      - name: Verify account confirmation in desktop and mobile Chromium
+        env:
+          ATLAS_TEST_DATABASE_URL: postgresql://atlas_ci@127.0.0.1:${{ job.services.postgres.ports[5432] }}/atlas_ci
+        run: pnpm test:browser
   knowledge-model:
     runs-on: ubuntu-24.04
     defaults:

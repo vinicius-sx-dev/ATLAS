@@ -21,3 +21,13 @@
 | C08 | REPROVADO | Rubricas, marcações e reescrita ainda pendentes. |
 | C09 | REPROVADO | Ferramentas, assistente e replanejamento ainda pendentes. |
 | C10 | REPROVADO | Clone e checagem de checkpoints parciais comprovados. Reconstrução integral, restore e navegador ainda pendentes. |
+
+## Evidências adicionais
+
+- Recuperação de conta testada por HTTP com PostgreSQL. O cooldown evitou um segundo token, o reenvio invalidou o anterior e a troca de senha revogou sessões existentes. Commit `e0c2f0eaa5cac1d43fc7136c5d26441b14de2343`.
+- FSRS-6 com política versionada, vetores de referência e replay determinístico. Commit `2fd0d13438b4fd14243b8502c278745f633499eb`.
+- DKT e AKT em PyTorch CPU, com quatro testes técnicos, incluindo otimização em fixture de engenharia e ausência de vazamento temporal. Commit `517482c61986d11a2bba5e1c4fe7200cca622ec8`. Não houve avaliação de calibração com dados Atlas.
+- Matrizes e objetivos persistidos, com rejeição de habilidades de outra matriz em teste PostgreSQL e inclusão ordenada dos pré-requisitos. Commit `3d5cabf683e4fb17dad6eea759a4876d2e2d10a6`.
+- `pnpm test:browser` executado localmente em Chromium 143, com perfis Desktop Chrome e Pixel 7, PostgreSQL 17.5 e um servidor SMTP real de captura. O link foi aberto e submetido no navegador, a conta foi verificada e o login criou uma sessão válida. O teste também verificou ausência de erros JavaScript e overflow horizontal na confirmação.
+
+Os testes de navegador cobrem a confirmação de conta. As entregas revisionárias, o acervo com revisão editorial, o pipeline de avaliação científica e os demais fluxos integrais ainda carecem de evidências obrigatórias. A classificação permanece em 0/10 critérios de aceite completos.
