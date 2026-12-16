@@ -12,6 +12,7 @@ import { createAuthServer } from "../../apps/api/http.ts";
 import { hashPassword } from "../../apps/api/identity-secrets.ts";
 
 import { pdfFixture } from "../fixtures/answer-pdf.ts";
+import { notebookFixture } from "../fixtures/notebook-image.ts";
 
 const connectionString = process.env.ATLAS_TEST_DATABASE_URL;
 if (!connectionString) throw new Error("ATLAS_TEST_DATABASE_URL is required for browser tests");
@@ -25,7 +26,8 @@ test("photo transcription confirmation and formative partial credit use the real
   let visionCalls = 0;
   let gradeCalls = 0;
   let pdfPages = 0;
-  const answer = "Somei os termos. Resultado: 11.";
+  const answer = "1² + 2² + 3² = 1 + 4 + 9. Resultado: 13.";
+  const alternative="n(n+1)(2n+1)÷6 = 3×4×7÷6 = 14.";
   const harness = createServer(async (request,response) => {
     const chunks: Buffer[] = [];
     for await (const chunk of request) chunks.push(chunk);
@@ -34,7 +36,7 @@ test("photo transcription confirmation and formative partial credit use the real
     if (vision) {
       visionCalls++;
       const images = body.input[0].content.filter((part: {type:string}) => part.type === "input_image");
-      if (visionCalls === 1) assert.match(images[0].image_url, /^data:image\/png;base64,/);
+      if (visionCalls <= 2) assert.match(images[0].image_url, /^data:image\/png;base64,/);
       else {
         assert.ok(images.every((image: {image_url:string}) => image.image_url.startsWith("data:image/jpeg;base64,")));
         pdfPages = images.length;
@@ -44,7 +46,8 @@ test("photo transcription confirmation and formative partial credit use the real
     const essayMarks = Array.from({length:5}, (_,index) => ({
       criterion:index+1,score:index === 0 ? 12 : 16,rationale:"Justificativa formativa de teste.",start:0,end:10,
     }));
-    const result = essay ? {marks:essayMarks} : vision ? {text:answer,uncertainPages:visionCalls === 1 ? [1] : [],regions:visionCalls === 1 ? [{page:1,x:10,y:20,width:400,height:100}] : []} : {marks:[
+    const alternate = !essay && !vision && JSON.stringify(body.input).includes(alternative);
+    const result = alternate ? {marks:[{criterion:1,score:70,rationale:"Fórmula de soma de quadrados aplicada corretamente.",start:0,end:alternative.length},{criterion:2,score:30,rationale:"Aritmética e resultado corretos.",start:0,end:alternative.length}]} : essay ? {marks:essayMarks} : vision ? {text:answer,uncertainPages:visionCalls === 1 ? [1] : [],regions:visionCalls === 1 ? [{page:1,x:10,y:20,width:400,height:100}] : []} : {marks:[
       {criterion:1,score:70,rationale:"Método correto.",start:0,end:16},
       {criterion:2,score:0,rationale:"Resultado incorreto.",start:null,end:null},
     ]};
@@ -71,7 +74,7 @@ test("photo transcription confirmation and formative partial credit use the real
     const question = await saveEditorial(pool,author,{
       kind:"open_question",skill,family:"exercise-fixture",title:"Questão de método",
       blocks:[
-        {kind:"prompt",body:"Mostre seu raciocínio e calcule a soma dos termos."},
+        {kind:"prompt",body:"Calcule 1² + 2² + 3² e demonstre o método."},
         {kind:"rubric",body:"Método",points:70},{kind:"rubric",body:"Resultado",points:30},
         {kind:"reference",body:"Fixture",url:"https://example.test/fixture",rights:"Fixture de teste local"},
       ],
@@ -121,7 +124,7 @@ test("photo transcription confirmation and formative partial credit use the real
       const page = await learner.newPage();
       page.setDefaultTimeout(7000);
       await page.goto(new URL("/questao?id="+question.id,publicUrl).href);
-      const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/lYQAAAAASUVORK5CYII=", "base64");
+      const png = notebookFixture(false);
       await page.getByLabel("Foto ou PDF").setInputFiles({name:"resposta.png",mimeType:"image/png",buffer:png});
       await page.getByRole("button",{name:"Registrar resposta"}).tap();
       await page.getByRole("button",{name:"Transcrever anexo"}).tap();
@@ -171,6 +174,17 @@ test("photo transcription confirmation and formative partial credit use the real
       assert.deepEqual(evidence.rows,[{assessment_version:2}]);
       assert.equal(visionCalls,1);
       assert.equal(gradeCalls,1);
+      const otherPage = await other.newPage();
+      otherPage.setDefaultTimeout(7000);
+      await otherPage.goto(new URL("/questao?id="+question.id,publicUrl).href);
+      await otherPage.getByLabel("Foto ou PDF").setInputFiles({name:"caderno-legivel.png",mimeType:"image/png",buffer:notebookFixture(true)});
+      await otherPage.getByRole("button",{name:"Registrar resposta"}).tap();
+      await otherPage.getByRole("button",{name:"Transcrever anexo"}).tap();
+      await otherPage.getByLabel("Transcrição conferida").waitFor();
+      assert.equal(await otherPage.getByText(/Confira os trechos ilegíveis/).count(),0);
+      await otherPage.getByRole("button",{name:"Confirmar transcrição"}).tap();
+      await otherPage.getByRole("button",{name:"Solicitar feedback por critério"}).tap();
+      await otherPage.getByText("Avaliação formativa: 70/100").waitFor();
       await page.getByLabel("Foto ou PDF").setInputFiles({name:"resposta.pdf",mimeType:"application/pdf",buffer:pdfFixture()});
       await page.getByRole("button",{name:"Registrar resposta"}).tap();
       const [pdfResponse] = await Promise.all([
@@ -178,17 +192,26 @@ test("photo transcription confirmation and formative partial credit use the real
         page.getByRole("button",{name:"Transcrever anexo"}).tap(),
       ]);
       assert.equal(pdfResponse.status(),200);
-      await page.waitForFunction(() => document.querySelector<HTMLTextAreaElement>("#attempt-details textarea")?.value.includes("Resultado: 11."));
+      await page.waitForFunction(() => document.querySelector<HTMLTextAreaElement>("#attempt-details textarea")?.value.includes("Resultado: 13."));
       assert.equal(pdfPages,2);
       assert.equal(await page.getByText(/Confira os trechos ilegíveis/).count(),0);
       await page.getByRole("button",{name:"Confirmar transcrição"}).tap();
       await page.getByRole("button",{name:"Solicitar feedback por critério"}).tap();
       await page.getByText("Avaliação formativa: 70/100").waitFor();
-      await page.getByLabel("Resposta e raciocínio").fill("Somei os termos. Resultado: 11.");
+      await page.getByLabel("Resposta e raciocínio").fill(answer);
       await page.getByRole("button",{name:"Registrar resposta"}).tap();
       await page.getByRole("button",{name:"Solicitar feedback por critério"}).tap();
       await page.getByText("Avaliação formativa: 70/100").waitFor();
-      assert.equal(gradeCalls,3);
+      assert.equal(gradeCalls,4);
+      await otherPage.getByLabel("Resposta e raciocínio").fill("n(n+1)(2n+1)");
+      await otherPage.getByRole("button",{name:"÷",exact:true}).tap();
+      await otherPage.getByLabel("Resposta e raciocínio").press("End");
+      await otherPage.getByLabel("Resposta e raciocínio").pressSequentially("6 = 3×4×7÷6 = 14.");
+      assert.equal(await otherPage.getByLabel("Resposta e raciocínio").inputValue(),alternative);
+      await otherPage.getByRole("button",{name:"Registrar resposta"}).tap();
+      await otherPage.getByRole("button",{name:"Solicitar feedback por critério"}).tap();
+      await otherPage.getByText("Avaliação formativa: 100/100").waitFor();
+      assert.equal(gradeCalls,5);
       const registration = await reviewer.request.post(new URL("/api/v1/editorial/essay-themes",publicUrl).href,{
         headers:{origin:publicUrl.origin},form:{entry:theme.id,revision:"1"},
       });
