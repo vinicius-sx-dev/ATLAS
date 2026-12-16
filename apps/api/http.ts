@@ -1,3 +1,4 @@
+import { deleteStudent, exportStudent } from "./privacy.ts";
 import {essayPolicies,isEssayPolicy} from "./essay-policy.ts";
 import { DiagnosticConflict, diagnosticItems, draftDiagnosticItem, publishDiagnosticItem, diagnosticOperation } from "./diagnostics.ts";
 import { AssistantConflict, assistantHistory, assistantProposals, assistantTurn, confirmAssistantProposal } from "./assistant.ts";
@@ -102,6 +103,8 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
       const token = /(?:^|;\s*)atlas_session=([A-Za-z0-9_-]{43})(?:;|$)/.exec(request.headers.cookie ?? "")?.[1] ?? "";
       const calendarAssets = {
         "/": ["calendar.html", "text/html; charset=utf-8"],
+        "/privacidade": ["privacy.html", "text/html; charset=utf-8"],
+        "/assets/privacy.js": ["privacy.js", "text/javascript; charset=utf-8"],
         "/diagnostico": ["diagnostic.html", "text/html; charset=utf-8"],
         "/editorial/diagnostico": ["diagnostic-editor.html", "text/html; charset=utf-8"],
         "/assets/diagnostic.js": ["diagnostic.js", "text/javascript; charset=utf-8"],
@@ -154,6 +157,13 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
         response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
         response.end('<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>E-mail confirmado · Atlas</title><main><h1>E-mail confirmado</h1></main></html>');
         return;
+      }
+      if (request.method === "GET" && url.pathname === "/api/v1/privacy/export") {
+        const account=await findSession(pool,token);
+        if(!account) throw new HttpError(401);
+        if(account.role!=="student") throw new HttpError(403);
+        if(!await allowAuth(pool,url.pathname,request.socket.remoteAddress ?? "unknown",account.id)) throw new HttpError(429);
+        await exportStudent(pool,account.id,response);return;
       }
       if (request.method === "GET" && url.pathname === "/api/v1/session") {
         const account = await findSession(pool, token);
@@ -306,6 +316,16 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
       const privateForm = tokenForm && request.headers.origin === "null" &&
         request.headers["sec-fetch-site"] === "same-origin";
       if (request.headers.origin !== publicUrl.origin && !privateForm) throw new HttpError(403);
+      if(url.pathname==="/api/v1/privacy/delete"){
+        const account=await findSession(pool,token);
+        if(!account) throw new HttpError(401);
+        if(account.role!=="student") throw new HttpError(403);
+        if(!await allowAuth(pool,url.pathname,request.socket.remoteAddress ?? "unknown",account.id)) throw new HttpError(429);
+        const form=await readForm(request);
+        if(form.get("confirmation")!=="EXCLUIR") throw new HttpError(400);
+        if(!await deleteStudent(pool,account.id,form.get("password")??"")) throw new HttpError(403);
+        response.writeHead(204,{"Set-Cookie":sessionCookie("",secure)});response.end();return;
+      }
       if(url.pathname==="/api/v1/editorial/diagnostic") {
         const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);
         const f=await readForm(request,32768);

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 import { test } from "node:test";
-import {mkdir} from "node:fs/promises";
+import {mkdir,readFile} from "node:fs/promises";
 import {join} from "node:path";
 import { chromium } from "playwright-core";
 import { Pool } from "pg";
@@ -268,6 +268,37 @@ test("photo transcription confirmation and formative partial credit use the real
         await mkdir(process.env.ATLAS_BROWSER_EVIDENCE,{recursive:true});
         await page.screenshot({path:join(process.env.ATLAS_BROWSER_EVIDENCE,"redacao-mobile.png"),fullPage:true});
       }
+      await page.goto(new URL("/privacidade",publicUrl).href);
+      await page.getByText("Conta de aluno autenticada.").waitFor();
+      const downloadEvent=page.waitForEvent("download");
+      await page.getByRole("link",{name:"Exportar meus dados"}).tap();
+      const download=await downloadEvent;
+      const exported=(await readFile(await download.path(),"utf8")).trim().split("\n").map(line=>JSON.parse(line));
+      assert.equal(exported.at(-1).complete,true);
+      assert.equal(exported.find(item=>item.section==="account").row.id,ids[2]);
+      assert.ok(exported.some(item=>item.section==="artifacts"&&item.row.base64));
+      assert.equal(exported.filter(item=>item.section==="essays").length,4);
+      assert.equal(exported.filter(item=>item.section==="open_attempts").length,7);
+      assert.equal(exported.filter(item=>item.section==="essay_practice").length,1);
+      assert.ok(!JSON.stringify(exported).includes(ids[3]));
+      assert.ok(!JSON.stringify(exported).includes("password_hash"));
+      assert.equal((await reviewer.request.get(new URL("/api/v1/privacy/export",publicUrl).href)).status(),403);
+      const deletion=new URL("/api/v1/privacy/delete",publicUrl).href;
+      assert.equal((await learner.request.post(deletion,{headers:{origin:"https://unrelated.example.test"},form:{confirmation:"EXCLUIR",password}})).status(),403);
+      await page.getByLabel("Senha atual").fill("wrong password");
+      await page.getByLabel("Digite EXCLUIR").fill("EXCLUIR");
+      await page.getByRole("button",{name:"Excluir definitivamente"}).tap();
+      await page.getByText(/Não foi possível excluir a conta/).waitFor();
+      await page.getByLabel("Senha atual").fill(password);
+      await page.getByRole("button",{name:"Excluir definitivamente"}).tap();
+      await page.getByText("Conta excluída do banco ativo.").waitFor();
+      assert.equal((await learner.request.get(new URL("/api/v1/session",publicUrl).href)).status(),401);
+      assert.equal((await learner.request.get(new URL("/api/v1/privacy/export",publicUrl).href)).status(),401);
+      for(const [table,column] of [["atlas_user","id"],["private_answer_artifact","owner_id"],["open_attempt","owner_id"],["user_session","user_id"]]){
+        assert.equal((await pool.query(`SELECT 1 FROM ${table} WHERE ${column}=$1`,[ids[2]])).rowCount,0);
+      }
+      assert.equal((await pool.query("SELECT 1 FROM open_attempt WHERE owner_id=$1",[ids[3]])).rowCount,2);
+      assert.equal((await other.request.get(new URL("/api/v1/session",publicUrl).href)).status(),200);
     } finally { await browser.close(); }
   } finally {
     if (server?.listening) await new Promise<void>((resolve) => server!.close(() => resolve()));

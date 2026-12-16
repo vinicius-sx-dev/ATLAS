@@ -1,0 +1,92 @@
+import type { Pool } from "pg";
+import type { ServerResponse } from "node:http";
+import { once } from "node:events";
+import { verifyPassword } from "./identity-secrets.ts";
+
+// Explicit allowlist: credentials, token digests, internal leases and third-party
+// assessor identities are never exported. All joins are anchored to the owner.
+const sections: Record<string,string> = {
+  account: "SELECT id,email,role,created_at,verified_at FROM atlas_user WHERE id=$1",
+  sessions: "SELECT issued_at,expires_at,revoked_at FROM user_session WHERE user_id=$1",
+  mail: "SELECT kind,status,attempts,created_at,run_at,expires_at FROM mail_outbox WHERE user_id=$1",
+  goals: "SELECT * FROM student_goal WHERE user_id=$1",
+  goal_skills: "SELECT s.* FROM student_goal_skill s JOIN student_goal g ON g.id=s.goal_id WHERE g.user_id=$1",
+  flashcard_memory: "SELECT * FROM learner_flashcard_memory WHERE user_id=$1",
+  flashcard_reviews: "SELECT * FROM flashcard_review_event WHERE user_id=$1",
+  notes: "SELECT * FROM calendar_postit WHERE user_id=$1",
+  calendar: "SELECT * FROM study_calendar_session WHERE user_id=$1",
+  calendar_activities: "SELECT * FROM study_calendar_activity WHERE user_id=$1",
+  calendar_changes: "SELECT c.* FROM study_calendar_change c JOIN study_calendar_session s ON s.id=c.session_id WHERE s.user_id=$1",
+  study_timers: "SELECT * FROM study_session_timer WHERE user_id=$1",
+  artifacts: "SELECT id,sha256,mime,encode(payload,'base64') AS base64,created_at FROM private_answer_artifact WHERE owner_id=$1",
+  open_attempts: "SELECT id,entry_id,question_revision,artifact_id,transcript,candidate,state,assessment_version,score,created_at FROM open_attempt WHERE owner_id=$1",
+  assessments: "SELECT a.attempt_id,a.version,a.score,a.created_at,(a.assessor_id IS NOT NULL) AS human_review FROM open_attempt_assessment a JOIN open_attempt o ON o.id=a.attempt_id WHERE o.owner_id=$1",
+  marks: "SELECT a.* FROM open_attempt_mark a JOIN open_attempt o ON o.id=a.attempt_id WHERE o.owner_id=$1",
+  appeals: "SELECT a.* FROM open_attempt_appeal a JOIN open_attempt o ON o.id=a.attempt_id WHERE o.owner_id=$1",
+  evidence: "SELECT a.* FROM open_attempt_evidence a JOIN open_attempt o ON o.id=a.attempt_id WHERE o.owner_id=$1",
+  essays: "SELECT a.* FROM essay_attempt a JOIN open_attempt o ON o.id=a.attempt_id WHERE o.owner_id=$1",
+  essay_practice: "SELECT a.* FROM essay_practice_response a JOIN open_attempt o ON o.id=a.attempt_id WHERE o.owner_id=$1",
+  conversations: "SELECT * FROM assistant_conversation WHERE owner_id=$1",
+  messages: "SELECT m.* FROM assistant_message m JOIN assistant_conversation c ON c.id=m.conversation_id WHERE c.owner_id=$1",
+  tool_audit: "SELECT a.* FROM assistant_tool_audit a JOIN assistant_conversation c ON c.id=a.conversation_id WHERE c.owner_id=$1",
+  plan_proposals: "SELECT * FROM assistant_plan_proposal WHERE owner_id=$1",
+  diagnostic_sessions: "SELECT d.* FROM diagnostic_session d JOIN student_goal g ON g.id=d.goal_id WHERE g.user_id=$1",
+  diagnostic_responses: "SELECT r.* FROM diagnostic_response r JOIN diagnostic_session d ON d.id=r.session_id JOIN student_goal g ON g.id=d.goal_id WHERE g.user_id=$1",
+};
+
+export async function exportStudent(pool:Pool,owner:string,response:ServerResponse):Promise<void>{
+  const client=await pool.connect();
+  try {
+    await client.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
+    // Export newline-delimited JSON; each line is self-contained. Cursors keep
+    // memory bounded even for large artifact collections.
+    response.writeHead(200,{"Content-Type":"application/x-ndjson; charset=utf-8","Content-Disposition":'attachment; filename="atlas-dados.ndjson"'});
+    const send=async (value:object)=>{
+      if(response.destroyed) throw new Error("Export disconnected");
+      if(!response.write(JSON.stringify(value)+"\n")) {
+        const abort=new AbortController();
+        const close=()=>abort.abort();
+        response.once("close",close);
+        try {await once(response,"drain",{signal:abort.signal});}
+        finally {response.off("close",close);}
+      }
+    };
+    await send({format:"atlas-student-export",version:1,exportedAt:new Date().toISOString()});
+    for(const [section,sql] of Object.entries(sections)){
+      // DECLARE supports parameters via the extended query protocol.
+      await client.query("DECLARE export_rows NO SCROLL CURSOR FOR "+sql,[owner]);
+      for(;;){
+        const {rows}=await client.query(section==="artifacts"?"FETCH 1 FROM export_rows":"FETCH 50 FROM export_rows");
+        if(!rows.length) break;
+        for(const row of rows) await send({section,row});
+      }
+      await client.query("CLOSE export_rows");
+    }
+    await client.query("COMMIT");
+    await send({complete:true});
+    response.end();
+  }catch(error){
+    await client.query("ROLLBACK").catch(()=>{});
+    if(response.headersSent) response.destroy();
+    else throw error;
+  }finally{client.release();}
+}
+
+export async function deleteStudent(pool:Pool,owner:string,password:string):Promise<boolean>{
+  const client=await pool.connect();
+  try{
+    await client.query("BEGIN");
+    const {rows:[account]}=await client.query<{password_hash:string;email:string}>(
+      "SELECT password_hash,email FROM atlas_user WHERE id=$1 AND role='student' FOR UPDATE",[owner]);
+    if(!account || !await verifyPassword(password,account.password_hash)){
+      await client.query("ROLLBACK");return false;
+    }
+    // Remove account-scoped rate-limit pseudonyms as well; IP abuse counters
+    // are shared and retained until expiry under the operational policy.
+    const {digestToken}=await import("./identity-secrets.ts");
+    await client.query("DELETE FROM auth_rate_limit WHERE right(bucket,64)=ANY($1::text[])",[[digestToken(owner),digestToken(account.email)]]);
+    await client.query("DELETE FROM atlas_user WHERE id=$1",[owner]);
+    await client.query("COMMIT");return true;
+  }catch(error){await client.query("ROLLBACK");throw error;}
+  finally{client.release();}
+}
