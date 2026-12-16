@@ -135,7 +135,9 @@ export async function listEditorial(pool: Pool, kind: Kind, actor?: Actor) {
     FROM editorial_entry e JOIN curriculum_skill s ON s.id = e.skill_id
     JOIN LATERAL (SELECT revision,title,state FROM editorial_revision WHERE entry_id = e.id
       AND ($2::text IS NOT NULL OR state = 'published') ORDER BY revision DESC LIMIT 1) r ON true
-    WHERE e.kind = $1 AND ($2::text IS NOT NULL OR e.retired_at IS NULL)
+    WHERE e.kind = $1 AND ($2::text IS NOT NULL OR (
+      e.retired_at IS NULL AND NOT EXISTS(SELECT 1 FROM essay_theme WHERE entry_id=e.id AND revision=r.revision)
+    ))
       AND ($2::text IS DISTINCT FROM 'editor' OR e.owner_id = $3)
     ORDER BY e.created_at DESC,e.id LIMIT 100
   `, [kind, actor?.role ?? null, actor?.id ?? null]);

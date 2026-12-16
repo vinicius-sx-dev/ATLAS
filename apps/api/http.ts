@@ -1,3 +1,4 @@
+import { createEssayAttempt, enemCompetencies, essayHistory, essayThemes, registerEssayTheme } from "./essays.ts";
 import { saveArtifact } from "./answer-artifacts.ts";
 import { ProviderError } from "./ai/provider.ts";
 import { appealAttempt, AttemptConflict, confirmTranscript, createOpenAttempt, getAttemptAppeal, getOpenAttempt, listAttemptAppeals, listOpenAttempts, operateAttempt, resolveAttemptAppeal, type GradingProvider } from "./open-attempts.ts";
@@ -97,6 +98,8 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
         "/assets/exercise.js": ["exercise.js", "text/javascript; charset=utf-8"],
         "/correcoes": ["appeals.html", "text/html; charset=utf-8"],
         "/assets/appeals.js": ["appeals.js", "text/javascript; charset=utf-8"],
+        "/redacao": ["essays.html", "text/html; charset=utf-8"],
+        "/assets/essays.js": ["essays.js", "text/javascript; charset=utf-8"],
         "/assets/editorial.js": ["editorial.js", "text/javascript; charset=utf-8"],
         "/assets/calendar.css": ["calendar.css", "text/css; charset=utf-8"],
         "/assets/calendar.js": ["calendar.js", "text/javascript; charset=utf-8"],
@@ -166,6 +169,13 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
         const session = url.searchParams.get("sessionId") ?? "";
         if (!uuid.test(session)) throw new HttpError(400);
         json(response, 200, { activities: await studySessionActivities(pool, account.id, session) });
+        return;
+      }
+      if (request.method === "GET" && url.pathname === "/api/v1/essays") {
+        const account = await findSession(pool,token);
+        if (!account) throw new HttpError(401);
+        const [themes,history] = await Promise.all([essayThemes(pool),essayHistory(pool,account.id)]);
+        json(response,200,{themes,history,competencies:enemCompetencies,autoGrading:Boolean(grading)});
         return;
       }
       if (request.method === "GET" && url.pathname === "/api/v1/editorial/appeals") {
@@ -276,6 +286,24 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
         const mime = request.headers["content-type"]?.split(";")[0] ?? "";
         if (!["image/jpeg","image/png","image/webp","application/pdf"].includes(mime)) throw new HttpError(415);
         json(response,201,await saveArtifact(pool,account.id,await readBody(request,8_388_608),mime));
+        return;
+      }
+      if (url.pathname === "/api/v1/essays" || url.pathname === "/api/v1/editorial/essay-themes") {
+        const actor = await findSession(pool,token);
+        if (!actor) throw new HttpError(401);
+        const fields = await readForm(request,150_000);
+        const entry = fields.get("entry") ?? "";
+        const revision = Number(fields.get("revision"));
+        if (!uuid.test(entry) || !Number.isInteger(revision) || revision < 1 || revision >= 2147483647) throw new HttpError(400);
+        if (url.pathname === "/api/v1/editorial/essay-themes") {
+          if (actor.role !== "reviewer" && actor.role !== "admin") throw new EditorialDenied();
+          await registerEssayTheme(pool,actor.id,entry,revision);
+          response.writeHead(204).end();
+        } else {
+          const parent = fields.get("rewriteOf") || undefined;
+          if (parent && !uuid.test(parent)) throw new HttpError(400);
+          json(response,201,await createEssayAttempt(pool,actor.id,entry,revision,fields.get("text") ?? "",parent));
+        }
         return;
       }
       if (url.pathname === "/api/v1/editorial/appeals") {

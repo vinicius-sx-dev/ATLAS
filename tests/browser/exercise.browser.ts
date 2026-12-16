@@ -38,7 +38,11 @@ test("photo transcription confirmation and formative partial credit use the real
         pdfPages = images.length;
       }
     } else gradeCalls++;
-    const result = vision ? {text:answer,uncertainPages:visionCalls === 1 ? [1] : [],regions:visionCalls === 1 ? [{page:1,x:10,y:20,width:400,height:100}] : []} : {marks:[
+    const essay = JSON.stringify(body.input).includes("cinco competências ENEM");
+    const essayMarks = Array.from({length:5}, (_,index) => ({
+      criterion:index+1,score:index === 0 ? 12 : 16,rationale:"Justificativa formativa de teste.",start:0,end:10,
+    }));
+    const result = essay ? {marks:essayMarks} : vision ? {text:answer,uncertainPages:visionCalls === 1 ? [1] : [],regions:visionCalls === 1 ? [{page:1,x:10,y:20,width:400,height:100}] : []} : {marks:[
       {criterion:1,score:70,rationale:"Método correto.",start:0,end:16},
       {criterion:2,score:0,rationale:"Resultado incorreto.",start:null,end:null},
     ]};
@@ -72,6 +76,16 @@ test("photo transcription confirmation and formative partial credit use the real
     });
     await editorialAction(pool,author,question.id,1,"submit");
     await editorialAction(pool,{id:ids[1],role:"reviewer"},question.id,1,"publish");
+    const theme = await saveEditorial(pool,author,{
+      kind:"open_question",skill,family:"essay-fixture",title:"Tema formativo de redação",
+      blocks:[
+        {kind:"prompt",body:"Discuta o acesso à leitura em comunidades brasileiras."},
+        ...["Registro formal","Tema","Argumentação","Coesão","Intervenção"].map((body) => ({kind:"rubric",body,points:20})),
+        {kind:"reference",body:"Cartilha do Participante",url:"https://www.gov.br/inep/pt-br/areas-de-atuacao/avaliacao-e-exames-educacionais/enem",rights:"Referência pública bibliográfica"},
+      ],
+    });
+    await editorialAction(pool,author,theme.id,1,"submit");
+    await editorialAction(pool,{id:ids[1],role:"reviewer"},theme.id,1,"publish");
     server = createAuthServer(pool,randomBytes(32),publicUrl,provider);
     await new Promise<void>((resolve,reject) => { server!.once("error",reject); server!.listen(0,"127.0.0.1",resolve); });
     const address = server.address();
@@ -157,11 +171,33 @@ test("photo transcription confirmation and formative partial credit use the real
       await page.getByRole("button",{name:"Solicitar feedback por critério"}).tap();
       await page.getByText("Avaliação formativa: 70/100").waitFor();
       assert.equal(gradeCalls,3);
+      const registration = await reviewer.request.post(new URL("/api/v1/editorial/essay-themes",publicUrl).href,{
+        headers:{origin:publicUrl.origin},form:{entry:theme.id,revision:"1"},
+      });
+      assert.equal(registration.status(),204);
+      await page.goto(new URL("/redacao",publicUrl).href);
+      await page.getByRole("button",{name:"Tema formativo de redação",exact:true}).tap();
+      await page.getByLabel("Texto da redação").fill("A leitura forma repertório e amplia a participação social. Incentivar bibliotecas comunitárias é uma medida de inclusão.");
+      await page.getByRole("button",{name:"Registrar versão"}).tap();
+      await page.getByRole("button",{name:"Solicitar feedback da redação"}).tap();
+      await page.getByText("Estimativa formativa: 760/1000").waitFor();
+      assert.equal(await page.locator("#essay-feedback mark").count(),1);
+      await page.getByRole("button",{name:"Reescrever esta versão"}).tap();
+      await page.getByLabel("Texto da redação").fill("A leitura amplia a participação social. O município pode financiar bibliotecas locais para ampliar o acesso a livros.");
+      await page.getByRole("button",{name:"Registrar versão"}).tap();
+      await page.getByRole("button",{name:"Solicitar feedback da redação"}).tap();
+      await page.getByText("Estimativa formativa: 760/1000").waitFor();
+      await page.getByRole("button",{name:/Reescrita assistida/}).waitFor();
+      const actual = await (await learner.request.get(new URL("/api/v1/essays",publicUrl).href)).json();
+      assert.equal(actual.history.length,2);
+      assert.equal(actual.history[0].rewrite_of,actual.history[1].id);
+      assert.deepEqual(actual.history[0].competencies,[12,16,16,16,16]);
     } finally { await browser.close(); }
   } finally {
     if (server?.listening) await new Promise<void>((resolve) => server!.close(() => resolve()));
     if (harness.listening) await new Promise<void>((resolve) => harness.close(() => resolve()));
     await pool.query("DELETE FROM atlas_user WHERE id=ANY($1::uuid[])",[ids]);
+    await pool.query("DELETE FROM essay_theme WHERE entry_id IN (SELECT id FROM editorial_entry WHERE skill_id=$1)",[skill]);
     for (const table of ["editorial_action","editorial_block","editorial_revision"]) {
       await pool.query(`DELETE FROM ${table} WHERE entry_id IN (SELECT id FROM editorial_entry WHERE skill_id=$1)`,[skill]);
     }

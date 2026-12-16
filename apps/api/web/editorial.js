@@ -79,6 +79,15 @@ function draw(entry) {
     if (entry.state === "draft") actions.append(button("Enviar para revisão", () => void transition("submit")));
     if (entry.state === "published") actions.append(button("Retirar publicação", () => void transition("retire")));
   }
+  if (reviewer && entry.state === "published" && entry.kind === "open_question" &&
+      entry.blocks.filter((block) => block.kind === "rubric").length === 5) {
+    actions.append(button("Disponibilizar como tema ENEM", async () => {
+      try {
+        await request("/api/v1/editorial/essay-themes",{entry:entry.id,revision:entry.revision});
+        status("Tema disponibilizado em Redação.");
+      } catch (error) { status(errorMessage(error)); }
+    }));
+  }
   if (reviewer && entry.state === "submitted") {
     byId("review-label").hidden = false;
     actions.append(button("Publicar", () => void transition("publish")), button("Devolver", () => void transition("return")));
