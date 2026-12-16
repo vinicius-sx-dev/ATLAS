@@ -60,3 +60,6 @@ header a { color: inherit; }
 #attempt-details section { padding: 12px 0; border-top: 1px solid #b8c8bd; overflow-wrap: anywhere; }
 #essay-versions meter { width: min(100%, 180px); }
 #essay-versions li, #themes li { margin: 8px 0; overflow-wrap: anywhere; }
+#messages { list-style: none; padding: 0; max-width: 720px; }
+#messages li { background: #fff; margin-block: 12px; border: 1px solid #b8c8bd; border-radius: 10px; padding: 12px; }
+#messages p { margin: 6px 0; }

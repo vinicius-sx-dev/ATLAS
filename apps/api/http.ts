@@ -1,6 +1,7 @@
+import { AssistantConflict, assistantHistory, assistantTurn } from "./assistant.ts";
 import { createEssayAttempt, enemCompetencies, essayHistory, essayThemes, registerEssayTheme } from "./essays.ts";
 import { saveArtifact } from "./answer-artifacts.ts";
-import { ProviderError } from "./ai/provider.ts";
+import { ProviderError, type ChatProvider } from "./ai/provider.ts";
 import { appealAttempt, AttemptConflict, confirmTranscript, createOpenAttempt, getAttemptAppeal, getOpenAttempt, listAttemptAppeals, listOpenAttempts, operateAttempt, resolveAttemptAppeal, type GradingProvider } from "./open-attempts.ts";
 import { readFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
@@ -75,7 +76,7 @@ function json(response: ServerResponse, status: number, data: object): void {
   response.end(JSON.stringify(data));
 }
 
-export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, grading: GradingProvider | null = null) {
+export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, grading: (GradingProvider & ChatProvider) | null = null) {
   const secure = publicUrl.protocol === "https:";
   if (!secure && (process.env.NODE_ENV === "production" || publicUrl.protocol !== "http:")) {
     throw new Error("Invalid APP_PUBLIC_URL");
@@ -100,6 +101,8 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
         "/assets/appeals.js": ["appeals.js", "text/javascript; charset=utf-8"],
         "/redacao": ["essays.html", "text/html; charset=utf-8"],
         "/assets/essays.js": ["essays.js", "text/javascript; charset=utf-8"],
+        "/assistente": ["assistant.html", "text/html; charset=utf-8"],
+        "/assets/assistant.js": ["assistant.js", "text/javascript; charset=utf-8"],
         "/assets/editorial.js": ["editorial.js", "text/javascript; charset=utf-8"],
         "/assets/calendar.css": ["calendar.css", "text/css; charset=utf-8"],
         "/assets/calendar.js": ["calendar.js", "text/javascript; charset=utf-8"],
@@ -169,6 +172,15 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
         const session = url.searchParams.get("sessionId") ?? "";
         if (!uuid.test(session)) throw new HttpError(400);
         json(response, 200, { activities: await studySessionActivities(pool, account.id, session) });
+        return;
+      }
+      if (request.method === "GET" && url.pathname === "/api/v1/assistant") {
+        const account = await findSession(pool,token);
+        if (!account) throw new HttpError(401);
+        const conversation = url.searchParams.get("conversation");
+        if (conversation && !uuid.test(conversation)) throw new HttpError(400);
+        const messages = conversation ? await assistantHistory(pool,account.id,conversation) : [];
+        json(response,200,{messages,available:Boolean(grading)});
         return;
       }
       if (request.method === "GET" && url.pathname === "/api/v1/essays") {
@@ -286,6 +298,17 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
         const mime = request.headers["content-type"]?.split(";")[0] ?? "";
         if (!["image/jpeg","image/png","image/webp","application/pdf"].includes(mime)) throw new HttpError(415);
         json(response,201,await saveArtifact(pool,account.id,await readBody(request,8_388_608),mime));
+        return;
+      }
+      if (url.pathname === "/api/v1/assistant") {
+        const account = await findSession(pool,token);
+        if (!account) throw new HttpError(401);
+        if (!grading) throw new HttpError(503);
+        const fields = await readForm(request,32_000);
+        const conversation = fields.get("conversation") || undefined;
+        if (conversation && !uuid.test(conversation)) throw new HttpError(400);
+        if (!await allowAuth(pool, url.pathname, request.socket.remoteAddress ?? "unknown", account.id)) throw new HttpError(429);
+        json(response,200,await assistantTurn(pool,grading,account.id,fields.get("message") ?? "",conversation));
         return;
       }
       if (url.pathname === "/api/v1/essays" || url.pathname === "/api/v1/editorial/essay-themes") {
@@ -543,7 +566,7 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
       response.setHeader("Set-Cookie", sessionCookie(session, secure));
       response.writeHead(204).end();
     } catch (error) {
-      if (error instanceof ReviewConflict || error instanceof NoteConflict || error instanceof StudyCalendarConflict || error instanceof EditorialConflict || error instanceof AttemptConflict) {
+      if (error instanceof ReviewConflict || error instanceof NoteConflict || error instanceof StudyCalendarConflict || error instanceof EditorialConflict || error instanceof AttemptConflict || error instanceof AssistantConflict) {
         json(response, 409, { error: error.message });
         return;
       }

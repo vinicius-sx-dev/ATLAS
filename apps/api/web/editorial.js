@@ -252,5 +252,9 @@ try {
     }
   }
   await list();
+  if (!editorial) {
+    const id = new URLSearchParams(location.search).get("id");
+    if (id) await inspect(id);
+  }
   await refreshCoverage();
 } catch (error) { status(errorMessage(error)); }

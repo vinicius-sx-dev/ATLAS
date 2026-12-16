@@ -9,3 +9,9 @@ As requisições têm timeout, limite de corpo e de tokens de saída. Réplicas 
 O teste `node --test apps/api/ai/provider.test.ts` usa um servidor HTTP de captura. Ele cobre payload multimodal, JSON Schema, retentativa após erro 429, chamada estruturada de ferramenta, embeddings e recusa. A integração com os fluxos do aluno e a validação externa do fornecedor estão pendentes.
 
 [Referência do endpoint Responses](https://developers.openai.com/api/reference/resources/responses/methods/create)
+
+## Ferramentas de leitura do assistente
+
+Em `/assistente`, mensagens e histórico ficam associados à sessão autenticada. A segunda chamada HTTP do protocolo recebe os resultados das ferramentas autorizadas. A lista inicial cobre objetivos, sessões, tempo de estudo registrado, fila FSRS, evidência formativa, busca elegível e guias de navegação. O tempo agregado usa a data de início agendada para selecionar sessões e soma o tempo verificado pelo servidor. O histórico de auditoria guarda o nome autorizado e o resultado operacional, sem salvar os argumentos ou o corpo dos resultados das ferramentas.
+
+O assistente ainda opera em leitura. Propostas de replanejamento, confirmação de ações, comparação de estratégias e integração com provas e diagnóstico permanecem pendentes.

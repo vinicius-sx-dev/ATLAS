@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Assistente · Atlas</title>
+<link rel="stylesheet" href="/assets/calendar.css">
+<script type="module" src="/assets/assistant.js"></script>
+</head>
+<body>
+<header><a href="/">Atlas</a><nav><a href="/materiais">Materiais</a></nav></header>
+<main>
+<h1>Assistente</h1>
+<p id="chat-status" role="status" aria-live="polite"></p>
+<ol id="messages" aria-label="Conversa" aria-live="polite"></ol>
+<form id="chat" hidden>
+<label>Mensagem <textarea name="message" rows="4" maxlength="3000" required></textarea></label>
+<div class="toolbar"><button type="submit">Enviar</button><button id="new-chat" type="button">Nova conversa</button></div>
+</form>
+</main>
+</body>
+</html>
