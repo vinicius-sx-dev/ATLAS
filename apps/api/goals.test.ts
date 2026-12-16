@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { test } from "node:test";
 import { Pool } from "pg";
 import { createGoal } from "./goals.ts";
+import { recordReview } from "./flashcard-reviews.ts";
 
 const connectionString = process.env.ATLAS_TEST_DATABASE_URL;
 test("rejects cross-matrix skills atomically and enrolls in prerequisites in order", { skip: !connectionString }, async () => {
@@ -13,8 +14,10 @@ test("rejects cross-matrix skills atomically and enrolls in prerequisites in ord
   const base = randomUUID();
   const advanced = randomUUID();
   const outside = randomUUID();
+  const flashcard = randomUUID();
+  const unavailableFlashcard = randomUUID();
   try {
-    await pool.query("INSERT INTO atlas_user(id, email, password_hash) VALUES ($1, $2, 'unused-test')", [user, user + "@example.test"]);
+    await pool.query("INSERT INTO atlas_user(id, email, password_hash, verified_at) VALUES ($1, $2, 'unused-test', now())", [user, user + "@example.test"]);
     await pool.query(`
       INSERT INTO curriculum_source(id, url, title, publisher, consulted_on, edition_label, rights_note)
       VALUES ($1, 'https://example.test', 'Test fixture', 'Test fixture', current_date, $2, 'Test fixture')
@@ -45,8 +48,25 @@ test("rejects cross-matrix skills atomically and enrolls in prerequisites in ord
     const goal = await createGoal(pool, user, { matrixId: matrix, targetDate: "2030-01-01", skillIds: [advanced] });
     assert.deepEqual(goal.orderedSkillIds, [base, advanced]);
     assert.equal((await pool.query("SELECT skill_id FROM student_goal_skill WHERE goal_id = $1", [goal.id])).rowCount, 2);
+    await pool.query(`
+      INSERT INTO flashcard(id, skill_id, source_id, prompt, answer, published_at)
+      VALUES ($1, $2, $3, 'Fixture question', 'Fixture answer', now()),
+             ($4, $5, $3, 'Other fixture question', 'Fixture answer', now())
+    `, [flashcard, advanced, source, unavailableFlashcard, outside]);
+    await assert.rejects(recordReview(pool, user, { flashcardId: unavailableFlashcard, requestId: randomUUID(), rating: "good" }),
+      { message: "REVIEW_UNAVAILABLE" });
+    const input = { flashcardId: flashcard, requestId: randomUUID(), rating: "good" } as const;
+    const [first, replayed] = await Promise.all([recordReview(pool, user, input), recordReview(pool, user, input)]);
+    assert.deepEqual(first, replayed);
+    assert.equal(first.version, 1);
+    await assert.rejects(recordReview(pool, user, { ...input, rating: "hard" }), { message: "REQUEST_ID_REUSED" });
+    const second = await recordReview(pool, user, { ...input, requestId: randomUUID(), rating: "again" });
+    assert.equal(second.version, 2);
+    assert.equal((await pool.query("SELECT request_id FROM flashcard_review_event WHERE user_id = $1", [user])).rowCount, 2);
+
   } finally {
     await pool.query("DELETE FROM atlas_user WHERE id = $1", [user]);
+    await pool.query("DELETE FROM flashcard WHERE id = ANY($1::uuid[])", [[flashcard, unavailableFlashcard]]);
     await pool.query("DELETE FROM curriculum_prerequisite WHERE matrix_id = $1", [matrix]);
     await pool.query("DELETE FROM curriculum_matrix_skill WHERE matrix_id = $1", [matrix]);
     await pool.query("DELETE FROM curriculum_matrix WHERE id = $1", [matrix]);

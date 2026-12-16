@@ -2,6 +2,7 @@ import { createEmptyCard, default_w, fsrs, Rating, type CardInput, type Grade } 
 
 export const memoryPolicyVersion = "fsrs6-ts5.4.2-atlas1";
 export type MemoryRating = "again" | "hard" | "good" | "easy";
+export type MemoryCard = CardInput;
 
 const grades: Record<MemoryRating, Grade> = {
   again: Rating.Again, hard: Rating.Hard, good: Rating.Good, easy: Rating.Easy,

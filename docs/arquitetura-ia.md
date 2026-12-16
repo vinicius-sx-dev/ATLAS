@@ -25,4 +25,4 @@ Os testes CPU executam otimização em dados sintéticos de engenharia e verific
 
 Referências: [Piech et al., Deep Knowledge Tracing, NeurIPS 2015](https://proceedings.neurips.cc/paper_files/paper/2015/hash/bac9162b47c56fc8a4d2a519803d51b3-Abstract.html) e [Ghosh, Heffernan e Lan, Context-Aware Attentive Knowledge Tracing, 2020](https://arxiv.org/abs/2007.12324).
 
-A persistência do histórico FSRS, a seleção adaptativa, o pipeline de dados, a avaliação fora da amostra, o registro e a governança de modelos estão pendentes.
+As revisões FSRS têm trilha persistida por aluno, cartão e chave idempotente. A seleção adaptativa, o pipeline de dados, a avaliação fora da amostra, o registro e a governança de modelos estão pendentes.

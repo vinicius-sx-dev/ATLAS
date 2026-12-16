@@ -4,6 +4,7 @@ import { requestAccountMail, resetPassword } from "./account-recovery.ts";
 import { allowAuth } from "./auth-rate-limit.ts";
 import { confirmEmail, register } from "./registration.ts";
 import { CurriculumError } from "../../packages/domain/curriculum.ts";
+import { recordReview, ReviewConflict } from "./flashcard-reviews.ts";
 import { createGoal } from "./goals.ts";
 import { findSession, login, logout, sessionCookie } from "./sessions.ts";
 
@@ -93,6 +94,21 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL) {
       const privateForm = tokenForm && request.headers.origin === "null" &&
         request.headers["sec-fetch-site"] === "same-origin";
       if (request.headers.origin !== publicUrl.origin && !privateForm) throw new HttpError(403);
+      if (url.pathname === "/api/v1/flashcard-review") {
+        const account = await findSession(pool, token);
+        if (!account) throw new HttpError(401);
+        const form = await readForm(request);
+        const flashcardId = form.get("flashcardId") ?? "";
+        const requestId = form.get("requestId") ?? "";
+        const rating = form.get("rating");
+        const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
+        if (!uuid.test(flashcardId) || !uuid.test(requestId) ||
+            (rating !== "again" && rating !== "hard" && rating !== "good" && rating !== "easy")) {
+          throw new HttpError(400);
+        }
+        json(response, 200, await recordReview(pool, account.id, { flashcardId, requestId, rating }));
+        return;
+      }
       if (url.pathname === "/api/v1/goals") {
         const account = await findSession(pool, token);
         if (!account) throw new HttpError(401);
@@ -157,6 +173,10 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL) {
       response.setHeader("Set-Cookie", sessionCookie(session, secure));
       response.writeHead(204).end();
     } catch (error) {
+      if (error instanceof ReviewConflict) {
+        json(response, 409, { error: error.message });
+        return;
+      }
       if (error instanceof CurriculumError) {
         json(response, 422, { error: error.code });
         return;
