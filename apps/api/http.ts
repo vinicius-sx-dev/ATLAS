@@ -8,6 +8,7 @@ import { createNote, listNotes, noteColors, NoteConflict, removeNote, replaceNot
 import { CurriculumError } from "../../packages/domain/curriculum.ts";
 import { recordReview, ReviewConflict } from "./flashcard-reviews.ts";
 import { EditorialConflict, EditorialDenied, editorialAction, editorialCoverage, listEditorial, readEditorial, saveEditorial } from "./editorial.ts";
+import { draftMatrix, listMatrixEditorial, matrixAction } from "./matrix-editorial.ts";
 import { createGoal } from "./goals.ts";
 import { cancelStudyDay, changeStudySession, createStudySession, listStudySessions, studySessionActivities, studySessionOptions, undoStudyChange, updateStudyTimer, StudyCalendarConflict, type SessionChange } from "./study-calendar.ts";
 import { findSession, login, logout, sessionCookie } from "./sessions.ts";
@@ -83,6 +84,8 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL) {
         "/": ["calendar.html", "text/html; charset=utf-8"],
         "/materiais": ["editorial.html", "text/html; charset=utf-8"],
         "/editorial": ["editorial.html", "text/html; charset=utf-8"],
+        "/matrizes": ["matrices.html", "text/html; charset=utf-8"],
+        "/assets/matrices.js": ["matrices.js", "text/javascript; charset=utf-8"],
         "/assets/editorial.js": ["editorial.js", "text/javascript; charset=utf-8"],
         "/assets/calendar.css": ["calendar.css", "text/css; charset=utf-8"],
         "/assets/calendar.js": ["calendar.js", "text/javascript; charset=utf-8"],
@@ -181,6 +184,12 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL) {
         json(response, 200, { entries: await listEditorial(pool, kind, actor) });
         return;
       }
+      if (request.method === "GET" && url.pathname === "/api/v1/editorial/matrices") {
+        const actor = await findSession(pool, token);
+        if (!actor) throw new HttpError(401);
+        json(response, 200, { matrices: await listMatrixEditorial(pool, actor) });
+        return;
+      }
       if (request.method === "GET" && url.pathname === "/api/v1/curriculum") {
         const { rows } = await pool.query(`
           SELECT id, objective, edition, phase, version FROM curriculum_matrix
@@ -218,6 +227,34 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL) {
         const note = { day: form.get("day") ?? "", body: form.get("body") ?? "", color };
         if (operation === "create") json(response, 201, await createNote(pool, account.id, note));
         else json(response, 200, await replaceNote(pool, account.id, id, revision, note));
+        return;
+      }
+      if (url.pathname === "/api/v1/editorial/matrices") {
+        const actor = await findSession(pool, token);
+        if (!actor) throw new HttpError(401);
+        if (actor.role === "student") throw new EditorialDenied();
+        const form = await readForm(request, 256_000);
+        const field = (name: string) => (form.get(name) ?? "").trim();
+        const operation = field("operation");
+        if (operation === "create") {
+          const count = Number(field("count"));
+          if (!Number.isInteger(count) || count < 1 || count > 150) throw new HttpError(400);
+          const skills = Array.from({ length: count }, (_, index) => ({
+            id: field(`skill.${index}.id`), locator: field(`skill.${index}.locator`),
+            prerequisites: form.getAll(`skill.${index}.prerequisite`),
+          }));
+          if (skills.some(({id,prerequisites}) => !uuid.test(id) || prerequisites.some((value) => !uuid.test(value)))) throw new HttpError(400);
+          json(response, 201, await draftMatrix(pool, actor, {
+            objective: field("objective"), edition: field("edition"), phase: field("phase"),
+            source: { url: field("sourceUrl"), title: field("sourceTitle"), publisher: field("sourcePublisher"),
+              edition: field("sourceEdition"), rights: field("sourceRights") }, skills,
+          }));
+          return;
+        }
+        const id = field("id");
+        if (!uuid.test(id) || (operation !== "submit" && operation !== "publish" && operation !== "retire")) throw new HttpError(400);
+        await matrixAction(pool, actor, id, operation);
+        response.writeHead(204).end();
         return;
       }
       if (url.pathname === "/api/v1/editorial") {

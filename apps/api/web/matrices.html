@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Matrizes · Atlas</title>
+<link rel="stylesheet" href="/assets/calendar.css">
+<script type="module" src="/assets/matrices.js"></script>
+</head>
+<body>
+<header><a href="/">Atlas</a><nav><a href="/editorial">Editorial</a></nav></header>
+<main>
+<h1>Matrizes curriculares</h1>
+<p id="matrix-status" role="status" aria-live="polite"></p>
+<button id="new-matrix" hidden>Nova versão de matriz</button>
+<ul id="entries"></ul>
+<dialog id="matrix-dialog">
+<form id="matrix-form">
+<h2>Nova versão de matriz</h2>
+<label>Objetivo <input name="objective" required maxlength="300"></label>
+<label>Edição <input name="edition" required maxlength="300"></label>
+<label>Fase <input name="phase" required maxlength="300"></label>
+<fieldset>
+<legend>Fonte oficial</legend>
+<label>Título <input name="sourceTitle" required maxlength="300"></label>
+<label>Editora ou órgão <input name="sourcePublisher" required maxlength="300"></label>
+<label>Edição da fonte <input name="sourceEdition" required maxlength="300"></label>
+<label>URL <input name="sourceUrl" type="url" required maxlength="2048"></label>
+<label>Direitos de uso <input name="sourceRights" required maxlength="300"></label>
+</fieldset>
+<div id="matrix-skills"></div>
+<button id="add-skill" type="button">Adicionar habilidade</button>
+<p id="matrix-error" role="alert"></p>
+<div class="toolbar"><button type="submit">Salvar rascunho</button><button id="matrix-close" type="button">Fechar</button></div>
+</form>
+</dialog>
+</main>
+</body>
+</html>

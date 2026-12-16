@@ -111,6 +111,71 @@ test("editor drafts structured lesson, independent reviewer publishes and studen
       await editor.getByRole("button", { name: /revisão.*v2.*Retirado/ }).waitFor();
       const retired = await student.context().request.get(new URL("/api/v1/materials?id=" + entries[0].id, publicUrl).href);
       assert.equal(retired.status(), 404);
+      for (const item of [
+        { kind: "open_question", title: "Questão de derivada", blocks: [
+          ["Enunciado", "Mostre como derivar x²."], ["Critério da rubrica", "Aplicar a regra e justificar a potência."],
+          ["Referência", "Documento isolado de teste."],
+        ] },
+        { kind: "resource", title: "Obra de cálculo", blocks: [
+          ["Contexto e utilidade", "Consulta para tópicos de derivadas."], ["Obra externa", "Fonte externa contextual de teste."],
+        ] },
+      ]) {
+        await editor.getByLabel("Seleção", { exact: true }).selectOption(item.kind);
+        await editor.getByRole("button", { name: "Novo material" }).click();
+        await editor.getByLabel("Título", { exact: true }).fill(item.title);
+        await editor.getByLabel("Habilidade", { exact: true }).selectOption(skill);
+        if (item.kind === "open_question") {
+          await editor.getByLabel("Família da questão").fill("potencia-uma-variavel");
+          await editor.getByLabel("Pontos", { exact: true }).fill("100");
+        }
+        for (const [type, text] of item.blocks) {
+          const group = editor.getByRole("group", { name: type, exact: true });
+          await group.getByLabel("Conteúdo", { exact: true }).fill(text);
+          if (type === "Referência" || type === "Obra externa") {
+            await group.getByLabel("URL da fonte").fill("https://example.test/material");
+            await group.getByLabel("Crédito e licença").fill("Fixture isolada");
+          }
+        }
+        await editor.getByRole("button", { name: "Salvar rascunho" }).click();
+        await editor.getByRole("button", { name: "Enviar para revisão" }).click();
+        await editor.getByRole("button", { name: new RegExp(item.title + ".*Em revisão") }).waitFor();
+        await reviewer.reload();
+        await reviewer.getByLabel("Seleção", { exact: true }).selectOption(item.kind);
+        await reviewer.getByRole("button", { name: new RegExp(item.title + ".*Em revisão") }).click();
+        await reviewer.getByRole("button", { name: "Publicar", exact: true }).click();
+        await reviewer.getByRole("button", { name: new RegExp(item.title + ".*Publicado") }).waitFor();
+        await student.getByLabel("Seleção", { exact: true }).selectOption(item.kind);
+        await student.getByRole("button", { name: new RegExp(item.title) }).click();
+        await student.getByRole("heading", { name: item.title, exact: true }).waitFor();
+        assert.equal(await student.getByRole("heading", { name: "Critério da rubrica" }).count(), 0);
+      }
+      await editor.goto(new URL("/matrizes", publicUrl).href);
+      await editor.getByRole("button", { name: "Nova versão de matriz" }).click();
+      const matrix = editor.getByRole("dialog");
+      await matrix.getByLabel("Objetivo", { exact: true }).fill("Matriz de teste");
+      await matrix.getByLabel("Edição", { exact: true }).fill("2030");
+      await matrix.getByLabel("Fase", { exact: true }).fill("Primeira");
+      await matrix.getByLabel("Título", { exact: true }).fill("Fonte de teste");
+      await matrix.getByLabel("Editora ou órgão").fill("Fixture editorial");
+      await matrix.getByLabel("Edição da fonte").fill(scope);
+      await matrix.getByLabel("URL", { exact: true }).fill("https://example.test/" + scope);
+      await matrix.getByLabel("Direitos de uso").fill("Fixture isolada");
+      await matrix.locator("[data-field=id]").selectOption(skill);
+      await matrix.getByLabel("Página ou seção").fill("Seção 1");
+      await matrix.getByRole("button", { name: "Salvar rascunho" }).click();
+      await editor.getByRole("button", { name: "Enviar para revisão" }).click();
+      await editor.getByText(/Matriz de teste.*Em revisão/).waitFor();
+      const catalog = new URL("/api/v1/curriculum", publicUrl).href;
+      assert.deepEqual(await (await student.context().request.get(catalog)).json(), { matrices: [] });
+      await reviewer.goto(new URL("/matrizes", publicUrl).href);
+      await reviewer.getByRole("button", { name: "Publicar" }).click();
+      await reviewer.getByText(/Matriz de teste.*Publicada/).waitFor();
+      const published = await (await student.context().request.get(catalog)).json();
+      assert.equal(published.matrices[0].objective, "Matriz de teste");
+      await editor.reload();
+      await editor.getByRole("button", { name: "Retirar", exact: true }).click();
+      await editor.getByText(/Matriz de teste.*Retirada/).waitFor();
+      assert.deepEqual(await (await student.context().request.get(catalog)).json(), { matrices: [] });
     } finally {
       await browser.close();
     }
@@ -121,6 +186,10 @@ test("editor drafts structured lesson, independent reviewer publishes and studen
     await pool.query("DELETE FROM editorial_block WHERE entry_id IN (SELECT id FROM editorial_entry WHERE skill_id = $1)", refs);
     await pool.query("DELETE FROM editorial_revision WHERE entry_id IN (SELECT id FROM editorial_entry WHERE skill_id = $1)", refs);
     await pool.query("DELETE FROM editorial_entry WHERE skill_id = $1", refs);
+    await pool.query("DELETE FROM curriculum_matrix_skill WHERE skill_id = $1", refs);
+    await pool.query("DELETE FROM curriculum_matrix_editorial WHERE matrix_id IN (SELECT m.id FROM curriculum_matrix m JOIN curriculum_source s ON s.id=m.source_id WHERE s.edition_label = $1)", [scope]);
+    await pool.query("DELETE FROM curriculum_matrix WHERE source_id IN (SELECT id FROM curriculum_source WHERE edition_label = $1)", [scope]);
+    await pool.query("DELETE FROM curriculum_source WHERE edition_label = $1", [scope]);
     await pool.query("DELETE FROM curriculum_skill WHERE id = $1", refs);
     await pool.query("DELETE FROM atlas_user WHERE email = ANY($1::text[])", [emails]);
     await pool.end();

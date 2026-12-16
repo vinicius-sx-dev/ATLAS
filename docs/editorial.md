@@ -6,4 +6,6 @@ Use perfis diferentes para autoria e revisão. O editor cria um material vincula
 
 Em `/materiais`, a área autenticada distingue lições internas, questões abertas e obras externas. Rubricas detalhadas ficam restritas aos perfis editoriais. Os formulários registram URL e crédito/licença das fontes. A figura atualmente é aberta na fonte pelo leitor. O editor e o revisor devem conferir a autorização de uso.
 
-A seção de cobertura consulta apenas revisões publicadas de registros ativos e mostra totais, famílias, fontes registradas e distribuição por disciplina. Os dados do teste de navegador ficam no banco isolado e são excluídos no encerramento. A operação de matrizes pelo CMS e o acervo editorial de lançamento ainda estão pendentes.
+A seção de cobertura consulta apenas revisões publicadas de registros ativos e mostra totais, famílias, fontes registradas e distribuição por disciplina. Os dados do teste de navegador ficam no banco isolado e são excluídos no encerramento. O acervo editorial de lançamento ainda está pendente.
+
+Em `/matrizes`, o editor cria uma versão associada à edição e à fase do exame. Para cada habilidade já registrada no catálogo, informe o local da fonte e seus pré-requisitos. O servidor rejeita habilidades repetidas, pré-requisitos externos e ciclos. Um revisor independente publica a nova versão. A publicação retira versões anteriores do mesmo escopo do catálogo para novos objetivos e preserva as referências dos alunos às versões históricas.

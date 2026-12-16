@@ -227,6 +227,7 @@ try {
   actor = await request("/api/v1/session");
   const staff = ["editor", "reviewer", "admin"].includes(actor.role);
   byId("editorial-link").hidden = !staff;
+  byId("matrices-link").hidden = !staff;
   if (editorial) {
     if (!staff) throw Object.assign(new Error("Forbidden"), { status: 403 });
     byId("heading").textContent = "Editorial";
