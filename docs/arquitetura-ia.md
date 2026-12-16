@@ -17,4 +17,12 @@ A retenção padrão é 0,90, configurável entre 0,70 e 0,97 na função. O int
 
 Fonte: [Implementação e releases do ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs/releases).
 
-A persistência do histórico FSRS, a seleção adaptativa, o treinamento e a inferência DKT/AKT, o registro de modelos e a governança ainda estão pendentes.
+## DKT e AKT
+
+O DKT codifica cada par habilidade–resultado e usa uma LSTM unidirecional. A perda binária seleciona a previsão da próxima habilidade usando somente as interações anteriores. Sequências vazias retornam estado não avaliado. O AKT inclui codificação contextual de questões e respostas, dificuldade por item e decaimento de atenção por distância contextual. A recuperação usa máscara estritamente causal para impedir que a resposta corrente participe da própria previsão. A implementação AKT deste checkpoint usa uma camada por estágio e uma regularização quadrática da dificuldade por item. A equipe Atlas deverá registrar o esquema de features e a configuração exata de cada treinamento.
+
+Os testes CPU executam otimização em dados sintéticos de engenharia e verificam que a alteração de respostas futuras ou correntes não vaza para previsões anteriores. O código PyTorch ainda está isolado dos fluxos do aluno. Sem corpus autorizado e validação empírica, a eficácia, a calibração e a transferibilidade seguem indeterminadas.
+
+Referências: [Piech et al., Deep Knowledge Tracing, NeurIPS 2015](https://proceedings.neurips.cc/paper_files/paper/2015/hash/bac9162b47c56fc8a4d2a519803d51b3-Abstract.html) e [Ghosh, Heffernan e Lan, Context-Aware Attentive Knowledge Tracing, 2020](https://arxiv.org/abs/2007.12324).
+
+A persistência do histórico FSRS, a seleção adaptativa, o pipeline de dados, a avaliação fora da amostra, o registro e a governança de modelos estão pendentes.
