@@ -1,0 +1,5 @@
+{
+  "name": "@atlas/domain",
+  "type": "module",
+  "private": true
+}

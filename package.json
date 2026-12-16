@@ -1,0 +1,14 @@
+{
+  "name": "atlas-mvp",
+  "private": true,
+  "packageManager": "pnpm@11.25.0",
+  "engines": { "node": "24.24.0" },
+  "scripts": {
+    "test": "node --test",
+    "check": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.1",
+    "typescript": "5.9.3"
+  }
+}
