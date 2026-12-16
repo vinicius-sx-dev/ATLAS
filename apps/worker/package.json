@@ -1,1 +1,15 @@
-{"name":"@atlas/worker","private":true,"type":"module","dependencies":{"nodemailer":"8.0.11"},"devDependencies":{"@types/nodemailer":"7.0.4","smtp-server":"3.18.1","@types/smtp-server":"3.5.13"}}
+{
+  "name": "@atlas/worker",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "nodemailer": "8.0.11",
+    "pg": "8.16.3"
+  },
+  "devDependencies": {
+    "@types/nodemailer": "7.0.4",
+    "smtp-server": "3.18.1",
+    "@types/smtp-server": "3.5.13",
+    "@types/pg": "8.15.6"
+  }
+}

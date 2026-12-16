@@ -39,3 +39,7 @@ jobs:
           pnpm --filter @atlas/db migrate
           pnpm --filter @atlas/db migrate | tee migration-replay.log
           grep -Fx 'Schema current. 0 migration(s) applied.' migration-replay.log
+      - name: Verify registration through real SMTP and PostgreSQL
+        env:
+          ATLAS_TEST_DATABASE_URL: postgresql://atlas_ci@127.0.0.1:${{ job.services.postgres.ports[5432] }}/atlas_ci
+        run: node --test apps/worker/verification-mail.test.ts
