@@ -297,6 +297,10 @@ export function updateStudyTimer(
         last_seen_at = $4, revision = revision + 1 WHERE session_id = $1
       RETURNING active, revision, verified_ms, last_seen_at
     `, [sessionId, interval, operation === "heartbeat", now]);
+    if(interval>0){
+      await client.query(`INSERT INTO study_verified_interval(session_id,user_id,timer_revision,started_at,ended_at)
+        VALUES($1,$2,$3,$4,$5)`,[sessionId,userId,updated.revision,new Date(now.getTime()-interval),now]);
+    }
     return view(updated);
   });
 }

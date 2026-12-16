@@ -1,3 +1,4 @@
+import {studyTime} from "../../apps/api/study-time.ts";
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
 import { createServer } from "node:http";
@@ -71,6 +72,12 @@ test("assistant uses actual owner-scoped tools and refuses an injected user ID",
       ) INSERT INTO study_session_timer(session_id,user_id,verified_ms,last_seen_at,active)
       SELECT id,user_id,CASE WHEN user_id=$3 THEN 3600000 ELSE 9000000 END,now(),false FROM sessions
     `,[[user,other],matrix,user]);
+    await pool.query(`INSERT INTO study_verified_interval(session_id,user_id,timer_revision,started_at,ended_at)
+      SELECT t.session_id,t.user_id,seq,
+        '2030-01-01 09:00Z'::timestamptz+(seq-1)*interval '30 seconds',
+        '2030-01-01 09:00Z'::timestamptz+seq*interval '30 seconds'
+      FROM study_session_timer t CROSS JOIN LATERAL generate_series(1,(t.verified_ms/30000)::int) seq
+      WHERE t.user_id=ANY($1::uuid[])`,[[user,other]]);
     const {rows:[session]} = await pool.query<{id:string}>("SELECT id FROM study_calendar_session WHERE user_id=$1",[user]);
     sessionId = session.id;
     await new Promise<void>((resolve,reject) => { upstream.once("error",reject); upstream.listen(0,"127.0.0.1",resolve); });
@@ -103,7 +110,7 @@ test("assistant uses actual owner-scoped tools and refuses an injected user ID",
       await page.getByRole("button",{name:"Enviar",exact:true}).click();
       await page.getByText(/Você registrou 1 hora/).waitFor();
       assert.equal(await page.getByRole("link",{name:"Calendário",exact:true}).getAttribute("href"),"/");
-      assert.deepEqual(toolResults?.get("hours"),{verified_ms:"3600000",sessions:1,range_basis:"scheduled_session_start",manual_time_included:false});
+      assert.deepEqual(toolResults?.get("hours"),{verified_ms:"3600000",sessions:1,unattributed_historical_ms:"0",range_basis:"verified_interval",manual_time_included:false});
       assert.deepEqual(toolResults?.get("control"),{error:"TOOL_UNAVAILABLE"});
       const conversation = new URL(page.url()).searchParams.get("conversa");
       assert.ok(conversation);
@@ -131,6 +138,14 @@ test("assistant uses actual owner-scoped tools and refuses an injected user ID",
       const {rows:[after]} = await pool.query<{start_at:Date;revision:number}>("SELECT start_at,revision FROM study_calendar_session WHERE id=$1",[sessionId]);
       assert.equal(after.start_at.toISOString(),"2030-01-02T09:00:00.000Z");
       assert.equal(after.revision,2);
+      assert.equal((await studyTime(pool,user,"2030-01-01","2030-01-01","UTC")).verified_ms,"3600000");
+      assert.equal((await studyTime(pool,user,"2030-01-02","2030-01-02","UTC")).verified_ms,"0");
+      // Accepted interval straddles midnight in São Paulo; totals split by actual civil day.
+      await pool.query("INSERT INTO study_verified_interval(session_id,user_id,timer_revision,started_at,ended_at) VALUES($1,$2,121,'2030-01-03 02:59:50Z','2030-01-03 03:00:10Z')",[sessionId,user]);
+      await pool.query("UPDATE study_session_timer SET verified_ms=verified_ms+20000 WHERE session_id=$1",[sessionId]);
+      assert.equal((await studyTime(pool,user,"2030-01-02","2030-01-02","America/Sao_Paulo")).verified_ms,"10000");
+      assert.equal((await studyTime(pool,user,"2030-01-03","2030-01-03","America/Sao_Paulo")).verified_ms,"10000");
+
       const repeat = await learner.request.post(new URL("/api/v1/assistant/confirm",url).href,{
         headers:{origin:url.origin},form:{id:proposal.id},
       });

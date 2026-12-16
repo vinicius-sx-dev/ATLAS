@@ -133,6 +133,10 @@ test("calendar notes persist across sessions and support drag, keyboard and touc
             await page.getByRole("button", { name: "Pausar cronômetro" }).waitFor();
             await page.getByRole("button", { name: "Pausar cronômetro" }).click();
             await page.getByRole("button", { name: "Iniciar cronômetro" }).waitFor();
+            const timerEvidence=await pool.query(`SELECT t.verified_ms,COALESCE(sum(extract(epoch FROM i.ended_at-i.started_at)*1000),0)::bigint AS intervals
+              FROM study_session_timer t LEFT JOIN study_verified_interval i ON i.session_id=t.session_id GROUP BY t.session_id,t.verified_ms`);
+            assert.ok(timerEvidence.rows.some(row=>Number(row.verified_ms)>0&&row.verified_ms===row.intervals));
+
             await page.getByText("Cartão do teste", { exact: true }).click();
             await page.getByRole("button", { name: "Bom", exact: true }).click();
             await page.locator("#study-editor").getByRole("button", { name: "Fechar" }).click();

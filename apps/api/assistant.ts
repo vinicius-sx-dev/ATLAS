@@ -1,3 +1,4 @@
+import { studyTime } from "./study-time.ts";
 import type { Pool } from "pg";
 import type { ChatProvider } from "./ai/provider.ts";
 import { isCalendarDate } from "./calendar-notes.ts";
@@ -24,7 +25,7 @@ const properties = {
 const descriptions: Record<keyof typeof properties,string> = {
   get_student_goal:"Retorna os objetivos persistidos do usuário.",
   get_calendar:"Consulta sessões próprias sem texto pessoal, por data civil no formato YYYY-MM-DD.",
-  get_study_time:"Soma o tempo verificado nas sessões próprias com início agendado no intervalo de datas civis.",
+  get_study_time:"Soma intervalos verificados de estudo realmente ocorridos no intervalo de datas civis; tempo histórico sem data é informado separadamente.",
   get_review_queue:"Consulta as revisões FSRS próprias com datas de vencimento no intervalo de datas civis.",
   get_skill_evidence:"Resume evidência formativa, sem calcular domínio, para uma habilidade do usuário.",
   search_published_content:"Pesquisa material publicado e elegível ao escopo curricular do usuário.",
@@ -97,13 +98,7 @@ async function readTool(pool: Pool, user: string, conversation: string, name: To
       return listStudySessions(pool,user,from,to,timezone);
     }
     case "get_study_time": {
-      const {rows:[totals]} = await pool.query(`
-        SELECT COALESCE(sum(timer.verified_ms),0)::text AS verified_ms, count(timer.session_id)::int AS sessions
-        FROM study_session_timer timer JOIN study_calendar_session s ON s.id=timer.session_id
-        WHERE timer.user_id=$1 AND s.start_at >= $2::date::timestamp AT TIME ZONE $4
-          AND s.start_at < ($3::date+1)::timestamp AT TIME ZONE $4
-      `,[user,...dateRange(args)]);
-      return {...totals,range_basis:"scheduled_session_start",manual_time_included:false};
+      return studyTime(pool,user,...dateRange(args));
     }
     case "get_review_queue": {
       const {rows} = await pool.query(`
