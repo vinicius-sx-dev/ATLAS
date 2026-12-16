@@ -48,8 +48,36 @@ test("verification GET preserves token, POST enables login and logout revokes se
     assert.match(cookie, /HttpOnly; SameSite=Lax/);
     const headers = { cookie: cookie.split(";")[0] };
     assert.equal((await fetch(base + "/api/v1/session", { headers })).status, 200);
-    assert.equal((await post("/api/v1/logout", {}, configured.origin, headers.cookie)).status, 204);
+    assert.equal((await post("/api/v1/request-password-reset", { email })).status, 202);
+    assert.equal((await post("/api/v1/request-password-reset", { email })).status, 202);
+    const resetJobs = await pool.query(`
+      SELECT mail_outbox.id, encrypted_payload FROM mail_outbox
+      JOIN atlas_user ON atlas_user.id = mail_outbox.user_id
+      WHERE email = $1 AND kind = 'reset_password'
+    `, [email]);
+    assert.equal(resetJobs.rowCount, 1);
+    const firstReset = openMailToken(mailKey, resetJobs.rows[0].id, resetJobs.rows[0].encrypted_payload);
+    await pool.query(`
+      UPDATE identity_token SET issued_at = now() - interval '2 minutes'
+      WHERE purpose = 'reset_password' AND user_id = (SELECT id FROM atlas_user WHERE email = $1)
+    `, [email]);
+    assert.equal((await post("/api/v1/request-password-reset", { email })).status, 202);
+    const { rows: [resetJob] } = await pool.query(`
+      SELECT mail_outbox.id, encrypted_payload FROM mail_outbox
+      JOIN atlas_user ON atlas_user.id = mail_outbox.user_id
+      WHERE email = $1 AND kind = 'reset_password' AND status = 'queued'
+    `, [email]);
+    const replacement = openMailToken(mailKey, resetJob.id, resetJob.encrypted_payload);
+    const newPassword = "another test passphrase";
+    assert.equal((await post("/reset-password", { token: firstReset, password: newPassword })).status, 400);
+    assert.equal((await post("/reset-password", { token: replacement, password: newPassword })).status, 303);
     assert.equal((await fetch(base + "/api/v1/session", { headers })).status, 401);
+    assert.equal((await post("/api/v1/login", { email, password })).status, 401);
+    const newLogin = await post("/api/v1/login", { email, password: newPassword });
+    assert.equal(newLogin.status, 204);
+    const newCookie = (newLogin.headers.get("set-cookie") ?? "").split(";")[0];
+    assert.equal((await post("/api/v1/logout", {}, configured.origin, newCookie)).status, 204);
+    assert.equal((await fetch(base + "/api/v1/session", { headers: { cookie: newCookie } })).status, 401);
   } finally {
     await new Promise<void>((resolve) => server.close(() => resolve()));
     await pool.query("DELETE FROM atlas_user WHERE email = $1", [email]);

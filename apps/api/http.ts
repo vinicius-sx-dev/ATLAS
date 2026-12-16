@@ -1,5 +1,6 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { Pool } from "pg";
+import { requestAccountMail, resetPassword } from "./account-recovery.ts";
 import { allowAuth } from "./auth-rate-limit.ts";
 import { confirmEmail, register } from "./registration.ts";
 import { findSession, login, logout, sessionCookie } from "./sessions.ts";
@@ -54,6 +55,18 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL) {
         response.end(`<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Confirme seu e-mail · Atlas</title><main><h1>Confirme seu e-mail</h1><form method="post" action="/verify"><input type="hidden" name="token" value="${candidate}"><button>Confirmar e-mail</button></form></main></html>`);
         return;
       }
+      if (request.method === "GET" && url.pathname === "/reset-password") {
+        const candidate = url.searchParams.get("token") ?? "";
+        if (!/^[A-Za-z0-9_-]{43}$/.test(candidate)) throw new HttpError(400);
+        response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+        response.end(`<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Redefina sua senha · Atlas</title><main><h1>Redefina sua senha</h1><form method="post" action="/reset-password"><input type="hidden" name="token" value="${candidate}"><label>Nova senha <input type="password" name="password" autocomplete="new-password" minlength="12" required></label><button>Redefinir senha</button></form></main></html>`);
+        return;
+      }
+      if (request.method === "GET" && url.pathname === "/password-reset") {
+        response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+        response.end('<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Senha atualizada · Atlas</title><main><h1>Senha atualizada</h1></main></html>');
+        return;
+      }
       if (request.method === "GET" && url.pathname === "/verified") {
         response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
         response.end('<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>E-mail confirmado · Atlas</title><main><h1>E-mail confirmado</h1></main></html>');
@@ -66,6 +79,24 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL) {
       }
       if (request.method !== "POST") throw new HttpError(404);
       if (request.headers.origin !== publicUrl.origin) throw new HttpError(403);
+      if (url.pathname === "/reset-password") {
+        const form = await readForm(request);
+        if (!await allowAuth(pool, url.pathname, request.socket.remoteAddress ?? "unknown", "")) throw new HttpError(429);
+        if (!await resetPassword(pool, form.get("token") ?? "", form.get("password") ?? "")) throw new HttpError(400);
+        response.setHeader("Set-Cookie", sessionCookie("", secure));
+        response.writeHead(303, { Location: "/password-reset" }).end();
+        return;
+      }
+      if (url.pathname === "/api/v1/resend-verification" || url.pathname === "/api/v1/request-password-reset") {
+        const form = await readForm(request);
+        const email = form.get("email") ?? "";
+        if (!email || email.length > 254) throw new HttpError(400);
+        if (!await allowAuth(pool, url.pathname, request.socket.remoteAddress ?? "unknown", email)) throw new HttpError(429);
+        const purpose = url.pathname === "/api/v1/resend-verification" ? "verify_email" : "reset_password";
+        await requestAccountMail(pool, mailKey, email, purpose);
+        json(response, 202, { status: "ACCEPTED" });
+        return;
+      }
       if (url.pathname === "/verify") {
         const form = await readForm(request);
         if (!await confirmEmail(pool, form.get("token") ?? "")) throw new HttpError(400);

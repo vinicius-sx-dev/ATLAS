@@ -14,15 +14,15 @@ export async function sendVerificationMail(
   }
   await pool.query(`
     UPDATE mail_outbox SET status = 'expired', encrypted_payload = NULL, lease_expires_at = NULL
-    WHERE kind = 'verify_email' AND expires_at <= now()
+    WHERE kind IN ('verify_email', 'reset_password') AND expires_at <= now()
       AND (status IN ('queued', 'retry') OR (status = 'sending' AND lease_expires_at <= now()))
   `);
   const { rows: [job] } = await pool.query<{
-    id: string; email: string; encrypted_payload: Buffer; attempts: number;
+    id: string; email: string; encrypted_payload: Buffer; attempts: number; kind: "verify_email" | "reset_password";
   }>(`
     WITH picked AS (
       SELECT id FROM mail_outbox
-      WHERE kind = 'verify_email' AND expires_at > now() AND (
+      WHERE kind IN ('verify_email', 'reset_password') AND expires_at > now() AND (
         (status IN ('queued', 'retry') AND run_at <= now())
         OR (status = 'sending' AND lease_expires_at <= now())
       )
@@ -32,18 +32,20 @@ export async function sendVerificationMail(
     SET status = 'sending', lease_expires_at = now() + interval '2 minutes', attempts = job.attempts + 1
     FROM picked, atlas_user
     WHERE job.id = picked.id AND atlas_user.id = job.user_id
-    RETURNING job.id, atlas_user.email, job.encrypted_payload, job.attempts
+    RETURNING job.id, atlas_user.email, job.encrypted_payload, job.attempts, job.kind
   `);
   if (!job) return "idle";
 
   try {
-    const link = new URL("/verify", publicUrl);
+    const reset = job.kind === "reset_password";
+    const link = new URL(reset ? "/reset-password" : "/verify", publicUrl);
     link.searchParams.set("token", openMailToken(key, job.id, job.encrypted_payload));
     const safeLink = link.href.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;");
+    const action = reset ? "Redefina sua senha no Atlas" : "Confirme seu e-mail no Atlas";
     await smtp.deliver({
-      id: job.id, to: job.email, subject: "Confirme seu e-mail no Atlas",
-      text: `Confirme seu e-mail: ${link.href}`,
-      html: `<p><a href="${safeLink}">Confirme seu e-mail no Atlas</a></p>`,
+      id: job.id, to: job.email, subject: action,
+      text: `${action}: ${link.href}`,
+      html: `<p><a href="${safeLink}">${action}</a></p>`,
     });
   } catch {
     const delay = [60, 300, 900][job.attempts - 1] ?? 900;

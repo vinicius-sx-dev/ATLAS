@@ -29,10 +29,16 @@ export async function register(pool: Pool, mailKey: Buffer, email: string, passw
 export async function confirmEmail(pool: Pool, token: string): Promise<boolean> {
   if (!/^[A-Za-z0-9_-]{43}$/.test(token)) return false;
   const result = await pool.query(`
-    WITH consumed AS (
+    WITH account AS MATERIALIZED (
+      SELECT atlas_user.id FROM atlas_user
+      JOIN identity_token ON identity_token.user_id = atlas_user.id
+      WHERE digest = $1 AND purpose = 'verify_email'
+      FOR UPDATE OF atlas_user
+    ), consumed AS (
       UPDATE identity_token
       SET consumed_at = now()
-      WHERE digest = $1 AND purpose = 'verify_email' AND consumed_at IS NULL
+      WHERE digest = $1 AND user_id IN (SELECT id FROM account)
+        AND purpose = 'verify_email' AND consumed_at IS NULL
         AND revoked_at IS NULL AND expires_at > now()
       RETURNING user_id
     )

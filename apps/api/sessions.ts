@@ -17,6 +17,7 @@ export async function login(pool: Pool, email: string, password: string): Promis
     INSERT INTO user_session (digest, user_id, expires_at)
     SELECT $1, id, now() + make_interval(secs => $3)
     FROM atlas_user WHERE id = $2 AND verified_at IS NOT NULL AND password_hash = $4
+    FOR SHARE
   `, [session.digest, account.id, sessionDuration, account.password_hash]);
   return result.rowCount === 1 ? session.token : null;
 }
