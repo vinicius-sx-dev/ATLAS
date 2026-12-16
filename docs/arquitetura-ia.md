@@ -34,3 +34,18 @@ O diagnóstico usa BKT com prior inicial 0,50, deslize 0,10, adivinhação 0,25 
 A sessão guarda respostas binárias, itens pulados, orçamento, consumo e versão. O relógio do servidor conta o tempo decorrido enquanto a sessão está ativa, inclusive com a página fechada; o aluno pode pausar explicitamente e solicitar orçamento ampliado. A expiração é aplicada na operação seguinte. Sem itens elegíveis, encerra e mostra habilidades sem evidência. O motor usa apenas respostas aceitas e compatíveis com o escopo, nunca preenchimento artificial nem rede neural não calibrada.
 
 Limitações: o conjunto de itens objetivos ainda não substitui o blueprint completo de transferência/justificativas abertas; faltam políticas de retificação, sondagens incrementais, ledger unificado com avaliações abertas, calibração empírica, parâmetros por disciplina e integração do diagnóstico ao plano.
+
+## Experimento offline, comparação e registro de candidatos
+
+`apps/knowledge-model/pipeline.py` recebe um corpus JSON com proveniência, direitos de uso, indicador booleano de dados sintéticos e observações pseudonimizadas. Cada observação contém somente learner, skill, item, at (segundos UTC) e correct (0/1). Não deve conter nomes, e-mails, texto da resposta ou avaliações automáticas de redação. A extração autorizada do ledger Atlas ainda precisa ser implementada. O uso de dados públicos requer verificação da licença e adequação ao domínio.
+
+Exemplo de comando (arquivo e diretório privados, fora do Git):
+```sh
+cd apps/knowledge-model
+python pipeline.py /caminho/privado/corpus.json /caminho/privado/experimento-dkt \
+  --model dkt --validation-start 1704067200 --test-start 1735689600 --epochs 3
+```
+
+Os cortes são explícitos e os alunos disjuntos: uma sequência que cruza uma fronteira é excluída, não repartida entre treino e avaliação. A ordem temporal dentro do aluno é validada; a primeira resposta não é alvo. O vocabulário é construído exclusivamente no treino. Habilidades/itens não vistos causam truncamento da sequência no primeiro desconhecido, com contagem de alvos omitidos para não esconder limitações de cobertura. DKT e AKT são comparados ao BKT com os mesmos alvos e contexto elegível. São reportados log loss, Brier, ECE em dez faixas e curva de confiabilidade tabular, sem imputação de rótulos. O treino CPU usa seed 21, Adam, LR 0,001 e clipping de gradiente 5, pesos e hiperparâmetros da arquitetura implementada. Não é tuning automático; o conjunto de teste não deve orientar escolhas de modelo.
+
+Cada experimento cria um diretório novo com pesos, manifesto com SHA-256 do corpus, do código e dos pesos, configuração, vocabulário, contagens, perdas e métricas. O carregamento offline verifica hash e usa `weights_only=True`. Não há endpoint para carregar pesos arbitrários. A promoção está deliberadamente bloqueada para experimentos sintéticos, e para dados reais exige avaliação científica independente, calibração, análise de cobertura e vieses, política de thresholds aprovada e registro de autorização. Nenhuma rede é usada para decisões do aluno; manter BKT é o fallback vigente. A promoção/rollback operacional de modelos aprovados ainda não foi implementada e nenhum resultado de eficácia Atlas é alegado.
