@@ -1,0 +1,1 @@
+{"name":"@atlas/db","private":true,"type":"module","scripts":{"migrate":"node migrate.ts"},"dependencies":{"pg":"8.16.3"},"devDependencies":{"@types/pg":"8.15.6"}}
