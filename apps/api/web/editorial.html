@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Materiais · Atlas</title>
+<link rel="stylesheet" href="/assets/calendar.css">
+<script type="module" src="/assets/editorial.js"></script>
+</head>
+<body>
+<header><a href="/">Atlas</a><nav><a href="/materiais">Materiais</a> <a href="/editorial" id="editorial-link" hidden>Editorial</a></nav></header>
+<main>
+<h1 id="heading">Materiais</h1>
+<label for="kind">Seleção</label><select id="kind"><option value="lesson">Lições internas</option><option value="open_question">Questões abertas</option><option value="resource">Obras externas</option></select>
+<p id="status" role="status" aria-live="polite"></p>
+<button id="new-entry" hidden>Novo material</button>
+<details id="coverage" hidden>
+<summary>Cobertura do acervo</summary>
+<p id="coverage-totals"></p>
+<ul id="coverage-subjects"></ul>
+</details>
+<ul id="entries"></ul>
+<article id="preview" hidden>
+<h2 id="title"></h2>
+<div id="blocks"></div>
+<div id="actions" class="toolbar"></div>
+<label id="review-label" hidden>Motivo para devolver <textarea id="review-note" maxlength="2000"></textarea></label>
+</article>
+<dialog id="editor">
+<form id="draft">
+<h2>Editar material</h2>
+<label>Título <input name="title" maxlength="200" required></label>
+<label for="draft-skill">Habilidade</label><select id="draft-skill" name="skill" required></select>
+<label id="family-field" hidden>Família da questão <input name="family" pattern="[a-z0-9\-]+" maxlength="120"></label>
+<div id="draft-blocks"></div>
+<label>Adicionar seção <select id="block-type"></select></label>
+<button type="button" id="add-block">Adicionar seção</button>
+<p id="draft-error" role="alert"></p>
+<div class="toolbar"><button type="submit">Salvar rascunho</button><button id="close" type="button">Fechar</button></div>
+</form>
+</dialog>
+</main>
+</body>
+</html>

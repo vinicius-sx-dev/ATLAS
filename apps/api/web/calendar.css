@@ -49,3 +49,10 @@ dialog::backdrop { background: #0d251caa; }
 .legend { display: flex; flex-wrap: wrap; list-style: none; gap: 6px; margin: 0 0 12px; padding: 0; }
 .legend li { border-radius: 6px; padding: 4px 8px; font-size: .82rem; }
 .legend [data-state=FUTURE] { background: #dbeafe; }
+header a { color: inherit; }
+#entries { list-style: none; padding: 0; display: grid; gap: 8px; }
+#entries button { text-align: left; max-width: 100%; overflow-wrap: anywhere; }
+#preview { margin-top: 26px; padding: clamp(12px, 3vw, 24px); background: #fff; border: 1px solid #b8c8bd; border-radius: 10px; overflow-wrap: anywhere; }
+#preview pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+#draft-blocks fieldset { margin: 10px 0; border: 1px solid #638077; border-radius: 6px; min-width: 0; }
+#draft-blocks label { margin: 6px 0; }

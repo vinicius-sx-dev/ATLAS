@@ -9,6 +9,7 @@
     "@types/pg": "8.15.6"
   },
   "scripts": {
-    "start": "node main.ts"
+    "start": "node main.ts",
+    "provision:staff": "node provision-editor.ts"
   }
 }

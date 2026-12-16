@@ -7,6 +7,7 @@ import { confirmEmail, register } from "./registration.ts";
 import { createNote, listNotes, noteColors, NoteConflict, removeNote, replaceNote, restoreNote } from "./calendar-notes.ts";
 import { CurriculumError } from "../../packages/domain/curriculum.ts";
 import { recordReview, ReviewConflict } from "./flashcard-reviews.ts";
+import { EditorialConflict, EditorialDenied, editorialAction, editorialCoverage, listEditorial, readEditorial, saveEditorial } from "./editorial.ts";
 import { createGoal } from "./goals.ts";
 import { cancelStudyDay, changeStudySession, createStudySession, listStudySessions, studySessionActivities, studySessionOptions, undoStudyChange, updateStudyTimer, StudyCalendarConflict, type SessionChange } from "./study-calendar.ts";
 import { findSession, login, logout, sessionCookie } from "./sessions.ts";
@@ -43,7 +44,7 @@ class HttpError extends Error {
   }
 }
 
-async function readForm(request: IncomingMessage): Promise<URLSearchParams> {
+async function readForm(request: IncomingMessage, limit = 8192): Promise<URLSearchParams> {
   if (request.headers["content-type"]?.split(";")[0] !== "application/x-www-form-urlencoded") {
     throw new HttpError(415);
   }
@@ -51,7 +52,7 @@ async function readForm(request: IncomingMessage): Promise<URLSearchParams> {
   let size = 0;
   for await (const chunk of request.iterator({ destroyOnReturn: false })) {
     size += chunk.length;
-    if (size > 8192) {
+    if (size > limit) {
       request.resume();
       throw new HttpError(413);
     }
@@ -80,6 +81,9 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL) {
       const token = /(?:^|;\s*)atlas_session=([A-Za-z0-9_-]{43})(?:;|$)/.exec(request.headers.cookie ?? "")?.[1] ?? "";
       const calendarAssets = {
         "/": ["calendar.html", "text/html; charset=utf-8"],
+        "/materiais": ["editorial.html", "text/html; charset=utf-8"],
+        "/editorial": ["editorial.html", "text/html; charset=utf-8"],
+        "/assets/editorial.js": ["editorial.js", "text/javascript; charset=utf-8"],
         "/assets/calendar.css": ["calendar.css", "text/css; charset=utf-8"],
         "/assets/calendar.js": ["calendar.js", "text/javascript; charset=utf-8"],
       } as const;
@@ -150,6 +154,33 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL) {
         json(response, 200, { activities: await studySessionActivities(pool, account.id, session) });
         return;
       }
+      if (request.method === "GET" && ["/api/v1/materials", "/api/v1/editorial", "/api/v1/editorial/skills", "/api/v1/editorial/coverage"].includes(url.pathname)) {
+        const account = await findSession(pool, token);
+        if (!account) throw new HttpError(401);
+        const actor = url.pathname === "/api/v1/materials" ? undefined : account;
+        if (url.pathname === "/api/v1/editorial/coverage") {
+          json(response, 200, await editorialCoverage(pool, account));
+          return;
+        }
+        if (url.pathname === "/api/v1/editorial/skills") {
+          if (!actor || actor.role === "student") throw new EditorialDenied();
+          const { rows } = await pool.query("SELECT id, code, title FROM curriculum_skill ORDER BY subject,title,code LIMIT 500");
+          json(response, 200, { skills: rows });
+          return;
+        }
+        const id = url.searchParams.get("id");
+        if (id) {
+          if (!uuid.test(id)) throw new HttpError(400);
+          const entry = await readEditorial(pool, id, actor);
+          if (!entry) throw new HttpError(404);
+          json(response, 200, { entry });
+          return;
+        }
+        const kind = url.searchParams.get("kind");
+        if (kind !== "lesson" && kind !== "open_question" && kind !== "resource") throw new HttpError(400);
+        json(response, 200, { entries: await listEditorial(pool, kind, actor) });
+        return;
+      }
       if (request.method === "GET" && url.pathname === "/api/v1/curriculum") {
         const { rows } = await pool.query(`
           SELECT id, objective, edition, phase, version FROM curriculum_matrix
@@ -187,6 +218,43 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL) {
         const note = { day: form.get("day") ?? "", body: form.get("body") ?? "", color };
         if (operation === "create") json(response, 201, await createNote(pool, account.id, note));
         else json(response, 200, await replaceNote(pool, account.id, id, revision, note));
+        return;
+      }
+      if (url.pathname === "/api/v1/editorial") {
+        const actor = await findSession(pool, token);
+        if (!actor) throw new HttpError(401);
+        if (actor.role === "student") throw new EditorialDenied();
+        const form = await readForm(request, 512_000);
+        const operation = form.get("operation");
+        const id = form.get("id") || undefined;
+        if (id && !uuid.test(id)) throw new HttpError(400);
+        if (operation === "save") {
+          const kind = form.get("kind");
+          const skill = form.get("skill") ?? "";
+          if (!uuid.test(skill) || (kind !== "lesson" && kind !== "open_question" && kind !== "resource")) {
+            throw new HttpError(400);
+          }
+          const count = Number(form.get("count"));
+          if (!Number.isInteger(count) || count < 1 || count > 30) throw new HttpError(400);
+          const blocks = Array.from({ length: count }, (_, index) => {
+            const value = (field: string) => form.get(`block.${index}.${field}`) || undefined;
+            return { kind: value("kind") ?? "", body: value("body") ?? "", url: value("url"),
+              rights: value("rights"), points: value("points") ? Number(value("points")) : undefined };
+          });
+          json(response, 200, await saveEditorial(pool, actor, {
+            id, kind, skill, family: form.get("family") ?? undefined, title: form.get("title") ?? "", blocks,
+          }));
+          return;
+        }
+        const revision = Number(form.get("revision"));
+        if (!id || !Number.isInteger(revision) || revision < 1 || revision >= 2147483647 ||
+            (operation !== "submit" && operation !== "publish" && operation !== "return" && operation !== "retire")) {
+          throw new HttpError(400);
+        }
+        const note = form.get("reviewNote") ?? undefined;
+        if (note && note.length > 2000) throw new HttpError(400);
+        await editorialAction(pool, actor, id, revision, operation, note);
+        response.writeHead(204).end();
         return;
       }
       if (url.pathname === "/api/v1/calendar/timer") {
@@ -318,7 +386,7 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL) {
       response.setHeader("Set-Cookie", sessionCookie(session, secure));
       response.writeHead(204).end();
     } catch (error) {
-      if (error instanceof ReviewConflict || error instanceof NoteConflict || error instanceof StudyCalendarConflict) {
+      if (error instanceof ReviewConflict || error instanceof NoteConflict || error instanceof StudyCalendarConflict || error instanceof EditorialConflict) {
         json(response, 409, { error: error.message });
         return;
       }
@@ -326,7 +394,7 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL) {
         json(response, 422, { error: error.code });
         return;
       }
-      const status = error instanceof HttpError ? error.status : error instanceof RangeError ? 400 : 500;
+      const status = error instanceof EditorialDenied ? 403 : error instanceof HttpError ? error.status : error instanceof RangeError ? 400 : 500;
       json(response, status, { error: status === 500 ? "INTERNAL_ERROR" : "REQUEST_REJECTED" });
     }
   }).setTimeout(15_000);

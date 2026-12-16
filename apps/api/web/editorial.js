@@ -1,0 +1,240 @@
+const byId = (id) => document.getElementById(id);
+const editorial = location.pathname === "/editorial";
+const endpoint = editorial ? "/api/v1/editorial" : "/api/v1/materials";
+const titles = {
+  theory: "Explicação", formula: "Fórmula", example: "Exemplo resolvido", figure: "Figura",
+  reference: "Referência", prompt: "Enunciado", rubric: "Critério da rubrica",
+  description: "Contexto e utilidade", external_link: "Obra externa",
+};
+const layouts = {
+  lesson: ["theory", "formula", "example", "figure", "reference"],
+  open_question: ["prompt", "rubric", "reference"],
+  resource: ["description", "external_link"],
+};
+const kinds = byId("kind");
+const draft = byId("draft");
+const dialog = byId("editor");
+let selected = null;
+let activeDraft = null;
+let skills = [];
+let actor;
+let generation = 0;
+
+function status(message) { byId("status").textContent = message; }
+function node(tag, content) {
+  const element = document.createElement(tag);
+  if (content !== undefined) element.textContent = content;
+  return element;
+}
+function button(label, action) {
+  const control = node("button", label);
+  control.type = "button";
+  control.addEventListener("click", action);
+  return control;
+}
+function errorMessage(error) {
+  if (error.status === 401) return "Entre no Atlas para acessar os materiais.";
+  if (error.status === 403) return "Seu perfil não tem permissão para esta ação.";
+  if (error.status === 409) return "O material mudou. Atualize a lista antes de tentar novamente.";
+  return "Confira os campos e tente novamente.";
+}
+async function request(url, fields) {
+  const response = await fetch(url, fields ? { method: "POST", body: new URLSearchParams(fields) } : {});
+  if (!response.ok) throw Object.assign(new Error("request failed"), { status: response.status });
+  return response.status === 204 ? null : response.json();
+}
+
+function draw(entry) {
+  selected = entry;
+  byId("title").textContent = entry.title;
+  byId("preview").hidden = false;
+  const content = byId("blocks");
+  content.replaceChildren();
+  for (const block of entry.blocks ?? []) {
+    const group = node("section");
+    group.append(node("h3", titles[block.kind]));
+    group.append(node(block.kind === "formula" ? "pre" : "p",
+      block.points ? block.body + " · " + block.points + " pontos" : block.body));
+    if (block.url) {
+      const link = node("a", block.kind === "figure" ? "Abrir figura na fonte" : "Abrir fonte");
+      link.href = block.url;
+      link.rel = "noreferrer";
+      group.append(link, node("p", block.rights));
+    }
+    content.append(group);
+  }
+  const actions = byId("actions");
+  actions.replaceChildren();
+  byId("review-label").hidden = true;
+  if (!editorial || entry.retired_at) return;
+  const author = actor.role === "editor" || actor.role === "admin";
+  const reviewer = actor.role === "reviewer" || actor.role === "admin";
+  if (author && (entry.state === "draft" || entry.state === "published")) {
+    actions.append(button(entry.state === "draft" ? "Editar rascunho" : "Criar nova versão", () => openDraft(entry)));
+    if (entry.state === "draft") actions.append(button("Enviar para revisão", () => void transition("submit")));
+    if (entry.state === "published") actions.append(button("Retirar publicação", () => void transition("retire")));
+  }
+  if (reviewer && entry.state === "submitted") {
+    byId("review-label").hidden = false;
+    actions.append(button("Publicar", () => void transition("publish")), button("Devolver", () => void transition("return")));
+  }
+}
+
+async function inspect(id) {
+  const revision = ++generation;
+  try {
+    const { entry } = await request(endpoint + "?" + new URLSearchParams({ id }));
+    if (revision === generation) draw(entry);
+  } catch (error) { if (revision === generation) status(errorMessage(error)); }
+}
+
+async function refreshCoverage() {
+  if (!editorial) return;
+  const { totals, subjects } = await request("/api/v1/editorial/coverage");
+  byId("coverage").hidden = false;
+  byId("coverage-totals").textContent = totals.lessons + " lições, " + totals.questions +
+    " questões em " + totals.question_families + " famílias, " + totals.resources +
+    " obras externas e " + totals.documented + " materiais com fonte registrada.";
+  byId("coverage-subjects").replaceChildren(...subjects.map((subject) => node("li",
+    subject.subject + ": " + subject.skills + " habilidades, " + subject.lessons +
+    " lições, " + subject.questions + " questões.")));
+}
+
+async function list() {
+  const revision = ++generation;
+  byId("preview").hidden = true;
+  const collection = byId("entries");
+  collection.replaceChildren();
+  try {
+    const { entries } = await request(endpoint + "?" + new URLSearchParams({ kind: kinds.value }));
+    if (revision !== generation) return;
+    status(entries.length ? "" : "Nenhum material nesta seleção.");
+    for (const entry of entries) {
+      const item = node("li");
+      const label = entry.title + " · " + entry.skill + (editorial ? " · v" + entry.revision + " · " +
+        (entry.retired_at ? "Retirado" : ({ draft: "Rascunho", submitted: "Em revisão", published: "Publicado" })[entry.state]) : "");
+      item.append(button(label, () => void inspect(entry.id)));
+      collection.append(item);
+    }
+  } catch (error) { if (revision === generation) status(errorMessage(error)); }
+}
+
+function makeOption(value, label) {
+  const option = node("option", label);
+  option.value = value;
+  return option;
+}
+
+function blockInput(group, name, label, type, value, max) {
+  const wrapper = node("label", label);
+  const control = node(type === "textarea" ? "textarea" : "input");
+  if (type !== "textarea") control.type = type;
+  control.name = name;
+  control.required = true;
+  control.value = value ?? "";
+  if (max) control.maxLength = max;
+  wrapper.append(control);
+  group.append(wrapper);
+  return control;
+}
+
+function addBlock(kind, existing = {}) {
+  const group = node("fieldset");
+  group.dataset.kind = kind;
+  group.append(node("legend", titles[kind]));
+  blockInput(group, "body", "Conteúdo", "textarea", existing.body, 8000);
+  if (["figure", "reference", "external_link"].includes(kind)) {
+    blockInput(group, "url", "URL da fonte", "url", existing.url, 2048);
+    blockInput(group, "rights", "Crédito e licença", "text", existing.rights, 1000);
+  }
+  if (kind === "rubric") {
+    const points = blockInput(group, "points", "Pontos", "number", existing.points);
+    points.min = 1;
+    points.max = 100;
+  }
+  group.append(button("Remover seção", () => group.remove()));
+  byId("draft-blocks").append(group);
+}
+
+function openDraft(entry) {
+  activeDraft = entry;
+  const kind = entry?.kind ?? kinds.value;
+  draft.elements.title.value = entry?.title ?? "";
+  draft.elements.skill.replaceChildren(...skills.map((skill) => makeOption(skill.id, skill.code + " · " + skill.title)));
+  if (entry) draft.elements.skill.value = entry.skill_id;
+  draft.elements.skill.disabled = Boolean(entry);
+  const isQuestion = kind === "open_question";
+  byId("family-field").hidden = !isQuestion;
+  draft.elements.family.required = isQuestion;
+  draft.elements.family.value = entry?.family ?? "";
+  draft.elements.family.disabled = Boolean(entry);
+  byId("block-type").replaceChildren(...layouts[kind].map((type) => makeOption(type, titles[type])));
+  byId("draft-blocks").replaceChildren();
+  for (const block of entry?.blocks ?? layouts[kind].map((kind) => ({ kind }))) addBlock(block.kind, block);
+  byId("draft-error").textContent = "";
+  dialog.showModal();
+}
+
+async function transition(operation) {
+  if (!selected) return;
+  const { id, revision } = selected;
+  const reviewNote = byId("review-note").value;
+  if (operation === "return" && !reviewNote.trim()) {
+    status("Informe o motivo da devolução.");
+    return;
+  }
+  try {
+    await request(endpoint, { id, revision, operation, reviewNote });
+    byId("review-note").value = "";
+    await list();
+    await refreshCoverage();
+    status("Ação registrada.");
+  } catch (error) { status(errorMessage(error)); }
+}
+
+byId("new-entry").addEventListener("click", () => openDraft(null));
+byId("close").addEventListener("click", () => dialog.close());
+byId("add-block").addEventListener("click", () => {
+  if (byId("draft-blocks").children.length < 30) addBlock(byId("block-type").value);
+});
+kinds.addEventListener("change", () => void list());
+draft.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const save = draft.querySelector("button[type=submit]");
+  if (save.disabled) return;
+  save.disabled = true;
+  try {
+    const groups = Array.from(byId("draft-blocks").children);
+    const fields = new URLSearchParams({
+      operation: "save", id: activeDraft?.id ?? "", kind: activeDraft?.kind ?? kinds.value,
+      title: draft.elements.title.value, skill: activeDraft?.skill_id ?? draft.elements.skill.value,
+      family: activeDraft?.family ?? draft.elements.family.value, count: groups.length,
+    });
+    for (const [index, group] of groups.entries()) {
+      fields.set("block." + index + ".kind", group.dataset.kind);
+      for (const field of group.querySelectorAll("[name]")) fields.set("block." + index + "." + field.name, field.value);
+    }
+    const result = await request(endpoint, fields);
+    dialog.close();
+    await list();
+    await inspect(result.id);
+    status("Rascunho salvo.");
+  } catch (error) { byId("draft-error").textContent = errorMessage(error); }
+  finally { save.disabled = false; }
+});
+
+try {
+  actor = await request("/api/v1/session");
+  const staff = ["editor", "reviewer", "admin"].includes(actor.role);
+  byId("editorial-link").hidden = !staff;
+  if (editorial) {
+    if (!staff) throw Object.assign(new Error("Forbidden"), { status: 403 });
+    byId("heading").textContent = "Editorial";
+    if (actor.role !== "reviewer") {
+      ({ skills } = await request("/api/v1/editorial/skills"));
+      byId("new-entry").hidden = !skills.length;
+    }
+  }
+  await list();
+  await refreshCoverage();
+} catch (error) { status(errorMessage(error)); }
