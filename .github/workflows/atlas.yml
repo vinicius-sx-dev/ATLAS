@@ -47,11 +47,22 @@ jobs:
         env:
           ATLAS_BACKUP_TEST_DATABASE_URL: postgresql://atlas_ci@127.0.0.1:${{ job.services.postgres.ports[5432] }}/atlas_ci
         run: |
-          if [ ! -x /usr/lib/postgresql/17/bin/pg_dump ]; then
-            sudo apt-get update
-            sudo apt-get install -y postgresql-client-17
-          fi
-          export PATH=/usr/lib/postgresql/17/bin:$PATH
+          client="$RUNNER_TEMP/atlas-pg-client"
+          mkdir -p "$client"
+          cat > "$client/pg_dump" <<'SH'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          exec docker run --rm --network host --user "$(id -u):$(id -g)" --entrypoint pg_dump -e PGHOST -e PGPORT -e PGUSER -e PGPASSWORD -e PGDATABASE -e PGSSLMODE postgres:17.5 "$@"
+          SH
+          cat > "$client/pg_restore" <<'SH'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          archive="${@: -1}"
+          folder="$(dirname "$archive")"
+          exec docker run --rm --network host --user "$(id -u):$(id -g)" --entrypoint pg_restore -e PGHOST -e PGPORT -e PGUSER -e PGPASSWORD -e PGDATABASE -e PGSSLMODE -v "$folder:$folder:ro" postgres:17.5 "$@"
+          SH
+          chmod +x "$client/pg_dump" "$client/pg_restore"
+          export PATH="$client:$PATH"
           pg_dump --version
           node --test packages/db/backup.test.ts
       - name: Install Chromium and Poppler
@@ -86,3 +97,40 @@ jobs:
           cache-dependency-path: apps/knowledge-model/requirements.lock
       - run: python -m pip install --index-url https://download.pytorch.org/whl/cpu --extra-index-url https://pypi.org/simple -r requirements.lock
       - run: python -m unittest -v
+  compose-smoke:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure disposable local environment
+        run: |
+          umask 077
+          password="$(openssl rand -hex 32)"
+          key="$(openssl rand -hex 32)"
+          printf 'POSTGRES_PASSWORD=%s\nDATABASE_URL=postgresql://atlas:%s@postgres:5432/atlas\nMAIL_PAYLOAD_KEY=%s\n' "$password" "$password" "$key" > .env
+          cat >> .env <<'ENV'
+          APP_PUBLIC_URL=http://localhost:3000
+          NODE_ENV=development
+          API_PORT=3000
+          AI_ENABLED=false
+          MAIL_MODE=mailpit
+          SMTP_HOST=host.docker.internal
+          SMTP_PORT=1025
+          SMTP_SECURE=false
+          SMTP_REQUIRE_TLS=false
+          MAIL_FROM_ADDRESS=atlas@example.test
+          ENV
+      - name: Build and boot isolated services
+        run: |
+          docker compose config --quiet
+          docker compose build migrate
+          docker compose up -d --no-build
+          for i in $(seq 1 30); do
+            curl -fsS http://localhost:3000/health && break
+            sleep 2
+          done
+          curl -fsS http://localhost:3000/health | grep -F '"status":"ready"'
+          docker compose run --rm migrate | grep -F '0 migration(s) applied.'
+          test "$(docker inspect --format '{{.State.Running}}' "$(docker compose ps -q worker)")" = true
+      - name: Remove disposable environment
+        if: always()
+        run: docker compose down -v --remove-orphans

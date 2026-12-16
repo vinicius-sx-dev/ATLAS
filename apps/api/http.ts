@@ -89,6 +89,15 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
     response.setHeader("Content-Security-Policy", "default-src 'none'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
     try {
       const url = new URL(request.url ?? "/", publicUrl);
+      if (request.method === "GET" && url.pathname === "/health") {
+        try {
+          await pool.query("SELECT 1");
+          json(response, 200, {status:"ready"});
+        } catch {
+          json(response, 503, {status:"unavailable"});
+        }
+        return;
+      }
       const token = /(?:^|;\s*)atlas_session=([A-Za-z0-9_-]{43})(?:;|$)/.exec(request.headers.cookie ?? "")?.[1] ?? "";
       const calendarAssets = {
         "/": ["calendar.html", "text/html; charset=utf-8"],

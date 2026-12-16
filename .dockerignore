@@ -1,0 +1,13 @@
+.git
+**/node_modules
+**/__pycache__
+**/.venv
+.env
+.env.*
+**/*.log
+**/*.dump
+**/*.enc
+**/*.key
+**/*.pem
+test-results
+playwright-report

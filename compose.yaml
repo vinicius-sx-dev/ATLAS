@@ -1,0 +1,89 @@
+services:
+  postgres:
+    image: postgres:17.5
+    environment:
+      POSTGRES_DB: atlas
+      POSTGRES_USER: atlas
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD}
+    volumes:
+      - atlas_database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U atlas -d atlas"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+  migrate:
+    build: .
+    image: atlas-mvp:local
+    command: ["node", "packages/db/migrate.ts"]
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?Defina a URL do PostgreSQL}
+    depends_on:
+      postgres:
+        condition: service_healthy
+  api:
+    image: atlas-mvp:local
+    pull_policy: never
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?Defina a URL do PostgreSQL}
+      API_HOST: "0.0.0.0"
+      API_PORT: "3000"
+      APP_PUBLIC_URL: ${APP_PUBLIC_URL:?Defina APP_PUBLIC_URL}
+      MAIL_PAYLOAD_KEY: ${MAIL_PAYLOAD_KEY:?Defina MAIL_PAYLOAD_KEY}
+      NODE_ENV: ${NODE_ENV:-development}
+      AI_ENABLED: ${AI_ENABLED:-false}
+      AI_PROVIDER: ${AI_PROVIDER:-openai-compatible}
+      AI_BASE_URL: ${AI_BASE_URL:-}
+      AI_API_KEY: ${AI_API_KEY:-}
+      AI_CHAT_MODEL: ${AI_CHAT_MODEL:-}
+      AI_VISION_MODEL: ${AI_VISION_MODEL:-}
+      AI_EMBEDDING_MODEL: ${AI_EMBEDDING_MODEL:-}
+      AI_TIMEOUT_MS: ${AI_TIMEOUT_MS:-30000}
+      AI_MAX_RETRIES: ${AI_MAX_RETRIES:-2}
+      AI_MAX_OUTPUT_TOKENS: ${AI_MAX_OUTPUT_TOKENS:-2048}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:${API_PORT:-3000}:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp
+    restart: unless-stopped
+  worker:
+    image: atlas-mvp:local
+    pull_policy: never
+    command: ["node", "apps/worker/main.ts"]
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?Defina a URL do PostgreSQL}
+      APP_PUBLIC_URL: ${APP_PUBLIC_URL:?Defina APP_PUBLIC_URL}
+      MAIL_PAYLOAD_KEY: ${MAIL_PAYLOAD_KEY:?Defina MAIL_PAYLOAD_KEY}
+      NODE_ENV: ${NODE_ENV:-development}
+      MAIL_MODE: ${MAIL_MODE:?Defina MAIL_MODE}
+      SMTP_HOST: ${SMTP_HOST:?Defina SMTP_HOST}
+      SMTP_PORT: ${SMTP_PORT:?Defina SMTP_PORT}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_REQUIRE_TLS: ${SMTP_REQUIRE_TLS:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      MAIL_FROM_NAME: ${MAIL_FROM_NAME:-Atlas}
+      MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:?Defina MAIL_FROM_ADDRESS}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp
+    restart: unless-stopped
+volumes:
+  atlas_database:

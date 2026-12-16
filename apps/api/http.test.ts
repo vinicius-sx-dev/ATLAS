@@ -21,6 +21,7 @@ test("verification GET preserves token, POST enables login and logout revokes se
     const address = server.address();
     assert.ok(address && typeof address !== "string");
     const base = `http://127.0.0.1:${address.port}`;
+    assert.deepEqual(await fetch(base + "/health").then(response => response.json()), {status:"ready"});
     const post = (path: string, body: Record<string, string>, origin = configured.origin, cookie = "") =>
       fetch(base + path, { method: "POST", body: new URLSearchParams(body), headers: { origin, cookie }, redirect: "manual" });
 
