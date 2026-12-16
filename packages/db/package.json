@@ -1,1 +1,16 @@
-{"name":"@atlas/db","private":true,"type":"module","scripts":{"migrate":"node migrate.ts"},"dependencies":{"pg":"8.16.3"},"devDependencies":{"@types/pg":"8.15.6"}}
+{
+  "name": "@atlas/db",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "migrate": "node migrate.ts",
+    "backup": "node backup-cli.ts backup",
+    "restore": "node backup-cli.ts restore"
+  },
+  "dependencies": {
+    "pg": "8.16.3"
+  },
+  "devDependencies": {
+    "@types/pg": "8.15.6"
+  }
+}

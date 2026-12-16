@@ -43,6 +43,17 @@ jobs:
         env:
           ATLAS_TEST_DATABASE_URL: postgresql://atlas_ci@127.0.0.1:${{ job.services.postgres.ports[5432] }}/atlas_ci
         run: node --test --test-concurrency=1 apps/worker/verification-mail.test.ts apps/api/http.test.ts apps/api/goals.test.ts
+      - name: Verify encrypted backup and isolated restore
+        env:
+          ATLAS_BACKUP_TEST_DATABASE_URL: postgresql://atlas_ci@127.0.0.1:${{ job.services.postgres.ports[5432] }}/atlas_ci
+        run: |
+          if [ ! -x /usr/lib/postgresql/17/bin/pg_dump ]; then
+            sudo apt-get update
+            sudo apt-get install -y postgresql-client-17
+          fi
+          export PATH=/usr/lib/postgresql/17/bin:$PATH
+          pg_dump --version
+          node --test packages/db/backup.test.ts
       - name: Install Chromium and Poppler
         run: |
           pnpm exec playwright-core install --with-deps chromium --only-shell
