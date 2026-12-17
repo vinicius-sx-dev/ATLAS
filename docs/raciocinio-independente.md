@@ -34,8 +34,12 @@ discursiva aparece no perfil separadamente e não entra no BKT binário.
 
 A avaliação não certifica ausência de ajuda externa ou validade psicométrica.
 O tutor Atlas fica indisponível durante formas ativas; nenhuma proctoring
-externa é presumida. O planejamento sinaliza a revisão discursiva pendente,
-mas ainda não agenda automaticamente essa atividade no calendário.
+externa é presumida. O planejamento reserva 30 minutos para a discursiva elegível, respeitando
+a capacidade semanal e os compromissos existentes. Não expõe nem reserva o
+enunciado na prévia. A atividade é vinculada atomicamente à reserva inédita
+ao iniciar da trilha pelo calendário, marcada concluída na entrega (não na
+aprovação), e protegida contra cancelamento/troca após início. Enquanto a
+correção humana estiver pendente não agenda outra tentativa.
 A prova final continua objetiva e não contém uma nova seção discursiva
 integrada. Instituições com formatos oficiais distintos exigem blueprints
 separados. Os seed e testes não publicam acervo real.
@@ -45,5 +49,6 @@ de revisão e mobile do aluno, publicação com papéis distintos, recusa de
 acesso direto às questões reservadas e de acesso cruzado; bloqueio de avanço
 após aprovação objetiva; primeira questão reprovada, segunda família
 aprovada, desbloqueio, ledger humano independente, BKT sem mistura e
-recarregamento da resposta. A validação automatizada do papel revisor usa
+recarregamento da resposta, prévia e confirmação do planejamento, vínculo
+com a sessão e conclusão persistida após entrega. A validação automatizada do papel revisor usa
 exclusivamente fixtures isoladas, não revisão humana de conteúdo produtivo.

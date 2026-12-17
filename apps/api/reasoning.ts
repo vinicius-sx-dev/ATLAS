@@ -2,7 +2,7 @@ import type {Pool,PoolClient} from "pg";
 import {EditorialDenied} from "./editorial.ts";
 import {AttemptConflict,validateMarks} from "./open-attempts.ts";
 type Actor={id:string;role:string};
-const policyMinutes=30;
+export const reasoningMinutes=30;
 type Assignment={id:string;check_id:string;skill_id:string;attempt_id:string|null;deadline_at:Date;submitted_at:Date|null;state:string|null;score:number|null;human_reviewed:boolean;graded_at:Date|null;criteria_pass:boolean|null};
 export async function reasoningStates(c:PoolClient,goal:string){
  return (await c.query<Assignment>(`SELECT DISTINCT ON(ra.check_id) ra.id,ra.check_id,ra.skill_id,ra.attempt_id,ra.deadline_at,ra.submitted_at,a.state,a.score,
@@ -12,7 +12,7 @@ export async function reasoningStates(c:PoolClient,goal:string){
  WHERE ra.goal_id=$1 ORDER BY ra.check_id,ra.sequence DESC`,[goal])).rows;
 }
 export function reasoningPassed(a:Assignment|undefined){return !!a&&a.state==="graded"&&a.human_reviewed&&(a.score??0)>=80&&a.criteria_pass===true;}
-export async function reserveReasoning(c:PoolClient,user:string,goal:string,skill:string,check:string,now:Date){
+export async function reasoningCandidate(c:PoolClient,user:string,skill:string){
  const {rows:[candidate]}=await c.query(`SELECT e.id,r.revision,e.family FROM editorial_entry e JOIN editorial_revision r ON r.entry_id=e.id AND r.state='published'
  WHERE e.skill_id=$1 AND e.kind='open_question' AND e.assessment_purpose='independent_reasoning' AND e.retired_at IS NULL
  AND r.author_id IS NOT NULL AND r.reviewer_id IS NOT NULL AND r.author_id<>r.reviewer_id
@@ -21,9 +21,14 @@ export async function reserveReasoning(c:PoolClient,user:string,goal:string,skil
  AND NOT EXISTS(SELECT 1 FROM reasoning_assignment x WHERE x.user_id=$2 AND x.family=e.family)
  AND NOT EXISTS(SELECT 1 FROM open_attempt a JOIN editorial_entry x ON x.id=a.entry_id WHERE a.owner_id=$2 AND x.family=e.family)
  ORDER BY e.id LIMIT 1 FOR SHARE OF e,r`,[skill,user]);
+ return candidate;
+}
+export async function reserveReasoning(c:PoolClient,user:string,goal:string,skill:string,check:string,now:Date){
+ const candidate=await reasoningCandidate(c,user,skill);
  if(!candidate)throw new AttemptConflict("INSUFFICIENT_UNSEEN_REASONING");
- await c.query(`INSERT INTO reasoning_assignment(user_id,goal_id,skill_id,check_id,entry_id,question_revision,family,started_at,deadline_at)
- VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)`,[user,goal,skill,check,candidate.id,candidate.revision,candidate.family,now,new Date(now.getTime()+policyMinutes*60000)]);
+ const {rows:[assignment]}=await c.query(`INSERT INTO reasoning_assignment(user_id,goal_id,skill_id,check_id,entry_id,question_revision,family,started_at,deadline_at)
+ VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id`,[user,goal,skill,check,candidate.id,candidate.revision,candidate.family,now,new Date(now.getTime()+reasoningMinutes*60000)]);
+ return assignment.id as string;
 }
 export async function readReasoning(pool:Pool,user:string,id:string,now:Date){
  const {rows:[row]}=await pool.query(`SELECT ra.id,ra.attempt_id,ra.deadline_at,ra.submitted_at,r.title,
@@ -47,6 +52,8 @@ export async function submitReasoning(pool:Pool,user:string,id:string,input:{tex
    RETURNING id`,[user,assignment.entry_id,assignment.question_revision,input.artifact??null,text??null]);
   if(!a)throw new AttemptConflict("ARTIFACT_UNAVAILABLE");
   await c.query("UPDATE reasoning_assignment SET submitted_at=$2,attempt_id=$3 WHERE id=$1",[id,now,a.id]);
+  await c.query("UPDATE study_assessment_activity SET completed_at=$2 WHERE reasoning_assignment_id=$1",[id,now]);
+  await c.query("UPDATE study_session_timer SET active=false,revision=revision+1 WHERE active AND session_id IN(SELECT session_id FROM study_assessment_activity WHERE reasoning_assignment_id=$1)",[id]);
   await c.query("COMMIT");return {id:a.id};
  }catch(e){await c.query("ROLLBACK");throw e;}finally{c.release();}
 }

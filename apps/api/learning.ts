@@ -1,6 +1,6 @@
 import type {Pool,PoolClient} from "pg";
 import {orderCurriculum,curriculumModules} from "../../packages/domain/curriculum.ts";
-import {reasoningStates,reasoningPassed,reserveReasoning} from "./reasoning.ts";
+import {reasoningStates,reasoningPassed,reserveReasoning,reasoningMinutes} from "./reasoning.ts";
 import {EditorialDenied} from "./editorial.ts";
 
 export class LearningConflict extends Error {}
@@ -164,7 +164,13 @@ export async function learningOperation(pool:Pool,user:string,input:Input,now=ne
       const m=state.modules.find(m=>m.id===input.skill);
       if(!m?.canReasoning||!m.checkId)throw new LearningConflict("EVIDENCE_OR_PREREQUISITE_GATE");
       if((await c.query("SELECT 1 FROM reasoning_assignment WHERE user_id=$1 AND submitted_at IS NULL AND deadline_at>$2",[user,now])).rowCount)throw new LearningConflict("ASSESSMENT_ALREADY_ACTIVE");
-      await reserveReasoning(c,user,input.goal,m.id,m.checkId,now);
+      if(input.session){
+        const {rows:[activity]}=await c.query(`SELECT sa.*,extract(epoch FROM s.end_at-s.start_at)::int duration FROM study_assessment_activity sa JOIN study_calendar_session s ON s.id=sa.session_id
+          WHERE sa.session_id=$1 AND sa.user_id=$2 AND sa.goal_id=$3 AND sa.skill_id=$4 AND sa.kind='reasoning' AND sa.reasoning_assignment_id IS NULL AND s.cancelled_at IS NULL FOR UPDATE OF sa`,[input.session,user,input.goal,m.id]);
+        if(!activity||activity.duration<reasoningMinutes*60)throw new LearningConflict("ASSESSMENT_SESSION_UNAVAILABLE");
+      }
+      const assignment=await reserveReasoning(c,user,input.goal,m.id,m.checkId,now);
+      if(input.session)await c.query("UPDATE study_assessment_activity SET reasoning_assignment_id=$2 WHERE session_id=$1",[input.session,assignment]);
     }else if(input.operation==="start"){
       if(a)throw new LearningConflict("ASSESSMENT_ALREADY_ACTIVE");
       const kind=input.kind!;

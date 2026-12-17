@@ -59,6 +59,18 @@ test("mandatory independent reasoning gate, hidden pool, human-only grade, new f
    const r=await rc.newPage();r.setDefaultTimeout(8000);await r.goto(new URL("/editorial/raciocinio",url).href);
    const families=new Set<string>();
    for(let i=0;i<2;i++){
+    let plannedSession:string|undefined;
+    if(i===0){
+     const preview=await api(uc,"/api/v1/planner",{operation:"preview",goal,start:"2030-01-02T16:00:00.000Z",end:"2030-01-02T16:30:00.000Z",weeklyMinutes:"30",timezone:"UTC"});
+     assert.equal(preview.status(),200);
+     const plan=await preview.json();assert.equal(plan.slots.length,1);assert.equal(plan.slots[0].candidate.assessmentKind,"reasoning");
+     assert.equal((await api(uc,"/api/v1/planner",{operation:"apply",id:plan.id})).status(),200);
+     plannedSession=(await pool.query("SELECT session_id FROM study_assessment_activity WHERE user_id=$1 AND kind='reasoning'",[user])).rows[0].session_id;
+     assert.equal((await pool.query("SELECT count(*)::int n FROM reasoning_assignment WHERE user_id=$1",[user])).rows[0].n,0);
+     const activities=await (await uc.request.get(new URL("/api/v1/calendar/activities?sessionId="+plannedSession,url).href)).json();
+     assert.equal(activities.activities[0].assessment_kind,"reasoning");assert.equal(activities.activities[0].complete,false);
+     await p.goto(new URL("/trilha?"+new URLSearchParams({goal,kind:"reasoning",skill,plannedSession:plannedSession!}),url).href);
+    }
     await p.getByRole("button",{name:"Reservar questão discursiva inédita"}).click();
     const link=p.getByRole("link",{name:"Abrir questão reservada"});await link.waitFor().catch(async e=>{console.error(await p.locator("main").innerText());throw e;});
     const route=await link.getAttribute("href"),assignment=new URL(route!,url).searchParams.get("assignment")!;
@@ -68,6 +80,10 @@ test("mandatory independent reasoning gate, hidden pool, human-only grade, new f
     await link.click();await p.locator("textarea[name=text]").fill("Minha resposta de raciocínio");
     await p.locator("#submission button[type=submit]").click();
     await p.getByText("Aguardando avaliação humana independente.").waitFor();
+    if(plannedSession){
+     const result:{completed_at:Date;reasoning_assignment_id:string}=(await pool.query("SELECT completed_at,reasoning_assignment_id FROM study_assessment_activity WHERE session_id=$1",[plannedSession])).rows[0];
+     assert.equal(result.reasoning_assignment_id,assignment);assert.ok(result.completed_at);
+    }
     const attempt:string=(await pool.query("SELECT attempt_id FROM reasoning_assignment WHERE id=$1",[assignment])).rows[0].attempt_id;
     assert.equal((await api(uc,"/api/v1/reasoning",{id:assignment,text:"Alteração após entrega"})).status(),409);
     assert.equal((await api(ec,"/api/v1/editorial/reasoning",{id:assignment,count:"1"})).status(),409);
