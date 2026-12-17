@@ -23,7 +23,9 @@ async function renderPush(){
  el('push-description').textContent=pushState.enabled?(pushState.devices+' dispositivo(s) inscrito(s). Notificações não contêm seus dados de aprendizagem. ')+(!supported?'Navegador sem suporte a Web Push.':''):'Web Push não configurado nesta instalação.';
  const registration=supported?await navigator.serviceWorker.getRegistration('/'):null;
  const subscribed=registration?await registration.pushManager.getSubscription():null;
- el('push-enable').disabled=!pushState.enabled||!supported;
+ const denied=supported&&Notification.permission==='denied';
+ if(denied)el('push-description').textContent+=' Permissão de notificações bloqueada nas configurações do navegador.';
+ el('push-enable').disabled=!pushState.enabled||!supported||denied;
  el('push-disable').disabled=!subscribed;
  el('push-all').disabled=pushState.devices===0;
 }

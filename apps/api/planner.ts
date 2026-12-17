@@ -36,8 +36,11 @@ async function compute(c:PoolClient,user:string,goal:string,input:Inputs,now:Dat
  coalesce(diag.attempts,0)::int attempts,coalesce(diag.errors,0)::int errors
  FROM student_goal_skill gs JOIN curriculum_skill sk ON sk.id=gs.skill_id
  LEFT JOIN LATERAL(SELECT a.status,a.completed_at FROM learning_assessment a WHERE a.goal_id=gs.goal_id AND a.skill_id=sk.id AND a.kind='module_check' AND a.status<>'active' ORDER BY a.created_at DESC,a.id DESC LIMIT 1) checks ON true
- LEFT JOIN LATERAL(SELECT count(*) attempts,count(*) FILTER(WHERE NOT r.correct) errors FROM diagnostic_response r JOIN diagnostic_item i ON i.id=r.item_id JOIN diagnostic_session d ON d.id=r.session_id WHERE d.goal_id=gs.goal_id AND i.skill_id=sk.id AND r.status='answered') diag ON true
- WHERE gs.goal_id=$1 ORDER BY sk.title,sk.id`,[goal]);
+ LEFT JOIN LATERAL(SELECT count(*) attempts,count(*) FILTER(WHERE observed.score=0) errors FROM (
+  SELECT DISTINCT ON(family) score FROM current_learning_evidence e WHERE e.user_id=$2 AND e.skill_id=sk.id
+   AND e.independent AND e.source_kind IN('diagnostic','objective') AND e.score IN(0,1) AND e.family IS NOT NULL
+   ORDER BY family,occurred_at,id) observed) diag ON true
+ WHERE gs.goal_id=$1 ORDER BY sk.title,sk.id`,[goal,user]);
  const learning=await learningView(c,goal,now);
  for(const skill of skillRows){
   const m=learning.modules.find(m=>m.id===skill.id);

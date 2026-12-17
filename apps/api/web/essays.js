@@ -13,6 +13,8 @@ function element(tag, text) {
 function action(text, handler) {
   const button = element("button",text);
   button.type = "button";
+  button.disabled = busy;
+  button.dataset.essayAction="true";
   button.addEventListener("click",() => void operate(handler,button));
   return button;
 }
@@ -20,6 +22,7 @@ function status(message) { get("essay-status").textContent = message; }
 async function operate(handler, control) {
   if (busy) return;
   busy = true;
+  for(const b of document.querySelectorAll("[data-essay-action]"))b.disabled=true;
   if (control) control.disabled = true;
   status("");
   try { await handler(); }
@@ -30,6 +33,7 @@ async function operate(handler, control) {
   } finally {
     if (control) control.disabled = false;
     busy = false;
+    for(const b of document.querySelectorAll("[data-essay-action]"))b.disabled=false;
   }
 }
 async function request(url, fields) {

@@ -139,7 +139,12 @@ async function readTool(pool: Pool, user: string, conversation: string, name: To
       const {rows:independent}=await pool.query(`SELECT a.kind,a.status,a.completed_at,i.dimension,count(*)::int AS items,count(r.choice)::int AS answered,count(*) FILTER(WHERE r.correct)::int AS correct
         FROM learning_assessment_item r JOIN diagnostic_item i ON i.id=r.item_id JOIN learning_assessment a ON a.id=r.assessment_id JOIN student_goal g ON g.id=a.goal_id
         WHERE g.user_id=$1 AND i.skill_id=$2 AND a.status<>'active' GROUP BY a.id,i.dimension ORDER BY a.completed_at DESC,a.id LIMIT 20`,[user,skill]);
-      return {evidence_type:"separate_formative_and_objective",mastery:null,recent:rows,diagnostic,independent};
+      const {rows:[ledger]}=await pool.query(`SELECT count(*) FILTER(WHERE independent AND score IN(0,1))::int AS objective_events,
+       count(*) FILTER(WHERE source_kind IN('open','essay'))::int AS formative_events,
+       count(*) FILTER(WHERE source_kind='fsrs')::int AS memory_events,
+       count(DISTINCT family) FILTER(WHERE independent AND score IN(0,1))::int AS independent_families
+       FROM current_learning_evidence WHERE user_id=$1 AND skill_id=$2`,[user,skill]);
+      return {evidence_type:"separate_formative_and_objective",mastery:null,recent:rows,diagnostic,independent,ledger};
     }
     case "read_published_lesson":{
       const id=String(args.entryId);

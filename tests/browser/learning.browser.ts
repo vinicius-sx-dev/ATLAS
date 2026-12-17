@@ -50,7 +50,7 @@ test("independent practice, prerequisite gates, unseen checks, remediation, fina
   }
   await new Promise<void>((resolve,reject)=>{server.once("error",reject);server.listen(0,"127.0.0.1",resolve);});
   const address=server.address();assert.ok(address&&typeof address!=="string");url.port=String(address.port);
-  const browser=await chromium.launch({executablePath:process.env.ATLAS_BROWSER_EXECUTABLE});
+  const browser=await chromium.launch(process.env.ATLAS_BROWSER_EXECUTABLE?{executablePath:process.env.ATLAS_BROWSER_EXECUTABLE}:{channel:"chromium"});
   try{
    const context=await browser.newContext({viewport:{width:1440,height:900}});
    const mobile=await browser.newContext(devices["Pixel 7"]);
@@ -118,14 +118,26 @@ test("independent practice, prerequisite gates, unseen checks, remediation, fina
    // contact FCM: the local TLS adapter/queue is tested separately.
    await context.grantPermissions(["notifications"],{origin:url.origin});
    await desktop.getByRole("button",{name:"Ativar neste navegador",exact:true}).waitFor();
-   assert.equal(await desktop.evaluate(()=>Notification.permission),"granted");
+   const notificationPermission=await desktop.evaluate(()=>Notification.permission);
+   if(notificationPermission!=="granted"){
+    // Some headless Chromium builds do not support system notifications even
+    // when the CDP permission override is accepted. Assert fail-closed, report
+    // the positive display case as unsupported instead of fabricating delivery.
+    if(notificationPermission==="denied"){
+     await desktop.reload();
+     await desktop.getByText(/Permissão de notificações bloqueada/).waitFor();
+     assert.equal(await desktop.getByRole("button",{name:"Ativar neste navegador",exact:true}).isDisabled(),true);
+    }
+    assert.equal((await pool.query("SELECT * FROM review_push_subscription WHERE user_id=$1",[user])).rowCount,0);
+    console.log("Web Push native notification unsupported in this Chromium: permission="+notificationPermission+"; positive display case NOT RUN.");
+   }
    const protocol=await context.newCDPSession(desktop);
    let registrationId="";
    protocol.on("ServiceWorker.workerRegistrationUpdated",event=>{
     for(const registration of event.registrations){if(registration.scopeURL===url.origin+"/"&&!registration.isDeleted)registrationId=registration.registrationId;}
    });
    await protocol.send("ServiceWorker.enable");
-   await desktop.evaluate(async()=>{await navigator.serviceWorker.register("/review-push-sw.js");await navigator.serviceWorker.ready;});
+   await desktop.evaluate(async()=>{await navigator.serviceWorker.register("/review-push-sw.js");await Promise.race([navigator.serviceWorker.ready,new Promise((_resolve,reject)=>setTimeout(()=>reject(new Error("Service worker did not activate")),10000))]);});
    const pushEndpoint=config.ATLAS_PUSH_TEST_ORIGIN+"/push/fixture";
    const subscription={operation:"subscribe",endpoint:pushEndpoint,p256dh:device.getPublicKey().toString("base64url"),auth:randomBytes(16).toString("base64url")};
    const pushPath=new URL("/api/v1/review-push",url).href;
@@ -135,8 +147,10 @@ test("independent practice, prerequisite gates, unseen checks, remediation, fina
    await desktop.reload();
    await desktop.getByText(/1 dispositivo\(s\) inscrito/).waitFor();
    assert.ok(registrationId);
-   await protocol.send("ServiceWorker.deliverPushMessage",{origin:url.origin,registrationId,data:JSON.stringify({kind:"review",notice:randomUUID()})});
-   await desktop.waitForFunction(async()=>{const r=await navigator.serviceWorker.ready;return (await r.getNotifications()).some(n=>n.title==="Revisão opcional disponível no Atlas");});
+   if(notificationPermission==="granted"){
+    await protocol.send("ServiceWorker.deliverPushMessage",{origin:url.origin,registrationId,data:JSON.stringify({kind:"review",notice:randomUUID()})});
+    await desktop.waitForFunction(async()=>{const r=await navigator.serviceWorker.ready;return (await r.getNotifications()).some(n=>n.title==="Revisão opcional disponível no Atlas");});
+   }
    await desktop.getByRole("button",{name:"Revogar todos os dispositivos"}).click();
    await desktop.getByText("Todos os dispositivos foram revogados.").waitFor();
    assert.equal((await pool.query("SELECT * FROM review_push_subscription WHERE user_id=$1",[user])).rowCount,0);

@@ -90,7 +90,7 @@ test("deterministic plan reserves due FSRS, prioritizes observed gap, respects c
    await page.getByLabel("Mensagem").fill("Planeje amanhã das 16 às 17 horas.");
    await page.getByRole("button",{name:"Enviar",exact:true}).click();
    const link=page.getByRole("link",{name:"Conferir prévia do plano"});
-   await link.waitFor();assert.equal(toolResult.requires_confirmation,true);assert.equal(toolResult.sessions,1);assert.equal(lessonResult.id,lessonId);assert.ok(lessonResult.blocks.some((b:any)=>b.kind==="reference"&&b.url==="https://example.test"));assert.deepEqual(evidenceResult.diagnostic,{observations:1,correct:0});assert.equal(evidenceResult.mastery,null);
+   await link.waitFor();assert.equal(toolResult.requires_confirmation,true);assert.equal(toolResult.sessions,1);assert.equal(lessonResult.id,lessonId);assert.ok(lessonResult.blocks.some((b:any)=>b.kind==="reference"&&b.url==="https://example.test"));assert.deepEqual(evidenceResult.diagnostic,{observations:1,correct:0});assert.equal(evidenceResult.mastery,null);assert.deepEqual(evidenceResult.ledger,{objective_events:1,formative_events:0,memory_events:1,independent_families:1});
    await link.click();await page.getByRole("heading",{name:"Lição introdução"}).waitFor();
    assert.equal((await pool.query("SELECT count(*)::int n FROM study_calendar_session WHERE user_id=$1 AND cancelled_at IS NULL",[user])).rows[0].n,2);
    await page.getByRole("button",{name:"Confirmar plano"}).click();await page.getByText("Plano aplicado ao calendário.").waitFor();

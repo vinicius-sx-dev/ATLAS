@@ -17,12 +17,14 @@ function element(tag, label) {
 function action(label, handler) {
   const button = element("button", label);
   button.type = "button";
+  button.disabled = busy;
   button.addEventListener("click", () => void guarded(handler, button));
   return button;
 }
 async function guarded(handler, button) {
   if (busy) return;
   busy = true;
+  for(const control of document.querySelectorAll("#attempt-details button,#attempts button,#submission button[type=submit]"))control.disabled=true;
   if (button) button.disabled = true;
   status("");
   try { await handler(); }
@@ -36,6 +38,7 @@ async function guarded(handler, button) {
   } finally {
     if (button) button.disabled = false;
     busy = false;
+    for(const control of document.querySelectorAll("#attempt-details button,#attempts button,#submission button[type=submit]"))control.disabled=false;
   }
 }
 async function request(url, options) {
