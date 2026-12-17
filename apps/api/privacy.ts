@@ -38,6 +38,8 @@ const sections: Record<string,string> = {
   learning_evidence: "SELECT * FROM learning_evidence_event WHERE user_id=$1",
   learning_assessments: "SELECT a.* FROM learning_assessment a JOIN student_goal g ON g.id=a.goal_id WHERE g.user_id=$1",
   learning_responses: "SELECT r.* FROM learning_assessment_item r JOIN learning_assessment a ON a.id=r.assessment_id JOIN student_goal g ON g.id=a.goal_id WHERE g.user_id=$1",
+  review_push_devices: "SELECT id,created_at FROM review_push_subscription WHERE user_id=$1",
+  review_push_deliveries: "SELECT d.notice_id,d.status,d.attempts,d.run_at FROM review_push_delivery d JOIN review_push_subscription s ON s.id=d.subscription_id WHERE s.user_id=$1",
   review_preferences: "SELECT * FROM review_notification_preference WHERE user_id=$1",
   review_notices: "SELECT n.* FROM review_notice n JOIN learning_maintenance m ON m.id=n.maintenance_id JOIN student_goal g ON g.id=m.goal_id WHERE g.user_id=$1",
   learning_maintenance: "SELECT m.* FROM learning_maintenance m JOIN student_goal g ON g.id=m.goal_id WHERE g.user_id=$1",

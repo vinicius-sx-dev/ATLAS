@@ -46,3 +46,9 @@ ATLAS_TEST_DATABASE_URL="$DATABASE_URL" pnpm test:browser
 ```
 
 Para validar Poppler, use `ATLAS_TEST_POPPLER=1`. Para validar a recuperação em dois bancos descartáveis, consulte a documentação de recuperação. DKT e AKT têm dependências Python fixadas em `apps/knowledge-model/requirements.lock`; instale com o índice PyTorch CPU e execute `python -m unittest -v` no diretório do modelo. Testes de engenharia não demonstram calibração pedagógica.
+
+### Web Push (opcional)
+
+Para habilitar, gere um par VAPID local com
+`pnpm --filter @atlas/worker exec web-push generate-vapid-keys`
+e configure as quatro variáveis WEB_PUSH_* de .env.example (subject é um e-mail de contato no formato mailto:). Mantenha a chave privada somente no worker; trocar a chave requer reinscrição. Em HTTPS (ou localhost), o aluno concede permissão e inscreve explicitamente o navegador em /avisos. Até dez dispositivos por conta; revogação individual ou global. O worker envia apenas aviso genérico de revisão opcional, sem dados pessoais no conteúdo da notificação. A inscrição é restrita aos provedores Web Push conhecidos e o transporte exige TLS válido. Respostas 404/410 removem inscrições expiradas; entregas transitórias são reprogramadas. Aceite do provedor não comprova visualização da notificação. O harness local valida protocolo TLS/VAPID/AES128GCM real; CDP Chromium injeta evento de teste no service worker sem depender de provedor externo. Nenhuma entrega por push externo é alegada.

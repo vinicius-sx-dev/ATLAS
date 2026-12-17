@@ -42,7 +42,7 @@ jobs:
       - name: Verify registration through real SMTP and PostgreSQL
         env:
           ATLAS_TEST_DATABASE_URL: postgresql://atlas_ci@127.0.0.1:${{ job.services.postgres.ports[5432] }}/atlas_ci
-        run: node --test --test-concurrency=1 apps/worker/verification-mail.test.ts apps/api/http.test.ts apps/api/goals.test.ts apps/api/evidence.test.ts
+        run: node --test --test-concurrency=1 apps/worker/verification-mail.test.ts apps/api/http.test.ts apps/api/goals.test.ts apps/api/evidence.test.ts apps/worker/web-push.test.ts
       - name: Verify encrypted backup and isolated restore
         env:
           ATLAS_BACKUP_TEST_DATABASE_URL: postgresql://atlas_ci@127.0.0.1:${{ job.services.postgres.ports[5432] }}/atlas_ci

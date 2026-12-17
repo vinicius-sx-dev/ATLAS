@@ -4,13 +4,15 @@
   "type": "module",
   "dependencies": {
     "nodemailer": "8.0.11",
-    "pg": "8.16.3"
+    "pg": "8.16.3",
+    "web-push": "3.6.7"
   },
   "devDependencies": {
     "@types/nodemailer": "7.0.4",
-    "smtp-server": "3.18.1",
+    "@types/pg": "8.15.6",
     "@types/smtp-server": "3.5.13",
-    "@types/pg": "8.15.6"
+    "@types/web-push": "3.6.4",
+    "smtp-server": "3.18.1"
   },
   "scripts": {
     "start": "node main.ts"

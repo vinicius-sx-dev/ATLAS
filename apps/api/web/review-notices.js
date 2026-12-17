@@ -12,3 +12,48 @@ function draw(s){
 }
 el('preference').onsubmit=async e=>{e.preventDefault();try{draw(await request({operation:'preference',email:String(el('email').checked)}));el('status').textContent='Preferência salva.';}catch(e){el('status').textContent=e.message;}};
 try{draw(await request());el('workspace').hidden=false;}catch(e){el('status').textContent='Entre no Atlas pelo calendário. '+e.message;}
+
+let pushState=null;
+async function pushRequest(body){
+ const r=await fetch('/api/v1/review-push',body?{method:'POST',body:new URLSearchParams(body)}:{});if(!r.ok)throw new Error('HTTP '+r.status);return r.json();
+}
+async function renderPush(){
+ pushState=await pushRequest();const supported='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window&&isSecureContext;
+ el('push-description').textContent=pushState.enabled?(pushState.devices+' dispositivo(s) inscrito(s). Notificações não contêm seus dados de aprendizagem. ')+(!supported?'Navegador sem suporte a Web Push.':''):'Web Push não configurado nesta instalação.';
+ const registration=supported?await navigator.serviceWorker.getRegistration('/'):null;
+ const subscribed=registration?await registration.pushManager.getSubscription():null;
+ el('push-enable').disabled=!pushState.enabled||!supported;
+ el('push-disable').disabled=!subscribed;
+ el('push-all').disabled=pushState.devices===0;
+}
+function decodeKey(key){
+ return Uint8Array.from(atob(key.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-key.length%4)%4)),c=>c.charCodeAt(0));
+}
+async function pushAction(action){
+ for(const id of ['push-enable','push-disable','push-all'])el(id).disabled=true;
+ try{await action();await renderPush();}
+ catch(e){el('push-status').textContent='Não foi possível concluir: '+e.message;await renderPush().catch(()=>{});}
+}
+el('push-enable').onclick=()=>pushAction(async()=>{
+ if(!pushState?.enabled)throw new Error('Integração indisponível.');
+ const permission=await Notification.requestPermission();if(permission!=='granted')throw new Error('Permissão não concedida.');
+ await navigator.serviceWorker.register('/review-push-sw.js');
+ const registration=await navigator.serviceWorker.ready;
+ let subscription=await registration.pushManager.getSubscription();
+ if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:decodeKey(pushState.publicKey)});
+ const json=subscription.toJSON();
+ await pushRequest({operation:'subscribe',endpoint:json.endpoint,p256dh:json.keys.p256dh,auth:json.keys.auth});
+ el('push-status').textContent='Inscrição salva para este navegador.';
+});
+el('push-disable').onclick=()=>pushAction(async()=>{
+ const registration=await navigator.serviceWorker.getRegistration('/');
+ const subscription=registration?await registration.pushManager.getSubscription():null;
+ if(subscription){await pushRequest({operation:'unsubscribe',endpoint:subscription.endpoint});await subscription.unsubscribe();}
+ el('push-status').textContent='Inscrição revogada neste navegador.';
+});
+el('push-all').onclick=()=>pushAction(async()=>{
+ await pushRequest({operation:'revoke-all'});
+ if('serviceWorker' in navigator){const r=await navigator.serviceWorker.getRegistration('/');const s=r?await r.pushManager.getSubscription():null;if(s)await s.unsubscribe();}
+ el('push-status').textContent='Todos os dispositivos foram revogados.';
+});
+await renderPush().catch(()=>{el('push-description').textContent='Não foi possível consultar Web Push.';});

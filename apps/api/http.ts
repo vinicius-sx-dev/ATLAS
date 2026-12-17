@@ -1,3 +1,4 @@
+import {pushConfig,savePushSubscription,removePushSubscription,removeAllPushSubscriptions} from "./review-push.ts";
 import {researchPreference} from "./research-preference.ts";
 import {evidenceProfile} from "./evidence.ts";
 import {previewPlan,applyPlan,readPlan} from "./planner.ts";
@@ -118,6 +119,7 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
         "/planejamento": ["planner.html", "text/html; charset=utf-8"],
         "/assets/planner.js": ["planner.js", "text/javascript; charset=utf-8"],
         "/avisos": ["review-notices.html", "text/html; charset=utf-8"],
+        "/review-push-sw.js": ["review-push-sw.js", "text/javascript; charset=utf-8"],
         "/assets/review-notices.js": ["review-notices.js", "text/javascript; charset=utf-8"],
         "/assets/learning.js": ["learning.js", "text/javascript; charset=utf-8"],
         "/editorial/diagnostico": ["diagnostic-editor.html", "text/html; charset=utf-8"],
@@ -143,7 +145,7 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
         const [file, mediaType] = calendarAssets[url.pathname as keyof typeof calendarAssets];
         const asset = await readFile(new URL("./web/" + file, import.meta.url));
         response.setHeader("Referrer-Policy", "same-origin");
-        response.setHeader("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
+        response.setHeader("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; worker-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
         response.writeHead(200, { "Content-Type": mediaType });
         response.end(asset);
         return;
@@ -329,6 +331,11 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
         const id=url.searchParams.get("id")??"";if(!uuid.test(id))throw new HttpError(400);
         json(response,200,await readPlan(pool,actor.id,id));return;
       }
+      if(request.method==="GET" && url.pathname==="/api/v1/review-push"){
+        const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);
+        if(actor.role!=="student")throw new HttpError(403);
+        json(response,200,await pushConfig(pool,actor.id));return;
+      }
       if(request.method==="GET" && url.pathname==="/api/v1/review-notices"){
         const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);
         json(response,200,await reviewNotices(pool,actor.id));return;
@@ -380,6 +387,22 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
         }
         const skill=f.get("skill")??"";if(!uuid.test(skill))throw new HttpError(400);
         json(response,201,await draftDiagnosticItem(pool,actor,{skill,family:f.get("family")??"",prompt:f.get("prompt")??"",options:f.getAll("option"),correct:Number(f.get("correct")),difficulty:Number(f.get("difficulty")),seconds:Number(f.get("seconds")),source:f.get("source")??"",rights:f.get("rights")??"",purpose:f.get("purpose")??undefined,dimension:f.get("dimension")??undefined}));return;
+      }
+      if(url.pathname==="/api/v1/review-push"){
+        const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);
+        if(actor.role!=="student")throw new HttpError(403);
+        const f=await readForm(request);
+        const endpoint=f.get("endpoint")??"";
+        if(f.get("operation")==="subscribe"){
+          json(response,200,await savePushSubscription(pool,actor.id,{endpoint,p256dh:f.get("p256dh")??"",auth:f.get("auth")??""}));return;
+        }
+        if(f.get("operation")==="unsubscribe"){
+          json(response,200,await removePushSubscription(pool,actor.id,endpoint));return;
+        }
+        if(f.get("operation")==="revoke-all"){
+          json(response,200,await removeAllPushSubscriptions(pool,actor.id));return;
+        }
+        throw new HttpError(400);
       }
       if(url.pathname==="/api/v1/review-notices"){
         const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);

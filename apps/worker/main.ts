@@ -1,3 +1,4 @@
+import {createWebPush,queueReviewPush,sendReviewPush} from "./web-push.ts";
 import {scheduleReviewNotices,sendReviewMail} from "./review-notices.ts";
 import { setTimeout } from "node:timers/promises";
 import { Pool } from "pg";
@@ -14,6 +15,7 @@ if (!["http:", "https:"].includes(publicUrl.protocol) ||
 }
 const key = readMailKey();
 const smtp = createSmtp();
+const push = createWebPush();
 const pool = new Pool({ connectionString: DATABASE_URL });
 let stopping = false;
 for (const signal of ["SIGTERM", "SIGINT"] as const) {
@@ -25,7 +27,9 @@ try {
       await scheduleReviewNotices(pool,key);
       const identity=await sendVerificationMail(pool,smtp,key,publicUrl);
       const review=await sendReviewMail(pool,smtp,key,publicUrl);
-      if(identity==="idle"&&review==="idle")await setTimeout(1000);
+      if(push)await queueReviewPush(pool);
+      const pushResult=push?await sendReviewPush(pool,push):"idle";
+      if(identity==="idle"&&review==="idle"&&pushResult==="idle")await setTimeout(1000);
     } catch {
       console.error(JSON.stringify({ event: "mail_worker_error" }));
       await setTimeout(5000);

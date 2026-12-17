@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {randomBytes,randomUUID} from "node:crypto";
+import {createECDH,randomBytes,randomUUID} from "node:crypto";
 import {test} from "node:test";
 import {mkdir} from "node:fs/promises";
 import {join} from "node:path";
@@ -18,6 +18,9 @@ test("independent practice, prerequisite gates, unseen checks, remediation, fina
  const pool=new Pool({connectionString}),url=new URL("http://127.0.0.1"),ids=Array.from({length:4},()=>randomUUID());
  const [editor,reviewer,user,other]=ids,skills=[randomUUID(),randomUUID()],source=randomUUID(),matrix=randomUUID();
  const password="learning browser fixture";
+ const vapid=createECDH("prime256v1"),device=createECDH("prime256v1");vapid.generateKeys();device.generateKeys();
+ const config={NODE_ENV:"test",WEB_PUSH_ENABLED:"true",WEB_PUSH_PUBLIC_KEY:vapid.getPublicKey().toString("base64url"),ATLAS_PUSH_TEST_ORIGIN:"https://127.0.0.1:12345"};
+ const priorEnv=Object.fromEntries(Object.keys(config).map(k=>[k,process.env[k]]));Object.assign(process.env,config);
  let now=Date.parse("2030-01-01T09:00:00Z");
  const key=randomBytes(32),server=createAuthServer(pool,key,url,null,()=>new Date(now+=1000));
  const captured:string[]=[];let rejectFirst=true;
@@ -111,6 +114,33 @@ test("independent practice, prerequisite gates, unseen checks, remediation, fina
    assert.equal((await post({operation:"start",kind:"retention",task:state.maintenance[1].id})).status(),409);
    await desktop.goto(new URL("/avisos",url).href);
    await desktop.getByText("Nenhum aviso registrado.").waitFor();
+   // Chromium permission and actual service worker registration. This does not
+   // contact FCM: the local TLS adapter/queue is tested separately.
+   await context.grantPermissions(["notifications"],{origin:url.origin});
+   await desktop.getByRole("button",{name:"Ativar neste navegador"}).waitFor();
+   assert.equal(await desktop.evaluate(()=>Notification.permission),"granted");
+   const protocol=await context.newCDPSession(desktop);
+   let registrationId="";
+   protocol.on("ServiceWorker.workerRegistrationUpdated",event=>{
+    for(const registration of event.registrations){if(registration.scopeURL===url.origin+"/"&&!registration.isDeleted)registrationId=registration.registrationId;}
+   });
+   await protocol.send("ServiceWorker.enable");
+   await desktop.evaluate(async()=>{await navigator.serviceWorker.register("/review-push-sw.js");await navigator.serviceWorker.ready;});
+   const endpoint=config.ATLAS_PUSH_TEST_ORIGIN+"/push/fixture";
+   const subscription={operation:"subscribe",endpoint,p256dh:device.getPublicKey().toString("base64url"),auth:randomBytes(16).toString("base64url")};
+   const pushPath=new URL("/api/v1/review-push",url).href;
+   assert.equal((await context.request.post(pushPath,{headers:{origin:url.origin},form:subscription})).status(),200);
+   assert.equal((await outsider.request.post(pushPath,{headers:{origin:url.origin},form:subscription})).status(),409);
+   assert.equal((await context.request.post(pushPath,{headers:{origin:url.origin},form:{...subscription,endpoint:"https://127.0.0.1:9999/push"}})).status(),400);
+   await desktop.reload();
+   await desktop.getByText(/1 dispositivo\(s\) inscrito/).waitFor();
+   assert.ok(registrationId);
+   await protocol.send("ServiceWorker.deliverPushMessage",{origin:url.origin,registrationId,data:JSON.stringify({kind:"review",notice:randomUUID()})});
+   await desktop.waitForFunction(async()=>{const r=await navigator.serviceWorker.ready;return (await r.getNotifications()).some(n=>n.title==="Revisão opcional disponível no Atlas");});
+   await desktop.getByRole("button",{name:"Revogar todos os dispositivos"}).click();
+   await desktop.getByText("Todos os dispositivos foram revogados.").waitFor();
+   assert.equal((await pool.query("SELECT * FROM review_push_subscription WHERE user_id=$1",[user])).rowCount,0);
+   await protocol.detach();
    assert.equal(await desktop.getByLabel("Receber por e-mail lembretes de revisões aceitas").isChecked(),false);
    await desktop.getByLabel("Receber por e-mail lembretes de revisões aceitas").check();
    await desktop.getByRole("button",{name:"Salvar preferência"}).click();
@@ -183,5 +213,6 @@ test("independent practice, prerequisite gates, unseen checks, remediation, fina
   await pool.query("DELETE FROM atlas_user WHERE id=ANY($1::uuid[])",[ids]);
   await pool.query("DELETE FROM curriculum_skill WHERE id=ANY($1::uuid[])",[skills]);
   await pool.end();
+  for(const [k,v] of Object.entries(priorEnv)){if(v===undefined)delete process.env[k];else process.env[k]=v;}
  }
 });
