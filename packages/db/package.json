@@ -9,7 +9,9 @@
     "research:export": "node research-export-cli.ts",
     "research:authorize": "node research-authorize-cli.ts",
     "content:coverage": "node content-audit-cli.ts",
-    "content:validate": "node content-audit-cli.ts --validate"
+    "content:validate": "node content-audit-cli.ts --validate",
+    "seed:content": "node seed-content.ts",
+    "seed:curriculum": "node seed-curriculum.ts"
   },
   "dependencies": {
     "pg": "8.16.3"

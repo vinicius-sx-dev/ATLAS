@@ -1,3 +1,4 @@
+import {seedContent} from "./seed-content.ts";
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {test} from 'node:test';
@@ -34,6 +35,12 @@ test('official-source curriculum drafts load idempotently with distinct phases a
   const replay=await seedCurriculum(pool,author);
   assert.deepEqual(replay,{created:0,matrices:3,publishedBySeed:0});
   assert.deepEqual((await pool.query(`SELECT m.objective,m.phase,count(ms.skill_id)::int AS skills FROM curriculum_matrix m JOIN curriculum_matrix_skill ms ON ms.matrix_id=m.id GROUP BY m.id ORDER BY m.phase`)).rows,counts.rows);
+  assert.deepEqual(await seedContent(pool,author),{created:12,materials:12,publishedBySeed:0});
+  assert.deepEqual(await seedContent(pool,author),{created:0,materials:12,publishedBySeed:0});
+  assert.equal((await pool.query("SELECT count(*)::int n FROM editorial_revision WHERE state='published'")).rows[0].n,0);
+  assert.deepEqual((await pool.query("SELECT kind,count(*)::int n FROM editorial_entry GROUP BY kind ORDER BY kind")).rows,[{kind:"lesson",n:3},{kind:"open_question",n:9}]);
+  const rubrics=await pool.query("SELECT b.entry_id,sum(b.points)::int total FROM editorial_block b WHERE b.kind='rubric' GROUP BY b.entry_id");
+  assert.equal(rubrics.rowCount,9);assert.ok(rubrics.rows.every(r=>r.total===100));
   console.log(JSON.stringify({event:'seed_draft_validation',matrixCounts:counts.rows,publications:0,replay:0}));
  } finally {
   await pool?.end();

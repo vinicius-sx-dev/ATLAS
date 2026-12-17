@@ -1,0 +1,43 @@
+import {createHash} from "node:crypto";
+import {Pool} from "pg";
+import {initialMath} from "./seeds/matematica-inicial.ts";
+function contentId(slug:string){
+ const hex=createHash("sha256").update("atlas-mvp-content-v1:"+slug).digest("hex").slice(0,32);
+ return hex.slice(0,8)+"-"+hex.slice(8,12)+"-5"+hex.slice(13,16)+"-a"+hex.slice(17,20)+"-"+hex.slice(20);
+}
+export async function seedContent(pool:Pool,email:string){
+ const c=await pool.connect();
+ try{
+  await c.query("BEGIN");
+  await c.query("SELECT pg_advisory_xact_lock(hashtext('atlas-seed-content-v1'))");
+  const {rows:[author]}=await c.query("SELECT id FROM atlas_user WHERE email=$1 AND verified_at IS NOT NULL AND role IN('editor','admin')",[email.trim().toLowerCase()]);
+  if(!author)throw new Error("Verified editorial author required");
+  let created=0;
+  for(const material of initialMath){
+   const {rows:[skill]}=await c.query("SELECT id FROM curriculum_skill WHERE code=$1",[material.skill]);
+   if(!skill)throw new Error("Run official-source curriculum draft seed first");
+   const id=contentId(material.slug),family=material.family??null;
+   const {rows:[existing]}=await c.query("SELECT id,skill_id,kind,family FROM editorial_entry WHERE id=$1",[id]);
+   if(existing){
+    if(existing.skill_id!==skill.id||existing.kind!==material.kind||existing.family!==family)throw new Error("Seed entry identity drift");
+    // Do not overwrite real reviewer corrections, retirement, or published versions.
+    // The stable identity prevents repeated imports; subsequent edits belong to CMS.
+    continue;
+   }
+   await c.query("INSERT INTO editorial_entry(id,owner_id,skill_id,kind,family) VALUES($1,$2,$3,$4,$5)",[id,author.id,skill.id,material.kind,family]);
+   await c.query("INSERT INTO editorial_revision(entry_id,revision,title,author_id) VALUES($1,1,$2,$3)",[id,material.title,author.id]);
+   for(const [position,b] of material.blocks.entries()){
+    await c.query("INSERT INTO editorial_block(entry_id,revision,position,kind,body,url,rights,points) VALUES($1,1,$2,$3,$4,$5,$6,$7)",[id,position,b.kind,b.body,b.url??null,b.rights??null,b.points??null]);
+   }
+   created++;
+  }
+  await c.query("COMMIT");
+  return {created,materials:initialMath.length,publishedBySeed:0};
+ }catch(e){await c.query("ROLLBACK");throw e;}finally{c.release();}
+}
+if(import.meta.main){
+ const {DATABASE_URL,ATLAS_SEED_AUTHOR_EMAIL}=process.env;
+ if(!DATABASE_URL||!ATLAS_SEED_AUTHOR_EMAIL)throw new Error("DATABASE_URL and ATLAS_SEED_AUTHOR_EMAIL required");
+ const pool=new Pool({connectionString:DATABASE_URL});
+ try{console.log(JSON.stringify(await seedContent(pool,ATLAS_SEED_AUTHOR_EMAIL)));}finally{await pool.end();}
+}
