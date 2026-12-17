@@ -1,3 +1,4 @@
+import {researchPreference} from "./research-preference.ts";
 import {evidenceProfile} from "./evidence.ts";
 import {previewPlan,applyPlan,readPlan} from "./planner.ts";
 import {completeStudyLesson} from "./study-calendar.ts";
@@ -170,6 +171,11 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
         response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
         response.end('<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>E-mail confirmado · Atlas</title><main><h1>E-mail confirmado</h1></main></html>');
         return;
+      }
+      if(request.method==="GET" && url.pathname==="/api/v1/privacy/research"){
+        const account=await findSession(pool,token);if(!account)throw new HttpError(401);
+        if(account.role!=="student")throw new HttpError(403);
+        json(response,200,await researchPreference(pool,account.id));return;
       }
       if (request.method === "GET" && url.pathname === "/api/v1/privacy/export") {
         const account=await findSession(pool,token);
@@ -348,6 +354,13 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
       const privateForm = tokenForm && request.headers.origin === "null" &&
         request.headers["sec-fetch-site"] === "same-origin";
       if (request.headers.origin !== publicUrl.origin && !privateForm) throw new HttpError(403);
+      if(url.pathname==="/api/v1/privacy/research"){
+        const account=await findSession(pool,token);if(!account)throw new HttpError(401);
+        if(account.role!=="student")throw new HttpError(403);
+        const form=await readForm(request);
+        if(!["true","false"].includes(form.get("optedIn")??""))throw new HttpError(400);
+        json(response,200,await researchPreference(pool,account.id,form.get("optedIn")==="true"));return;
+      }
       if(url.pathname==="/api/v1/privacy/delete"){
         const account=await findSession(pool,token);
         if(!account) throw new HttpError(401);

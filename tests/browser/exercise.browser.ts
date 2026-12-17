@@ -274,6 +274,20 @@ test("photo transcription confirmation and formative partial credit use the real
       }
       await page.goto(new URL("/privacidade",publicUrl).href);
       await page.getByText("Conta de aluno autenticada.").waitFor();
+      const preference=page.getByLabel("Permitir participação opcional");
+      await preference.waitFor();
+      assert.equal(await preference.isChecked(),false);
+      await preference.check();
+      await page.getByRole("button",{name:"Salvar preferência"}).tap();
+      await page.getByText(/Preferência registrada/).waitFor();
+      await page.reload();
+      await page.getByLabel("Permitir participação opcional").waitFor();
+      assert.equal(await preference.isChecked(),true);
+      await preference.uncheck();
+      await page.getByRole("button",{name:"Salvar preferência"}).tap();
+      await page.getByText("Participação desativada.").waitFor();
+      assert.equal((await reviewer.request.get(new URL("/api/v1/privacy/research",publicUrl).href)).status(),403);
+      assert.equal((await learner.request.post(new URL("/api/v1/privacy/research",publicUrl).href,{headers:{origin:"https://unrelated.example.test"},form:{optedIn:"true"}})).status(),403);
       const downloadEvent=page.waitForEvent("download");
       await page.getByRole("link",{name:"Exportar meus dados"}).tap();
       const download=await downloadEvent;

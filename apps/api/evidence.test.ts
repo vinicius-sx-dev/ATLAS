@@ -1,3 +1,6 @@
+import {researchPreference} from "./research-preference.ts";
+import {researchCorpus} from "../../packages/db/research-export.ts";
+import {authorizeResearch} from "../../packages/db/research-authorize.ts";
 import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";
 import {test} from "node:test";
@@ -36,6 +39,27 @@ test("real evidence ledger matches source observations, isolates users and prese
   const observed=profile.skills.find(s=>s.id===skills[0])!,unknown=profile.skills.find(s=>s.id===skills[1])!;
   assert.equal(observed.objective,1);assert.equal(observed.correct,0);assert.equal(observed.memory,1);assert.ok(observed.estimatedMastery!==null&&observed.estimatedMastery<0.5);
   assert.equal(unknown.estimatedMastery,null);await assert.rejects(evidenceProfile(pool,other,goal));
+  // Optional research uses only post-authorization events.
+  const key=Buffer.alloc(32,17);
+  const corpus=()=>researchCorpus(pool,key,"TEST-ENGINEERING",true);
+  assert.equal((await researchPreference(pool,user)).optedIn,false);
+  await assert.rejects(authorizeResearch(pool,user,"TEST",new Date(Date.now()+600000)),/No student opt-in/);
+  await researchPreference(pool,user,true);
+  assert.equal((await corpus()).corpus.events.length,0);
+  await authorizeResearch(pool,user,"TEST",new Date(Date.now()+600000));
+  // Independent fixture responses, recorded in the source table after consent.
+  for(let i=0;i<2;i++){
+    const candidate=await draftDiagnosticItem(pool,{id:editor,role:"editor"},{skill:skills[0],family:randomUUID(),prompt:"Research fixture "+i,options:["A","B","C","D"],correct:0,difficulty:2,seconds:60,source:"https://example.test",rights:"Fixture"});
+    await publishDiagnosticItem(pool,{id:reviewer,role:"reviewer"},candidate.id);
+    await new Promise(r=>setTimeout(r,1100));
+    await pool.query("INSERT INTO diagnostic_response(session_id,item_id,position,selection_reason,status,choice,correct,answered_at) VALUES($1,$2,$3,'fixture','answered',0,true,now())",[session.session!.id,candidate.id,100+i]);
+  }
+  const exported=await corpus();assert.equal(exported.corpus.events.length,2);
+  assert.equal(exported.corpus.synthetic,true);assert.equal(exported.corpus.events[0].learner,exported.corpus.events[1].learner);
+  assert.notEqual(exported.corpus.events[0].item,exported.corpus.events[1].item);
+  assert.ok(!JSON.stringify(exported).includes(user));
+  await researchPreference(pool,user,false);assert.equal((await corpus()).corpus.events.length,0);
+  await researchPreference(pool,user,true);assert.equal((await corpus()).corpus.events.length,0);
   await pool.query("DELETE FROM atlas_user WHERE id=$1",[user]);
   assert.equal((await pool.query("SELECT * FROM learning_evidence_event WHERE user_id=$1",[user])).rowCount,0);
  }finally{
