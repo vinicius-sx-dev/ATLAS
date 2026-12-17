@@ -63,6 +63,11 @@ export async function contentAudit(pool:Pool){
     (SELECT count(*)::int FROM editorial_entry e JOIN editorial_revision r ON r.entry_id=e.id AND r.state='published' WHERE e.kind='resource' AND e.retired_at IS NULL) AS published_resources,
     (SELECT count(DISTINCT b.url)::int FROM editorial_block b JOIN editorial_revision r ON r.entry_id=b.entry_id AND r.revision=b.revision AND r.state='published' JOIN editorial_entry e ON e.id=b.entry_id AND e.retired_at IS NULL WHERE b.kind='figure') AS distinct_figure_links,
     (SELECT count(*)::int FROM exam_blueprint WHERE published_at IS NOT NULL AND retired_at IS NULL) AS published_partial_objective_blueprints`);
+  const {rows:cardCandidates}=await c.query<{prompt:string;answer:string}>(`SELECT f.prompt,f.answer FROM flashcard f JOIN curriculum_source s ON s.id=f.source_id
+    WHERE f.published_at IS NOT NULL AND f.retired_at IS NULL AND f.author_id IS NOT NULL AND f.reviewer_id IS NOT NULL
+    AND f.author_id<>f.reviewer_id AND s.url !~* '^https://([^/]*\\.)?(example\\.(com|org|net|test)|localhost)([:/]|$)' AND s.rights_note !~* '(unknown|desconhecid|fixture|lorem ipsum)'
+    AND f.prompt !~* 'lorem ipsum' AND f.answer !~* 'lorem ipsum'`);
+  const distinctCards=new Set(cardCandidates.map(c=>normalizePrompt(c.prompt))).size;
   const usableLessons=lessons.filter(l=>l.source_ok);
   const perSkill=skills.map(s=>{
    const validGroups=normalized.groups.filter(group=>new Set(group.map(i=>i.purpose??i.format)).size===1);
@@ -84,7 +89,7 @@ export async function contentAudit(pool:Pool){
    {metric:"higher_education_questions_verified",actual:null,target:100},
    {metric:"advanced_military_questions_verified",actual:null,target:100},
    {metric:"civil_service_questions_verified",actual:null,target:100},
-   {metric:"reviewed_flashcards_verified",actual:null,target:100},
+   {metric:"reviewed_flashcards_verified",actual:distinctCards,target:100},
    {metric:"licensed_diagrams_verified",actual:null,target:20},
    {metric:"licensed_videos_verified",actual:null,target:10},
    {metric:"licensed_readings_verified",actual:null,target:10},

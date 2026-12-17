@@ -248,6 +248,7 @@ try {
   byId("editorial-link").hidden = !staff;
   byId("matrices-link").hidden = !staff;
   byId("diagnostic-link").hidden = !staff;
+  byId("cards-link").hidden = !staff;
   byId("appeals-link").hidden = actor.role !== "reviewer" && actor.role !== "admin";
   if (editorial) {
     if (!staff) throw Object.assign(new Error("Forbidden"), { status: 403 });

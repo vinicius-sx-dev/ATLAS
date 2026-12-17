@@ -1,3 +1,4 @@
+import {seedFlashcards} from "./seed-flashcards.ts";
 import {seedContent} from "./seed-content.ts";
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
@@ -39,6 +40,9 @@ test('official-source curriculum drafts load idempotently with distinct phases a
   assert.deepEqual(await seedContent(pool,author),{created:0,materials:12,publishedBySeed:0});
   assert.equal((await pool.query("SELECT count(*)::int n FROM editorial_revision WHERE state='published'")).rows[0].n,0);
   assert.deepEqual((await pool.query("SELECT kind,count(*)::int n FROM editorial_entry GROUP BY kind ORDER BY kind")).rows,[{kind:"lesson",n:3},{kind:"open_question",n:9}]);
+  assert.deepEqual(await seedFlashcards(pool,author),{created:12,cards:12,publishedBySeed:0});
+  assert.deepEqual(await seedFlashcards(pool,author),{created:0,cards:12,publishedBySeed:0});
+  assert.equal((await pool.query("SELECT count(*)::int n FROM flashcard WHERE published_at IS NOT NULL")).rows[0].n,0);
   const rubrics=await pool.query("SELECT b.entry_id,sum(b.points)::int total FROM editorial_block b WHERE b.kind='rubric' GROUP BY b.entry_id");
   assert.equal(rubrics.rowCount,9);assert.ok(rubrics.rows.every(r=>r.total===100));
   console.log(JSON.stringify({event:'seed_draft_validation',matrixCounts:counts.rows,publications:0,replay:0}));

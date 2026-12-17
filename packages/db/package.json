@@ -11,6 +11,7 @@
     "content:coverage": "node content-audit-cli.ts",
     "content:validate": "node content-audit-cli.ts --validate",
     "seed:content": "node seed-content.ts",
+    "seed:flashcards": "node seed-flashcards.ts",
     "seed:curriculum": "node seed-curriculum.ts"
   },
   "dependencies": {

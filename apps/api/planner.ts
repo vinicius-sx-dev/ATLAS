@@ -56,6 +56,20 @@ async function compute(c:PoolClient,user:string,goal:string,input:Inputs,now:Dat
  AND NOT EXISTS(SELECT 1 FROM study_calendar_activity a JOIN study_calendar_session s ON s.id=a.session_id
  WHERE a.user_id=$1 AND a.flashcard_id=f.id AND a.review_request_id IS NULL AND s.cancelled_at IS NULL AND s.end_at>=$5 AND s.id<>ALL($4::uuid[])) ORDER BY m.due_at,f.id`,[user,goal,end,replaceIds,now]);
  const candidates:Candidate[]=cards.map(r=>({kind:"review",id:r.id,skill:r.skill_id,title:r.prompt.slice(0,120),revision:r.version,minutes:5,priority:100,due:r.due_at.toISOString(),reason:"Revisão FSRS devida"}));
+ // A first retrieval is not a due review. Introduce only after a completed
+ // lesson or independent mastery, never as evidence of the latter.
+ const eligibleNew=learning.modules.filter(m=>!m.blocked.length&&(m.mastered)).map(m=>m.id);
+ const {rows:newCards}=await c.query<{id:string;skill_id:string;prompt:string}>(`
+ SELECT f.id,f.skill_id,f.prompt FROM flashcard f JOIN student_goal_skill gs ON gs.skill_id=f.skill_id AND gs.goal_id=$2
+ WHERE f.published_at IS NOT NULL AND f.retired_at IS NULL AND f.author_id IS NOT NULL AND f.reviewer_id IS NOT NULL
+ AND (f.skill_id=ANY($5::uuid[]) OR (f.skill_id=ANY($6::uuid[]) AND EXISTS(
+   SELECT 1 FROM study_lesson_activity l JOIN editorial_entry e ON e.id=l.entry_id
+   WHERE l.user_id=$1 AND l.completed_at IS NOT NULL AND e.skill_id=f.skill_id)))
+ AND NOT EXISTS(SELECT 1 FROM learner_flashcard_memory m WHERE m.user_id=$1 AND m.flashcard_id=f.id)
+ AND NOT EXISTS(SELECT 1 FROM study_calendar_activity a JOIN study_calendar_session s ON s.id=a.session_id
+ WHERE a.user_id=$1 AND a.flashcard_id=f.id AND a.review_request_id IS NULL AND s.cancelled_at IS NULL AND s.end_at>=$4 AND s.id<>ALL($3::uuid[]))
+ ORDER BY f.id LIMIT 50`,[user,goal,replaceIds,now,eligibleNew,learning.modules.filter(m=>!m.blocked.length).map(m=>m.id)]);
+ for(const card of newCards)candidates.push({kind:"review",id:card.id,skill:card.skill_id,title:card.prompt.slice(0,120),revision:0,minutes:5,priority:45,due:null,reason:"Primeira recuperação após estudo; FSRS inicia na primeira avaliação"});
  const gaps:{skill:string;reason:string}[]=[];
  const {rows:scheduled}=await c.query<{kind:Kind;skill_id:string|null;maintenance_id:string|null}>(`SELECT a.kind,a.skill_id,a.maintenance_id FROM study_assessment_activity a JOIN study_calendar_session s ON s.id=a.session_id
   WHERE a.user_id=$1 AND a.goal_id=$2 AND a.assessment_id IS NULL AND s.cancelled_at IS NULL AND s.end_at>=$3 AND s.id<>ALL($4::uuid[])`,[user,goal,now,replaceIds]);

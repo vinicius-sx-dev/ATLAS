@@ -22,6 +22,7 @@ import { allowAuth } from "./auth-rate-limit.ts";
 import { confirmEmail, register } from "./registration.ts";
 import { createNote, listNotes, noteColors, NoteConflict, removeNote, replaceNote, restoreNote } from "./calendar-notes.ts";
 import { CurriculumError } from "../../packages/domain/curriculum.ts";
+import {listCards,draftCard,cardAction} from "./flashcard-editorial.ts";
 import { recordReview, ReviewConflict } from "./flashcard-reviews.ts";
 import { EditorialConflict, EditorialDenied, editorialAction, editorialCoverage, listEditorial, readEditorial, saveEditorial } from "./editorial.ts";
 import { draftMatrix, listMatrixEditorial, matrixAction } from "./matrix-editorial.ts";
@@ -114,6 +115,8 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
         "/privacidade": ["privacy.html", "text/html; charset=utf-8"],
         "/assets/privacy.js": ["privacy.js", "text/javascript; charset=utf-8"],
         "/diagnostico": ["diagnostic.html", "text/html; charset=utf-8"],
+        "/editorial/cartoes": ["card-editor.html", "text/html; charset=utf-8"],
+        "/assets/card-editor.js": ["card-editor.js", "text/javascript; charset=utf-8"],
         "/simulados": ["exams.html", "text/html; charset=utf-8"],
         "/editorial/simulados": ["exam-editor.html", "text/html; charset=utf-8"],
         "/assets/exams.js": ["exams.js", "text/javascript; charset=utf-8"],
@@ -328,6 +331,10 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
         const {rows}=await pool.query(`SELECT s.id,s.subject,s.title FROM curriculum_matrix_skill ms JOIN curriculum_skill s ON s.id=ms.skill_id JOIN curriculum_matrix m ON m.id=ms.matrix_id WHERE m.id=$1 AND m.published_at IS NOT NULL AND m.retired_at IS NULL ORDER BY s.subject,s.title`,[matrix]);
         json(response,200,{skills:rows});return;
       }
+      if(request.method==="GET"&&url.pathname==="/api/v1/editorial/cards"){
+        const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);
+        json(response,200,{cards:await listCards(pool,actor)});return;
+      }
       if(request.method==="GET"&&url.pathname==="/api/v1/editorial/exams"){
         const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);
         json(response,200,{blueprints:await listBlueprints(pool,actor)});return;
@@ -394,6 +401,13 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
         if(form.get("confirmation")!=="EXCLUIR") throw new HttpError(400);
         if(!await deleteStudent(pool,account.id,form.get("password")??"")) throw new HttpError(403);
         response.writeHead(204,{"Set-Cookie":sessionCookie("",secure)});response.end();return;
+      }
+      if(url.pathname==="/api/v1/editorial/cards"){
+        const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);
+        const f=await readForm(request),operation=f.get("operation");
+        if(operation==="draft"){json(response,201,await draftCard(pool,actor,{skill:f.get("skill")??"",prompt:f.get("prompt")??"",answer:f.get("answer")??"",source:f.get("source")??"",title:f.get("title")??"",publisher:f.get("publisher")??"",edition:f.get("edition")??"",rights:f.get("rights")??"",previous:f.get("previous")||undefined}));return;}
+        const id=f.get("id")??"";if(!uuid.test(id)||!["publish","retire"].includes(operation??""))throw new HttpError(400);
+        json(response,200,await cardAction(pool,actor,id,operation!));return;
       }
       if(url.pathname==="/api/v1/editorial/exams"){
         const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);
