@@ -94,6 +94,7 @@ test("versioned blueprint, scope, real exam autosave/reload, worker expiry, immu
    assert.ok(await phone.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
    const live=await read(),revision=live.attempt.revision;
    const form={operation:"save",id,revision:String(revision),position:"2",choice:"blank",flagged:"true",request:randomUUID()};
+   assert.equal((await api(uc,"/api/v1/exams",{...form,choice:"4",request:randomUUID()})).status(),409);
    const saved=await api(uc,"/api/v1/exams",form);assert.equal(saved.status(),200);
    const savedData=await saved.json();assert.equal(savedData.attempt.revision,revision+1);
    assert.equal((await (await api(uc,"/api/v1/exams",form)).json()).attempt.revision,revision+1);
@@ -124,6 +125,36 @@ test("versioned blueprint, scope, real exam autosave/reload, worker expiry, immu
    assert.equal((await pool.query("SELECT user_id,source_key,score FROM exam_source_evidence EXCEPT SELECT user_id,source_key,score FROM learning_evidence_event")).rowCount,0);
    await desktop.reload();await desktop.getByText("1 acertos de 2 · 0 erros · 1 em branco").waitFor();
    if(process.env.ATLAS_BROWSER_EVIDENCE)await desktop.screenshot({path:join(process.env.ATLAS_BROWSER_EVIDENCE,"simulado-desktop.png"),fullPage:true});
+   // Five-option forms do not borrow four-option questions from any pool.
+   await edit.goto(new URL("/editorial/diagnostico",url).href);
+   await edit.locator('select[name=skill]').selectOption(skills[0]);
+   await edit.getByLabel("Finalidade").selectOption("simulation");
+   await edit.getByLabel("Família").fill("five-option-fixture");
+   await edit.getByLabel("Enunciado").fill("Questão exclusiva com cinco alternativas");
+   for(let i=0;i<5;i++)await edit.locator('input[name=option]').nth(i).fill("Resposta "+String.fromCharCode(65+i));
+   await edit.getByLabel("Gabarito").selectOption("4");
+   await edit.getByLabel("Solução explicada e erro dos distratores").fill("Fixture de teste: alternativa E é a esperada.");
+   await edit.getByLabel("Fonte URL").fill("https://example.test");
+   await edit.getByLabel("Direitos e autoria").fill("Fixture exclusiva de teste");
+   await edit.getByRole("button",{name:"Enviar para revisão independente"}).click();
+   await edit.getByText("Item enviado.").waitFor();
+   await rc.request.post(new URL("/api/v1/editorial/diagnostic",url).href,{headers:{origin:url.origin},form:{operation:"publish",id:(await pool.query("SELECT id FROM diagnostic_item WHERE family='five-option-fixture'")).rows[0].id}}).then(r=>assert.equal(r.status(),200));
+   const create5=await api(ec,"/api/v1/editorial/exams",{operation:"draft",matrix,title:"Forma parcial de cinco alternativas",kind:"institutional_partial_objective",minutes:"330",optionCount:"5",source:"https://example.test",rights:"Fixture exclusiva de teste",scope:"Formato parcial sem alegar equivalência institucional.",skill:skills[0],difficulty:"1",quantity:"1"});
+   assert.equal(create5.status(),201);const five=(await create5.json()).id;
+   assert.equal((await api(rc,"/api/v1/editorial/exams",{operation:"publish",id:five})).status(),200);
+   await phone.goto(new URL("/simulados",url).href);
+   const card=phone.locator("article").filter({has:phone.getByRole("heading",{name:"Forma parcial de cinco alternativas · v1"})});
+   await card.getByRole("button",{name:"Iniciar simulado"}).click();
+   await phone.getByRole("radio",{name:"E. Resposta E",exact:true}).check();
+   await phone.getByText("1 de 1 respondidas",{exact:true}).waitFor();
+   const fiveId=new URL(phone.url()).searchParams.get("id")!;
+   await phone.getByRole("button",{name:"Entregar prova",exact:true}).click();
+   await phone.getByRole("button",{name:"Confirmar entrega definitiva"}).click();
+   await phone.getByText("1 acertos de 1 · 0 erros · 0 em branco").waitFor();
+   const {rows:[fiveRecord]}=await pool.query("SELECT cardinality(i.options) n,i.choice,i.correct_index,extract(epoch FROM a.deadline_at-a.started_at)::int duration FROM exam_attempt_item i JOIN exam_attempt a ON a.id=i.attempt_id WHERE a.id=$1",[fiveId]);
+   assert.deepEqual(fiveRecord,{n:5,choice:4,correct_index:4,duration:19800});
+   await assert.rejects(pool.query("UPDATE exam_blueprint SET option_count=4 WHERE id=$1",[five]),/immutable/);
+   console.log(JSON.stringify({event:"five_option_exam",...fiveRecord}));
    assert.deepEqual(errors,[]);
   }finally{await browser.close();}
  }finally{

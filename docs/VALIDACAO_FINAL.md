@@ -215,3 +215,44 @@ concluiu success. O novo clone ainda necessita reexecução integral.
 [unit](evidencias/6dc3ee8/unit.log.txt),
 [browser com falha](evidencias/6dc3ee8/browser.log.txt),
 [reexecuções nativas](evidencias/6dc3ee8/native-recheck.log.txt).
+
+### C10 — reconstrução, navegadores e restauração verificados
+
+O run remoto [50123288210](https://github.com/vinicius-sx-dev/ATLAS/actions/runs/50123288210),
+SHA 6dc3ee854b85cc4311dc71430274694d3b641281, concluiu success em checks
+154550866097, Compose 154550866144 e PyTorch 154550865408. O log do
+job checks confirmou 15/15 browser, native Web Push real e duas
+restaurações, inclusive dos dados produzidos pela jornada única:
+`{"event":"journey_restore","sha256":"26cbf3738b5714657dcdafb2ab255ea9710c0f7018a738550a89487e59604029","bytes":256389,"reconciled":true,"checks":7}`.
+O backup foi isolado e a conta de teste foi excluída após reconciliação.
+
+No SHA posterior 71999034eb516e20a7d5fc8f72097f310dc4831d, clone
+remoto novo em `/tmp/atlas-clean-build`, dependências congeladas com store
+novo (72 pacotes), 33 migrations e replay zero, TypeScript exit 0, 31
+testes Node pass/3 skips condicionais, seed isolado 1/1 e **15/15
+fluxos Chromium/Firefox reais**, sem falha. A auditoria de conteúdo
+retornou 1 intencionalmente, porque o corpus ainda não atende C06.
+[Install](evidencias/7199903/install.log.txt),
+[migrations](evidencias/7199903/migrations.log.txt),
+[unit](evidencias/7199903/unit.log.txt),
+[seed](evidencias/7199903/seed.log.txt),
+[browser](evidencias/7199903/browser.log.txt),
+[content gate](evidencias/7199903/content.log.txt),
+[checksum](evidencias/7199903/SHA256SUMS.txt).
+A CI do SHA posterior ainda deve concluir para atribuir aprovação C10
+ao SHA atual; o run anterior comprova restore e Compose.
+
+### Formatos objetivos de simulado
+
+Migration 0034: banco objetivo de simulados suporta quatro ou cinco
+alternativas, sem mudar a política dos demais pools. Cada blueprint
+congela o número de alternativas (padrão anterior quatro), e o seletor
+e o trigger de snapshot exigem esse número; uma resposta E não é aceita
+por uma questão de quatro alternativas. A duração de blueprint suporta
+até seis horas, sem alegar réplica de uma banca. Teste real Chromium
+publicou questão com cinco alternativas via CMS, publicou um blueprint
+parcial de 330 minutos via API com revisão independente, respondeu E
+e entregou com nota correta; quantidade e duração verificadas no banco.
+[Log](evidencias/five-option-exam/browser.log.txt). Este é suporte técnico
+de formato; a réplica institucional completa mista e templates oficiais
+ainda não foram entregues. C04 permanece REPROVADO.

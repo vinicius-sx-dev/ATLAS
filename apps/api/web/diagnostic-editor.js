@@ -18,5 +18,12 @@ async function load(){
   if(!item.published_at&&actor.id!==item.author_id&&['reviewer','admin'].includes(actor.role)){const b=node('button','Publicar após revisão');b.onclick=async()=>{try{await request(endpoint,{operation:'publish',id:item.id});await load();}catch(e){status(e.message);}};article.append(b);}
   el('items').append(article);}
 }
-el('draft').onsubmit=async e=>{e.preventDefault();try{await request(endpoint,new FormData(e.target));await load();e.target.reset();status('Item enviado.');}catch(e){status(e.message);}};
+function formatOptions(){
+ const f=el('draft'),show=f.elements.purpose.value==='simulation';
+ el('fifth-label').hidden=!show;el('fifth-label').querySelector('input').disabled=!show;
+ const fifth=f.elements.correct.querySelector('option[value="4"]'); fifth.hidden=!show;fifth.disabled=!show;
+ if(!show&&f.elements.correct.value==='4')f.elements.correct.value='0';
+}
+el('draft').elements.purpose.onchange=formatOptions;
+el('draft').onsubmit=async e=>{e.preventDefault();try{const data=new FormData(e.target),options=data.getAll("option");if(options.length===5&&!String(options[4]).trim()){data.delete("option");for(const option of options.slice(0,4))data.append("option",option);}await request(endpoint,data);await load();e.target.reset();formatOptions();status('Item enviado.');}catch(e){status(e.message);}};
 try{actor=await request('/api/v1/session');if(['reviewer','admin'].includes(actor.role))el('correction-panel').hidden=false;if(['editor','admin'].includes(actor.role)){el('draft').hidden=false;for(const s of (await request('/api/v1/editorial/skills')).skills){const o=node('option',s.title);o.value=s.id;el('draft').elements.skill.append(o);}}await load();}catch(e){status('Acesso editorial necessário. '+e.message);}

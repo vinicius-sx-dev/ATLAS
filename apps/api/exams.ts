@@ -8,7 +8,7 @@ type Kind="personalized_objective"|"institutional_partial_objective";
 const hash=(input:unknown)=>createHash("sha256").update(JSON.stringify(input)).digest("hex");
 const time=(clock:Date|(()=>Date))=>typeof clock==="function"?clock():clock;
 const uuid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
-type Blueprint={id:string;matrix_id:string;title:string;version:number;kind:Kind;duration_seconds:number;author_id:string;published_at:Date|null;retired_at:Date|null};
+type Blueprint={id:string;matrix_id:string;title:string;version:number;kind:Kind;duration_seconds:number;option_count:number;author_id:string;published_at:Date|null;retired_at:Date|null};
 type Item=ExamCandidate&{prompt:string;options:string[];correct_index:number;source_url:string;rights:string;solution:string|null};
 type Attempt={id:string;user_id:string;goal_id:string;blueprint_id:string;status:string;revision:number;started_at:Date;deadline_at:Date;finished_at:Date|null;form_sha256:string};
 async function transaction<T>(pool:Pool,run:(c:PoolClient)=>Promise<T>){
@@ -19,11 +19,11 @@ async function quotas(c:PoolClient,blueprint:string){
 }
 async function candidates(c:PoolClient,b:Blueprint,user:string|null){
  return (await c.query<Item>(`SELECT i.id,i.skill_id,i.family,i.difficulty,i.expected_seconds,i.prompt,i.options,i.correct_index,i.source_url,i.rights,i.solution
- FROM diagnostic_item i WHERE purpose='simulation' AND published_at IS NOT NULL
+ FROM diagnostic_item i WHERE purpose='simulation' AND published_at IS NOT NULL AND cardinality(i.options)=$3
  AND EXISTS(SELECT 1 FROM exam_blueprint_quota q WHERE q.blueprint_id=$1 AND q.skill_id=i.skill_id AND q.difficulty=i.difficulty)
  AND NOT EXISTS(SELECT 1 FROM objective_family_exposure e WHERE e.user_id=$2 AND e.family=i.family)
  AND NOT EXISTS(SELECT 1 FROM editorial_entry e WHERE e.kind='open_question' AND e.family=i.family)
- ORDER BY i.id`,[b.id,user])).rows;
+ ORDER BY i.id`,[b.id,user,b.option_count])).rows;
 }
 async function select(c:PoolClient,b:Blueprint,user:string|null,seed:string){
  const q=await quotas(c,b.id),items=await candidates(c,b,user);
@@ -36,17 +36,17 @@ async function select(c:PoolClient,b:Blueprint,user:string|null,seed:string){
  if(form.reduce((sum,i)=>sum+i.expected_seconds,0)>b.duration_seconds)throw new ExamConflict("EXAM_DURATION_INSUFFICIENT");
  return form;
 }
-export async function draftBlueprint(pool:Pool,actor:Actor,input:{matrix:string;title:string;kind:string;duration:number;source:string;rights:string;scope:string;quotas:Quota[]}){
+export async function draftBlueprint(pool:Pool,actor:Actor,input:{matrix:string;title:string;kind:string;duration:number;optionCount?:number;source:string;rights:string;scope:string;quotas:Quota[]}){
  if(!["editor","admin"].includes(actor.role))throw new EditorialDenied();
  const url=URL.parse(input.source);
- if(!uuid.test(input.matrix)||!input.title.trim()||input.title.length>160||!["personalized_objective","institutional_partial_objective"].includes(input.kind)||!Number.isInteger(input.duration)||input.duration<300||input.duration>14400||!url||url.protocol!=="https:"||url.username||url.password||input.source.length>2048||input.rights.trim().length<8||input.rights.length>1000||input.scope.trim().length<20||input.scope.length>2000||!input.quotas.length||input.quotas.length>180||input.quotas.some(q=>!uuid.test(q.skill_id)||![1,2,3].includes(q.difficulty)||!Number.isInteger(q.quantity)||q.quantity<1||q.quantity>40)||new Set(input.quotas.map(q=>q.skill_id+":"+q.difficulty)).size!==input.quotas.length||input.quotas.reduce((n,q)=>n+q.quantity,0)>180)throw new RangeError("INVALID_EXAM_BLUEPRINT");
+ if(!uuid.test(input.matrix)||!input.title.trim()||input.title.length>160||!["personalized_objective","institutional_partial_objective"].includes(input.kind)||!Number.isInteger(input.duration)||input.duration<300||input.duration>21600||![4,5].includes(input.optionCount??4)||!url||url.protocol!=="https:"||url.username||url.password||input.source.length>2048||input.rights.trim().length<8||input.rights.length>1000||input.scope.trim().length<20||input.scope.length>2000||!input.quotas.length||input.quotas.length>180||input.quotas.some(q=>!uuid.test(q.skill_id)||![1,2,3].includes(q.difficulty)||!Number.isInteger(q.quantity)||q.quantity<1||q.quantity>40)||new Set(input.quotas.map(q=>q.skill_id+":"+q.difficulty)).size!==input.quotas.length||input.quotas.reduce((n,q)=>n+q.quantity,0)>180)throw new RangeError("INVALID_EXAM_BLUEPRINT");
  return transaction(pool,async c=>{
   await c.query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))",[JSON.stringify([input.matrix,input.title.trim()])]); // stable lock per blueprint series
   if(!(await c.query("SELECT 1 FROM curriculum_matrix WHERE id=$1 AND published_at IS NOT NULL AND retired_at IS NULL",[input.matrix])).rowCount)throw new ExamConflict("MATRIX_UNAVAILABLE");
   const distinct=[...new Set(input.quotas.map(q=>q.skill_id))];
   if((await c.query("SELECT skill_id FROM curriculum_matrix_skill WHERE matrix_id=$1 AND skill_id=ANY($2::uuid[])",[input.matrix,distinct])).rowCount!==distinct.length)throw new ExamConflict("EXAM_QUOTA_OUTSIDE_MATRIX");
-  const {rows:[b]}=await c.query(`INSERT INTO exam_blueprint(matrix_id,title,version,kind,duration_seconds,source_url,rights_note,scope_note,author_id)
-  SELECT $1,$2,coalesce(max(version),0)+1,$3,$4,$5,$6,$7,$8 FROM exam_blueprint WHERE matrix_id=$1 AND title=$2 RETURNING id,version`,[input.matrix,input.title.trim(),input.kind,input.duration,url.href,input.rights.trim(),input.scope.trim(),actor.id]);
+  const {rows:[b]}=await c.query(`INSERT INTO exam_blueprint(matrix_id,title,version,kind,duration_seconds,source_url,rights_note,scope_note,author_id,option_count)
+  SELECT $1,$2,coalesce(max(version),0)+1,$3,$4,$5,$6,$7,$8,$9 FROM exam_blueprint WHERE matrix_id=$1 AND title=$2 RETURNING id,version`,[input.matrix,input.title.trim(),input.kind,input.duration,url.href,input.rights.trim(),input.scope.trim(),actor.id,input.optionCount??4]);
   for(const q of input.quotas)await c.query("INSERT INTO exam_blueprint_quota VALUES($1,$2,$3,$4,$5)",[b.id,input.matrix,q.skill_id,q.difficulty,q.quantity]);
   return b;
  });
@@ -113,7 +113,7 @@ export async function examCatalog(pool:Pool,user:string,goal:string,clock:Date|(
  return transaction(pool,async c=>{
   await lockUser(c,user);const now=time(clock);await active(c,user,now);
   if(!(await c.query("SELECT 1 FROM student_goal WHERE id=$1 AND user_id=$2",[goal,user])).rowCount)throw new EditorialDenied();
-  const {rows:blueprints}=await c.query(`SELECT b.id,b.title,b.version,b.kind,b.duration_seconds,b.scope_note,b.source_url,
+  const {rows:blueprints}=await c.query(`SELECT b.id,b.title,b.version,b.kind,b.duration_seconds,b.option_count,b.scope_note,b.source_url,
    (SELECT sum(quantity)::int FROM exam_blueprint_quota WHERE blueprint_id=b.id) AS questions,
    NOT EXISTS(SELECT 1 FROM exam_blueprint_quota q WHERE q.blueprint_id=b.id AND NOT EXISTS(SELECT 1 FROM student_goal_skill s WHERE s.goal_id=g.id AND s.skill_id=q.skill_id)) AS in_scope
    FROM exam_blueprint b JOIN student_goal g ON g.matrix_id=b.matrix_id WHERE g.id=$1 AND b.published_at IS NOT NULL AND b.retired_at IS NULL ORDER BY b.title,b.version`,[goal]);
@@ -157,8 +157,8 @@ export async function updateExam(pool:Pool,user:string,input:{id:string;operatio
   if(a.status!=="active")return view(c,user,a.id,now);
   if(a.revision!==input.revision)throw new ExamConflict("STALE_EXAM");
   if(input.operation==="save"){
-   if(!Number.isInteger(input.position)||input.position!<1||![null,0,1,2,3].includes(input.choice!)||typeof input.flagged!=="boolean")throw new RangeError("INVALID_EXAM_RESPONSE");
-   const updated=await c.query("UPDATE exam_attempt_item SET choice=$3,flagged=$4,answered_at=CASE WHEN $3::int IS NULL THEN NULL ELSE $5::timestamptz END WHERE attempt_id=$1 AND position=$2",[a.id,input.position,input.choice,input.flagged,now]);
+   if(!Number.isInteger(input.position)||input.position!<1||![null,0,1,2,3,4].includes(input.choice!)||typeof input.flagged!=="boolean")throw new RangeError("INVALID_EXAM_RESPONSE");
+   const updated=await c.query("UPDATE exam_attempt_item SET choice=$3,flagged=$4,answered_at=CASE WHEN $3::int IS NULL THEN NULL ELSE $5::timestamptz END WHERE attempt_id=$1 AND position=$2 AND ($3::int IS NULL OR $3<cardinality(options))",[a.id,input.position,input.choice,input.flagged,now]);
    if(!updated.rowCount)throw new ExamConflict("EXAM_ITEM_UNAVAILABLE");
    await c.query("UPDATE exam_attempt SET revision=revision+1 WHERE id=$1",[a.id]);
   }else if(input.operation==="submit")await settle(c,a,now);

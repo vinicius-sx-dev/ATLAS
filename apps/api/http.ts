@@ -434,7 +434,7 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
         if(operation!=="draft")throw new HttpError(400);
         const skills=f.getAll("skill"),difficulty=f.getAll("difficulty"),quantity=f.getAll("quantity");
         if(skills.length!==difficulty.length||skills.length!==quantity.length)throw new HttpError(400);
-        json(response,201,await draftBlueprint(pool,actor,{matrix:f.get("matrix")??"",title:f.get("title")??"",kind:f.get("kind")??"",duration:Number(f.get("minutes"))*60,source:f.get("source")??"",rights:f.get("rights")??"",scope:f.get("scope")??"",quotas:skills.map((skill_id,i)=>({skill_id,difficulty:Number(difficulty[i]),quantity:Number(quantity[i])}))}));return;
+        json(response,201,await draftBlueprint(pool,actor,{matrix:f.get("matrix")??"",title:f.get("title")??"",kind:f.get("kind")??"",duration:Number(f.get("minutes"))*60,optionCount:f.has("optionCount")?Number(f.get("optionCount")):4,source:f.get("source")??"",rights:f.get("rights")??"",scope:f.get("scope")??"",quotas:skills.map((skill_id,i)=>({skill_id,difficulty:Number(difficulty[i]),quantity:Number(quantity[i])}))}));return;
       }
       if(url.pathname==="/api/v1/exams"){
         const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);
@@ -448,7 +448,7 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
         const id=f.get("id")??"",revision=Number(f.get("revision"));
         if(!uuid.test(id)||!Number.isInteger(revision)||revision<1||revision>=2147483647||(operation!=="save"&&operation!=="submit"))throw new HttpError(400);
         const position=Number(f.get("position")),choice=f.get("choice"),flagged=f.get("flagged");
-        if(operation==="save"&&(!Number.isInteger(position)||position<1||!["blank","0","1","2","3"].includes(choice??"")||!["true","false"].includes(flagged??"")))throw new HttpError(400);
+        if(operation==="save"&&(!Number.isInteger(position)||position<1||!["blank","0","1","2","3","4"].includes(choice??"")||!["true","false"].includes(flagged??"")))throw new HttpError(400);
         json(response,200,await updateExam(pool,actor.id,{id,operation,request:requestId,revision,...(operation==="save"?{position,choice:choice==="blank"?null:Number(choice),flagged:flagged==="true"}:{})},calendarClock));return;
       }
       if(url.pathname==="/api/v1/editorial/evidence-correction"){
