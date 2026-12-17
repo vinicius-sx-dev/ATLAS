@@ -91,10 +91,20 @@ test('diagnostic editorial review, scope, mobile/desktop response divergence, mi
    const correctionUrl=new URL('/api/v1/editorial/evidence-correction',publicUrl).href;
    const correction={event,request:randomUUID(),score:'void',reason:'Independent engineering review invalidated this observation.'};
    assert.equal((await second.context().request.post(correctionUrl,{headers:{origin:publicUrl.origin},form:correction})).status(),403);
+   await second.goto(new URL('/perfil',publicUrl).href);
+   await second.getByText('Observações objetivas e identificadores para revisão').click();
+   await second.getByText(new RegExp('Evidência '+event+' · versão 1')).waitFor();
+   await reviewer.getByLabel('Identificador da evidência').fill(event);
+   await reviewer.getByLabel('Resultado verificado').selectOption('void');
+   await reviewer.getByLabel('Justificativa da retificação').fill(correction.reason);
+   await reviewer.getByRole('button',{name:'Registrar retificação'}).click();
+   await reviewer.getByText(/Retificação registrada · evidência .* versão 2/).waitFor();
+   const applied=await pool.query("SELECT request_id FROM objective_evidence_correction WHERE prior_event_id=$1",[event]);
+   correction.request=applied.rows[0].request_id;
    const changed=await reviewer.context().request.post(correctionUrl,{headers:{origin:publicUrl.origin},form:correction});
    assert.equal(changed.status(),200);assert.equal((await changed.json()).version,2);
    assert.equal((await reviewer.context().request.post(correctionUrl,{headers:{origin:publicUrl.origin},form:correction})).status(),200);
-   await second.reload();
+   await second.goto(new URL("/diagnostico",publicUrl).href);
    await second.getByText(/Álgebra teste: Não avaliado/).waitFor();
    // Simulate budget expiry with injected clock and a distinct goal/learner with fresh families.
    const extraGoal=(await pool.query(`INSERT INTO student_goal(user_id,matrix_id,target_date) VALUES($1,$2,'2030-01-01') RETURNING id`,[ids[1],matrix])).rows[0].id;
