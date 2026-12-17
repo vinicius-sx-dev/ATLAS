@@ -99,7 +99,7 @@ test('diagnostic editorial review, scope, mobile/desktop response divergence, mi
    await reviewer.getByLabel('Justificativa da retificação').fill(correction.reason);
    await reviewer.getByRole('button',{name:'Registrar retificação'}).click();
    await reviewer.getByText(/Retificação registrada · evidência .* versão 2/).waitFor();
-   const applied=await pool.query("SELECT request_id FROM objective_evidence_correction WHERE prior_event_id=$1",[event]);
+   const applied=await pool.query("SELECT a.request_id FROM objective_evidence_correction a JOIN learning_evidence_event e ON e.id=a.prior_event_id WHERE e.review_token=$1",[event]);
    correction.request=applied.rows[0].request_id;
    const changed=await reviewer.context().request.post(correctionUrl,{headers:{origin:publicUrl.origin},form:correction});
    assert.equal(changed.status(),200);assert.equal((await changed.json()).version,2);

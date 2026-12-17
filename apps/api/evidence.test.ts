@@ -39,7 +39,7 @@ test("real evidence ledger matches source observations, isolates users and prese
   const observed=profile.skills.find(s=>s.id===skills[0])!,unknown=profile.skills.find(s=>s.id===skills[1])!;
   assert.equal(observed.objective,1);assert.equal(observed.correct,0);assert.equal(observed.memory,1);assert.ok(observed.estimatedMastery!==null&&observed.estimatedMastery<0.5);
   assert.equal(unknown.estimatedMastery,null);await assert.rejects(evidenceProfile(pool,other,goal));
-  const event=(await pool.query("SELECT id FROM current_learning_evidence WHERE user_id=$1 AND source_kind='diagnostic'",[user])).rows[0].id;
+  const event=(await pool.query("SELECT review_token FROM current_learning_evidence WHERE user_id=$1 AND source_kind='diagnostic'",[user])).rows[0].review_token;
   const reason="Independent verification of response scoring.";
   const correction={event,request:randomUUID(),score:1 as const,reason};
   await assert.rejects(correctObjectiveEvidence(pool,{id:other,role:"student"},correction));

@@ -77,11 +77,11 @@ Teste sintético verifica registro idempotente, rejeição de promoção, adulte
 ### Retificação de observação objetiva (migração 0023)
 
 A API autenticada `POST /api/v1/editorial/evidence-correction` aceita formulário
-`event` (identificador da versão corrente da evidência), `request` (UUID
+`event` (UUID opaco da versão corrente da evidência, não o ID sequencial interno), `request` (UUID
 idempotente), `score` (0, 1 ou `void`) e `reason` (justificativa independente,
 20–2000 caracteres). Apenas revisor/administrador verificado pode retificar;
 não há busca pública por identificador. O aluno obtém identificadores das suas
-próprias observações em `GET /api/v1/evidence?goal=...` (campo
+próprias observações no perfil, ou em `GET /api/v1/evidence?goal=...` (campo
 `objectiveEvents`) e pode fornecê-los ao responsável pela revisão. A
 transação serializa as mudanças pela identidade do aluno, recusa versões
 obsoletas, mantém a resposta original e acrescenta a nova versão ao ledger
