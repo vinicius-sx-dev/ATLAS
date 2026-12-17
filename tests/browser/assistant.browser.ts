@@ -18,6 +18,7 @@ test("assistant uses actual owner-scoped tools and refuses an injected user ID",
   const other = randomUUID();
   const source = randomUUID();
   const matrix = randomUUID();
+  const foreignSkill=randomUUID();
   const password = "assistant browser fixture";
   const cases = [
     {id:"hours", name:"get_study_time", args:{from:"2030-01-01",through:"2030-01-01",timezone:"UTC"}},
@@ -39,6 +40,8 @@ test("assistant uses actual owner-scoped tools and refuses an injected user ID",
       output = fixtures.map((fixture) => ({
         type:"function_call",call_id:fixture.id,name:fixture.name,arguments:JSON.stringify(fixture.args),
       }));
+    } else if(!returns.some((r:{call_id:string})=>r.call_id==="outside")){
+      output=[{type:"function_call",call_id:"outside",name:"get_skill_evidence",arguments:JSON.stringify({skillId:foreignSkill})}];
     } else {
       toolResults = new Map(returns.map((item: {call_id:string;output:string}) => [item.call_id,JSON.parse(item.output)]));
       output = [{type:"message",content:[{type:"output_text",text:"Você registrou 1 hora nas sessões agendadas do dia. Abra o calendário."}]}];
@@ -78,6 +81,9 @@ test("assistant uses actual owner-scoped tools and refuses an injected user ID",
         '2030-01-01 09:00Z'::timestamptz+seq*interval '30 seconds'
       FROM study_session_timer t CROSS JOIN LATERAL generate_series(1,(t.verified_ms/30000)::int) seq
       WHERE t.user_id=ANY($1::uuid[])`,[[user,other]]);
+    await pool.query("INSERT INTO curriculum_skill(id,code,subject,title) VALUES($1,$1::uuid::text,'Teste','Habilidade externa')",[foreignSkill]);
+    await pool.query("INSERT INTO curriculum_matrix_skill(matrix_id,skill_id,source_locator) VALUES($1,$2,'fixture')",[matrix,foreignSkill]);
+    await pool.query("INSERT INTO student_goal_skill(goal_id,matrix_id,skill_id) SELECT id,matrix_id,$2 FROM student_goal WHERE user_id=$1",[other,foreignSkill]);
     const {rows:[session]} = await pool.query<{id:string}>("SELECT id FROM study_calendar_session WHERE user_id=$1",[user]);
     sessionId = session.id;
     await new Promise<void>((resolve,reject) => { upstream.once("error",reject); upstream.listen(0,"127.0.0.1",resolve); });
@@ -112,6 +118,7 @@ test("assistant uses actual owner-scoped tools and refuses an injected user ID",
       assert.equal(await page.getByRole("link",{name:"Calendário",exact:true}).getAttribute("href"),"/");
       assert.deepEqual(toolResults?.get("hours"),{verified_ms:"3600000",sessions:1,unattributed_historical_ms:"0",range_basis:"verified_interval",manual_time_included:false});
       assert.deepEqual(toolResults?.get("control"),{error:"TOOL_UNAVAILABLE"});
+      assert.deepEqual(toolResults?.get("outside"),{error:"TOOL_UNAVAILABLE"});
       const conversation = new URL(page.url()).searchParams.get("conversa");
       assert.ok(conversation);
       const audit = await pool.query("SELECT tool_name,status FROM assistant_tool_audit WHERE conversation_id=$1 ORDER BY id",[conversation]);
@@ -120,6 +127,7 @@ test("assistant uses actual owner-scoped tools and refuses an injected user ID",
         {tool_name:"rejected",status:"rejected"},
         {tool_name:"get_help_route",status:"ok"},
         {tool_name:"propose_session_move",status:"ok"},
+        {tool_name:"get_skill_evidence",status:"rejected"},
       ]);
       const { rows: [before] } = await pool.query<{start_at:Date}>("SELECT start_at FROM study_calendar_session WHERE id=$1",[sessionId]);
       assert.equal(before.start_at.toISOString(),"2030-01-01T09:00:00.000Z");
@@ -156,8 +164,10 @@ test("assistant uses actual owner-scoped tools and refuses an injected user ID",
     if (server?.listening) await new Promise<void>((resolve) => server!.close(() => resolve()));
     if (upstream.listening) await new Promise<void>((resolve) => upstream.close(() => resolve()));
     await pool.query("DELETE FROM atlas_user WHERE id=ANY($1::uuid[])",[[user,other]]);
+    await pool.query("DELETE FROM curriculum_matrix_skill WHERE matrix_id=$1",[matrix]);
     await pool.query("DELETE FROM curriculum_matrix WHERE id=$1",[matrix]);
     await pool.query("DELETE FROM curriculum_source WHERE id=$1",[source]);
+    await pool.query("DELETE FROM curriculum_skill WHERE id=$1",[foreignSkill]);
     await pool.end();
   }
 });

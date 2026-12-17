@@ -128,6 +128,7 @@ async function readTool(pool: Pool, user: string, conversation: string, name: To
     case "get_skill_evidence": {
       const skill = String(args.skillId);
       if (!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(skill)) throw new RangeError("INVALID_SKILL");
+      if(!(await pool.query("SELECT 1 FROM student_goal_skill gs JOIN student_goal g ON g.id=gs.goal_id WHERE g.user_id=$1 AND gs.skill_id=$2 LIMIT 1",[user,skill])).rowCount)throw new RangeError("SKILL_OUTSIDE_GOAL");
       const {rows} = await pool.query(`
         SELECT e.skill_id,a.id AS attempt_id,v.score,v.created_at,(v.assessor_id IS NOT NULL) AS human_reviewed
         FROM open_attempt_evidence e JOIN open_attempt a ON a.id=e.attempt_id
