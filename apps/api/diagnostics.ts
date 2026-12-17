@@ -3,10 +3,11 @@ import {diagnosticPolicy, diagnosticProfile, selectDiagnostic, type Candidate, t
 import {EditorialDenied} from './editorial.ts';
 export class DiagnosticConflict extends Error {}
 type Actor = {id:string;role:string};
-export async function diagnosticItems(pool:Pool,actor:Actor) {
+export async function diagnosticItems(pool:Pool,actor:Actor,page={offset:0,limit:100,query:""}) {
   if (!['editor','reviewer','admin'].includes(actor.role)) throw new EditorialDenied();
-  return (await pool.query(`SELECT d.*,s.title AS skill FROM diagnostic_item d JOIN curriculum_skill s ON s.id=d.skill_id
-    WHERE $1::text<>'editor' OR d.author_id=$2 ORDER BY d.published_at NULLS FIRST,d.id LIMIT 200`,[actor.role,actor.id])).rows;
+  const {rows}=await pool.query(`SELECT d.*,s.title AS skill FROM diagnostic_item d JOIN curriculum_skill s ON s.id=d.skill_id
+    WHERE ($1::text<>'editor' OR d.author_id=$2) AND ($3='' OR strpos(lower(concat_ws(' ',d.prompt,d.family,s.title,d.purpose)),lower($3))>0) ORDER BY d.published_at NULLS FIRST,d.id LIMIT $4 OFFSET $5`,[actor.role,actor.id,page.query,page.limit+1,page.offset]);
+  return {items:rows.slice(0,page.limit),hasMore:rows.length>page.limit,offset:page.offset};
 }
 export async function draftDiagnosticItem(pool:Pool,actor:Actor,input:{skill:string;family:string;prompt:string;options:string[];correct:number;difficulty:number;seconds:number;source:string;rights:string;solution:string;purpose?:string;dimension?:string}) {
   if (!['editor','admin'].includes(actor.role)) throw new EditorialDenied();

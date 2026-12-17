@@ -89,6 +89,11 @@ function json(response: ServerResponse, status: number, data: object): void {
   response.end(JSON.stringify(data));
 }
 
+function catalogPage(url:URL){
+  const offset=Number(url.searchParams.get("offset")??0),limit=Number(url.searchParams.get("limit")??100),query=url.searchParams.get("query")?.trim()??"";
+  if(!Number.isSafeInteger(offset)||offset<0||offset>1000000||!Number.isSafeInteger(limit)||limit<1||limit>200||query.length>200)throw new HttpError(400);
+  return {offset,limit,query};
+}
 export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, grading: (GradingProvider & ChatProvider) | null = null, calendarClock: () => Date = () => new Date()) {
   const secure = publicUrl.protocol === "https:";
   if (!secure && (process.env.NODE_ENV === "production" || publicUrl.protocol !== "http:")) {
@@ -315,7 +320,7 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
         }
         const kind = url.searchParams.get("kind");
         if (kind !== "lesson" && kind !== "open_question" && kind !== "resource") throw new HttpError(400);
-        json(response, 200, { entries: await listEditorial(pool, kind, actor) });
+        json(response, 200, await listEditorial(pool, kind, actor,catalogPage(url)));
         return;
       }
       if (request.method === "GET" && url.pathname === "/api/v1/editorial/matrices") {
@@ -363,7 +368,7 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
       }
       if(request.method==="GET" && url.pathname==="/api/v1/editorial/diagnostic") {
         const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);
-        json(response,200,{items:await diagnosticItems(pool,actor)});return;
+        json(response,200,await diagnosticItems(pool,actor,catalogPage(url)));return;
       }
       if(request.method==="GET"&&url.pathname==="/api/v1/planner"){
         const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);

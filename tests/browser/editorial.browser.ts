@@ -69,7 +69,7 @@ test("editor drafts structured lesson, independent reviewer publishes and studen
       const privateView = await student.context().request.get(new URL("/api/v1/editorial?kind=lesson", publicUrl).href);
       assert.equal(privateView.status(), 403);
       const draftList = await student.context().request.get(new URL("/api/v1/materials?kind=lesson", publicUrl).href);
-      assert.deepEqual(await draftList.json(), { entries: [] });
+      assert.deepEqual(await draftList.json(), { entries: [], hasMore: false, offset: 0 });
 
       await reviewer.goto(new URL("/editorial", publicUrl).href);
       await reviewer.getByRole("button", { name: /Derivada de uma potência.*Em revisão/ }).click();
@@ -156,6 +156,12 @@ test("editor drafts structured lesson, independent reviewer publishes and studen
         await student.getByRole("heading", { name: item.title, exact: true }).waitFor();
         assert.equal(await student.getByRole("heading", { name: "Critério da rubrica" }).count(), 0);
       }
+      await student.getByLabel("Buscar materiais").fill("Obra de cálculo");
+      await student.getByRole("button",{name:"Buscar",exact:true}).click();
+      await student.getByRole("button",{name:/Obra de cálculo/}).waitFor();
+      assert.equal(await student.locator("#entries li").count(),1);
+      const found=await (await student.context().request.get(new URL("/api/v1/materials?kind=resource&query=Obra%20de%20cálculo&limit=1",publicUrl).href)).json();
+      assert.equal(found.entries.length,1);assert.equal(found.hasMore,false);
       await editor.goto(new URL("/matrizes", publicUrl).href);
       await editor.getByRole("button", { name: "Nova versão de matriz" }).click();
       const matrix = editor.getByRole("dialog");

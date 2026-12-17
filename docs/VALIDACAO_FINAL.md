@@ -2,7 +2,24 @@
 
 **SHA de implementação validado anteriormente:** `b6c7726cdc1d979a04c68230cf8a3ab2d882f23c`. Branch [feat/atlas-mvp-rebuild](https://github.com/vinicius-sx-dev/ATLAS/tree/feat/atlas-mvp-rebuild), pushes progressivos confirmados por fetch remoto e igualdade de árvores Git. [Execução GitHub Actions vinculada ao SHA](https://github.com/vinicius-sx-dev/ATLAS/actions/runs/50044976398). Não existe tag de release aprovado.
 
-## Matriz binária V2.2
+## Estado atualizado — validação técnica até 15f279e
+
+| ID | Estado | Evidência e pendência |
+|---|---|---|
+| C01 | REPROVADO | Matrizes candidatas oficiais e proteção de escopo testadas; cobertura e acervo publicado insuficientes, revisão das fontes/retificações pendente. |
+| C02 | APROVADO | SMTP e scheduler real, inscrição Web Push nativa Firefox local e revogação; não alegada entrega externa. |
+| C03 | APROVADO | BKT/FSRS, DKT/AKT, diagnóstico, retificação e registry testados; sem promoção neural não calibrada. |
+| C04 | REPROVADO | DAG, provas inéditas, revisão, reforço e proficiência combinada implementados/testados; faltam simulados institucionais completos e cobertura curricular. |
+| C05 | APROVADO | Calendário persistente, estados, mouse/toque/teclado e responsividade. |
+| C06 | REPROVADO | CMS e recursos estruturados; corpus de rascunhos insuficiente (114 objetivas, 21 abertas, 3 lições, 30 cartões, 3 recursos), metas de outros formatos e revisão independente real pendentes. |
+| C07 | APROVADO | PDF, texto, fórmulas, duas fotos autênticas licenciadas, nota parcial e confirmação; integração local, sem validação externa. |
+| C08 | APROVADO | Rubricas e reescrita longitudinal, integração local comprovada. |
+| C09 | APROVADO | Tools reais, dados conciliados, replanejamento determinístico. |
+| C10 | APROVADO | Clone 7199903 em diretório limpo, 15/15 browser, CI verde, restore e jornada integral com reconciliação; reexecutar no último SHA. |
+
+**7/10 critérios aprovados no escopo técnico já demonstrado.** Não é liberação final nem estado em que reste somente teste humano. A matriz histórica abaixo registra o estado anterior, não substitui esta atualização. A revisão humana real e a expansão técnica/editorial ainda são necessárias.
+
+## Matriz binária V2.2 — registro histórico b6c7726
 
 | ID | Estado | Evidência de engenharia | Pendência determinante |
 |---|---|---|---|
@@ -256,3 +273,29 @@ e entregou com nota correta; quantidade e duração verificadas no banco.
 [Log](evidencias/five-option-exam/browser.log.txt). Este é suporte técnico
 de formato; a réplica institucional completa mista e templates oficiais
 ainda não foram entregues. C04 permanece REPROVADO.
+
+
+### Proveniência de recursos e correção de concorrência
+
+O run [50124145865](https://github.com/vinicius-sx-dev/ATLAS/actions/runs/50124145865)
+do SHA 7199903 e o run [50124841885](https://github.com/vinicius-sx-dev/ATLAS/actions/runs/50124841885)
+do SHA d95bab4 concluíram success. Em clone local posterior ao primeiro, um
+caso de diagnóstico falhou por resposta concorrente duplicando checkboxes
+(14/15). A correção evita aplicar respostas obsoletas, constrói uma
+lista única e desabilita envio até carregar habilidades. Três reexecuções
+isoladas passaram, com quatro eventos de seleção concorrentes testados.
+[Log](evidencias/resource-provenance/diagnostic-race.log.txt).
+
+Migration 0035 cobra autoria, edição, idioma, nível, condições de acesso,
+data de verificação, contexto e link de recurso externo para submissão e
+publicação, com validação no serviço e banco. Três livros reais OpenStax
+foram adicionados como rascunhos, com link para prefácio oficial, sem
+reprodução. Auditoria só considera URL distinta com revisão e proveniência
+completa, exclui fixtures. O teste de migration/replay, seed, content audit
+e CMS real aprovou 4/4. [Log](evidencias/resource-provenance/validation.log.txt).
+
+O catálogo editorial e o banco de questões agora paginam e buscam no
+servidor, preservando autorização e ordem estável, sem cortar o acervo
+em 100/200 itens; limite máximo de página validado. Testes API de paginação,
+limite e browser de busca passaram 2/2.
+[Log](evidencias/catalog-pagination/browser.log.txt).

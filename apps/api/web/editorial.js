@@ -19,7 +19,7 @@ let selected = null;
 let activeDraft = null;
 let skills = [];
 let actor;
-let generation = 0;
+let generation = 0,offset=0; const pageSize=50;
 
 function status(message) { byId("status").textContent = message; }
 function node(tag, content) {
@@ -126,8 +126,9 @@ async function list() {
   const collection = byId("entries");
   collection.replaceChildren();
   try {
-    const { entries } = await request(endpoint + "?" + new URLSearchParams({ kind: kinds.value }));
+    const { entries,hasMore } = await request(endpoint + "?" + new URLSearchParams({ kind: kinds.value,offset,limit:pageSize,query:byId("search-query").value }));
     if (revision !== generation) return;
+    byId("previous-page").disabled=offset===0; byId("next-page").disabled=!hasMore; byId("page-info").textContent=entries.length? "Itens "+(offset+1)+"–"+(offset+entries.length):"Nenhum item";
     status(entries.length ? "" : "Nenhum material nesta seleção.");
     for (const entry of entries) {
       const item = node("li");
@@ -191,7 +192,7 @@ function openDraft(entry) {
   draft.elements.family.disabled = Boolean(entry);
   byId("block-type").replaceChildren(...layouts[kind].map((type) => makeOption(type, titles[type])));
   byId("draft-blocks").replaceChildren();
-  for (const block of entry?.blocks ? [...entry.blocks,...layouts[kind].filter(k=>!entry.blocks.some(b=>b.kind===k)).map(kind=>({kind}))] : layouts[kind].map((kind) => ({ kind }))) addBlock(block.kind, block);
+  for (const block of entry?.blocks ? [...entry.blocks,...(kind==="resource"?layouts[kind].filter(k=>!entry.blocks.some(b=>b.kind===k)).map(kind=>({kind})):[])] : layouts[kind].map((kind) => ({ kind }))) addBlock(block.kind, block);
   byId("draft-error").textContent = "";
   dialog.showModal();
 }
@@ -218,7 +219,10 @@ byId("close").addEventListener("click", () => dialog.close());
 byId("add-block").addEventListener("click", () => {
   if (byId("draft-blocks").children.length < 30) addBlock(byId("block-type").value);
 });
-kinds.addEventListener("change", () => void list());
+kinds.addEventListener("change", () => {offset=0;void list();});
+byId("catalog-search").onsubmit=e=>{e.preventDefault();offset=0;void list();};
+byId("previous-page").onclick=()=>{offset=Math.max(0,offset-pageSize);void list();};
+byId("next-page").onclick=()=>{offset+=pageSize;void list();};
 draft.addEventListener("submit", async (event) => {
   event.preventDefault();
   const save = draft.querySelector("button[type=submit]");

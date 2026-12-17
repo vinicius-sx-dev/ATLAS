@@ -58,6 +58,17 @@ test('diagnostic editorial review, scope, mobile/desktop response divergence, mi
    for(const [target,difficulty,prompt] of [[skill,1,'Fundamento teste'],[skill,3,'Transferência teste'],[other,2,'Fora teste']] as const){
     await pool.query(`INSERT INTO diagnostic_item(skill_id,family,prompt,options,correct_index,difficulty,expected_seconds,source_url,rights,author_id,reviewer_id,published_at) VALUES($1,$2,$3,$4,0,$5,60,'https://example.test','Test only',$6,$7,now())`,[target,randomUUID(),prompt,options,difficulty,ids[0],ids[1]]);
    }
+   const paged=new URL('/api/v1/editorial/diagnostic?query=teste&limit=1',publicUrl);
+   const firstPage=await (await reviewer.context().request.get(paged.href)).json();
+   assert.equal(firstPage.items.length,1);assert.equal(firstPage.hasMore,true);
+   paged.searchParams.set('offset','1');
+   const nextPage=await (await reviewer.context().request.get(paged.href)).json();
+   assert.equal(nextPage.items.length,1);assert.notEqual(firstPage.items[0].id,nextPage.items[0].id);
+   paged.searchParams.set('limit','201');assert.equal((await reviewer.context().request.get(paged.href)).status(),400);
+   await reviewer.getByLabel('Buscar itens').fill('Transferência teste');
+   await reviewer.getByRole('button',{name:'Buscar',exact:true}).click();
+   await reviewer.getByText('Transferência teste',{exact:true}).waitFor();
+   assert.equal(await reviewer.locator('#items article').count(),1);
    const goals:string[]=[];
    for(const [page,answer,next] of [[first,'A','Transferência teste'],[second,'B','Fundamento teste']] as const){
     await page.goto(new URL('/diagnostico',publicUrl).href);

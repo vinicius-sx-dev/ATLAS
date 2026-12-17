@@ -136,7 +136,7 @@ export async function editorialAction(pool: Pool, actor: Actor, id: string, revi
   } finally { client.release(); }
 }
 
-export async function listEditorial(pool: Pool, kind: Kind, actor?: Actor) {
+export async function listEditorial(pool: Pool, kind: Kind, actor?: Actor, page={offset:0,limit:100,query:""}) {
   if (actor && !isEditor(actor)) throw new EditorialDenied();
   if (!Object.hasOwn(layouts, kind)) throw new RangeError("INVALID_EDITORIAL_KIND");
   const { rows } = await pool.query(`
@@ -148,9 +148,10 @@ export async function listEditorial(pool: Pool, kind: Kind, actor?: Actor) {
       e.retired_at IS NULL AND e.assessment_purpose='formative' AND NOT EXISTS(SELECT 1 FROM essay_theme WHERE entry_id=e.id AND revision=r.revision)
     ))
       AND ($2::text IS DISTINCT FROM 'editor' OR e.owner_id = $3)
-    ORDER BY e.created_at DESC,e.id LIMIT 100
-  `, [kind, actor?.role ?? null, actor?.id ?? null]);
-  return rows;
+    AND ($4='' OR strpos(lower(concat_ws(' ',r.title,s.title,e.family)),lower($4))>0)
+    ORDER BY e.created_at DESC,e.id LIMIT $5 OFFSET $6
+  `, [kind, actor?.role ?? null, actor?.id ?? null,page.query,page.limit+1,page.offset]);
+  return {entries:rows.slice(0,page.limit),hasMore:rows.length>page.limit,offset:page.offset};
 }
 
 export async function readEditorial(pool: Pool, entryId: string, actor?: Actor) {
