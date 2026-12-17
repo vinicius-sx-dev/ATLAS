@@ -156,3 +156,33 @@ do SHA a924b43d04522d9b814e27a927ae17a133e9a881 (fotos reais) success.
 
 C04 permanece REPROVADO por simulados institucionais completos e
 cobertura pedagógica dos pools. A pontuação permanece 6/10.
+
+### C10 — jornada única auditada
+
+Novo `tests/browser/journey.browser.ts`: uma conta registra-se e confirma
+o e-mail por SMTP local, cria objetivo, consulta perfil vazio, realiza
+diagnóstico, aplica plano, lê lição, entrega foto real, confirma transcrição,
+recebe feedback parcial/formativo, entrega redação, realiza simulado
+parcial, passa na proficiência objetiva do fixture, faz recuperação FSRS
+e consulta assistente com tool-calling real. A proficiência combinada é
+testada separadamente no cenário de matriz com raciocínio obrigatório.
+Desktop 1440 e Pixel 7, 12 estados com axe WCAG A/AA sem violações detectadas.
+Todos os registros da jornada foram produzidos pelas rotas reais e
+conciliados com o banco: 1 diagnóstico, 25 respostas objetivas (24 da
+trilha + 1 simulado), uma redação, um exercício aberto e uma recuperação
+FSRS. O assistente e o perfil reportaram as mesmas contagens. Exportação
+NDJSON continha a foto com bytes idênticos; exclusão removeu a conta,
+artefatos, evidências, conversas e simulado, invalidando a sessão móvel.
+O primeiro rerun detectou 400 ao pausar cronômetro nunca iniciado.
+Corrigido no calendário e reexecutado: jornada e regressão de calendário
+2/2. A última execução da jornada (incluindo perfil vazio) passou 1/1,
+zero erros JS e requests HTTP inesperados. [Log](evidencias/journey/browser.log.txt);
+[hashes das capturas](evidencias/journey/screenshots-SHA256.txt), imagens
+produzidas pelo workflow CI e ZIP suplementar.
+
+O restore de registros desta mesma jornada foi integrado ao cenário CI
+com cliente PostgreSQL 17.5 do contêiner, comparando ledger, foto, forma
+de prova, atividades e migrations em banco isolado. Ainda não executado
+localmente por ausência de pg_dump/pg_restore; requer evidência CI deste
+SHA. Não declarar sucesso até sua conclusão. C10 permanece reprovado
+no momento deste registro; a pontuação permanece **6/10**.

@@ -63,6 +63,7 @@ jobs:
           SH
           chmod +x "$client/pg_dump" "$client/pg_restore"
           export PATH="$client:$PATH"
+          echo "$client" >> "$GITHUB_PATH"
           pg_dump --version
           node --test --test-concurrency=1 packages/db/backup.test.ts packages/db/seed-curriculum.test.ts
       - name: Install Chromium, Firefox and Poppler
@@ -78,6 +79,7 @@ jobs:
           ATLAS_TEST_DATABASE_URL: postgresql://atlas_ci@127.0.0.1:${{ job.services.postgres.ports[5432] }}/atlas_ci
           ATLAS_BROWSER_EVIDENCE: test-results
           ATLAS_NATIVE_PUSH_FIREFOX: "1"
+          ATLAS_JOURNEY_RESTORE: "1"
         run: pnpm test:browser
       - uses: actions/upload-artifact@v4
         with:

@@ -69,6 +69,9 @@ function timerRequest(operation, sessionId) {
   timerQueue = timerQueue.then(async () => {
     if (!sessionId) return;
     const current = activeTimer?.sessionId === sessionId ? activeTimer : null;
+    // A read-only session or a just-completed lesson has no running timer.
+    // Pausing revision zero is invalid and must never emit a request.
+    if (operation === "pause" && (!current?.active || current.revision < 1)) return;
     if (operation === "heartbeat" && (!current?.active || document.hidden || !studyDialog.open)) return;
     const response = await request("/api/v1/calendar/timer", { operation, sessionId, revision: current?.revision ?? 0 });
     if (activeTimer?.sessionId === sessionId) showTimer(response);
