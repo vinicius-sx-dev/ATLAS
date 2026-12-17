@@ -1,6 +1,6 @@
 import {pushConfig,savePushSubscription,removePushSubscription,removeAllPushSubscriptions} from "./review-push.ts";
 import {researchPreference} from "./research-preference.ts";
-import {evidenceProfile} from "./evidence.ts";
+import {evidenceProfile,correctObjectiveEvidence} from "./evidence.ts";
 import {previewPlan,applyPlan,readPlan} from "./planner.ts";
 import {completeStudyLesson} from "./study-calendar.ts";
 import {reviewNotices,reviewPreference,readReviewNotice,calendarReviews} from "./review-notices.ts";
@@ -378,6 +378,12 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
         if(form.get("confirmation")!=="EXCLUIR") throw new HttpError(400);
         if(!await deleteStudent(pool,account.id,form.get("password")??"")) throw new HttpError(403);
         response.writeHead(204,{"Set-Cookie":sessionCookie("",secure)});response.end();return;
+      }
+      if(url.pathname==="/api/v1/editorial/evidence-correction"){
+        const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);
+        const f=await readForm(request),requestId=f.get("request")??"",score=f.get("score");
+        if(!uuid.test(requestId)||!["0","1","void"].includes(score??""))throw new HttpError(400);
+        json(response,200,await correctObjectiveEvidence(pool,actor,{event:f.get("event")??"",request:requestId,score:score==="void"?null:score==="1"?1:0,reason:f.get("reason")??""}));return;
       }
       if(url.pathname==="/api/v1/editorial/diagnostic") {
         const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);

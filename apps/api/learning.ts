@@ -30,7 +30,9 @@ async function settle(c:PoolClient,a:Assessment,now:Date,abandon=false){
       SELECT $1,$2,step,$3::timestamptz+step*interval '1 day' FROM unnest(ARRAY[7,30,60,90]) step ON CONFLICT DO NOTHING`,[a.goal_id,a.id,now]);
   }
   if(a.kind==="retention"){
-    await c.query("UPDATE learning_maintenance SET status='completed' WHERE assessment_id=$1",[a.id]);
+    const finished=!abandon&&results.length>0&&results.every(r=>r.answered===r.total);
+    if(finished)await c.query("UPDATE learning_maintenance SET status='completed' WHERE assessment_id=$1",[a.id]);
+    else await c.query("UPDATE learning_maintenance SET assessment_id=NULL WHERE assessment_id=$1",[a.id]);
   }
 }
 async function active(c:PoolClient,goal:string,now:Date):Promise<Assessment|undefined>{

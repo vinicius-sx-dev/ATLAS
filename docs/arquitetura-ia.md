@@ -73,3 +73,27 @@ python registry.py /caminho/privado/registry rollback "Motivo documentado"
 ```
 
 Teste sintético verifica registro idempotente, rejeição de promoção, adulteração de manifesto e registro de fallback. Não demonstra aprovação de modelo real nem calibração de eficácia. O serviço API usa BKT/FSRS e gates explícitos independentemente do estado do registro.
+
+### Retificação de observação objetiva (migração 0023)
+
+A API autenticada `POST /api/v1/editorial/evidence-correction` aceita formulário
+`event` (identificador da versão corrente da evidência), `request` (UUID
+idempotente), `score` (0, 1 ou `void`) e `reason` (justificativa independente,
+20–2000 caracteres). Apenas revisor/administrador verificado pode retificar;
+não há busca pública por identificador. O aluno obtém identificadores das suas
+próprias observações em `GET /api/v1/evidence?goal=...` (campo
+`objectiveEvents`) e pode fornecê-los ao responsável pela revisão. A
+transação serializa as mudanças pela identidade do aluno, recusa versões
+obsoletas, mantém a resposta original e acrescenta a nova versão ao ledger
+com auditoria da autoria e justificativa. Repetir a mesma chave com o mesmo
+payload não gera observação adicional; reutilizá-la com conteúdo diferente
+gera conflito. A exclusão do aluno remove também sua trilha de correções.
+
+BKT, diagnóstico, planejamento e exportação de pesquisa usam a observação
+corrente, mantendo o instante do evento original; a invalidação não é erro
+cognitivo. Não se alteram retroativamente notas ou certificados já emitidos:
+essa retificação corrige a projeção observacional, não é uma retificação
+administrativa da prova. A análise de impacto de certificados exige fluxo
+administrativo específico. O teste PostgreSQL de engenharia demonstra
+correção, invalidação, replay, autorização e ausência de dupla contagem;
+não é evidência de calibração ou revisão pedagógica de produção.

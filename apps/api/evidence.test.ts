@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import {randomUUID} from "node:crypto";
 import {test} from "node:test";
 import {Pool} from "pg";
-import {evidenceProfile} from "./evidence.ts";
+import {evidenceProfile,correctObjectiveEvidence} from "./evidence.ts";
 import {recordReview} from "./flashcard-reviews.ts";
 import {draftDiagnosticItem,publishDiagnosticItem,diagnosticOperation} from "./diagnostics.ts";
 
@@ -39,6 +39,26 @@ test("real evidence ledger matches source observations, isolates users and prese
   const observed=profile.skills.find(s=>s.id===skills[0])!,unknown=profile.skills.find(s=>s.id===skills[1])!;
   assert.equal(observed.objective,1);assert.equal(observed.correct,0);assert.equal(observed.memory,1);assert.ok(observed.estimatedMastery!==null&&observed.estimatedMastery<0.5);
   assert.equal(unknown.estimatedMastery,null);await assert.rejects(evidenceProfile(pool,other,goal));
+  const event=(await pool.query("SELECT id FROM current_learning_evidence WHERE user_id=$1 AND source_kind='diagnostic'",[user])).rows[0].id;
+  const reason="Independent verification of response scoring.";
+  const correction={event,request:randomUUID(),score:1 as const,reason};
+  await assert.rejects(correctObjectiveEvidence(pool,{id:other,role:"student"},correction));
+  await assert.rejects(correctObjectiveEvidence(pool,{id:other,role:"reviewer"},correction));
+  const fixed=await correctObjectiveEvidence(pool,{id:reviewer,role:"reviewer"},correction);
+  assert.equal(fixed.version,2);
+  assert.equal((await correctObjectiveEvidence(pool,{id:reviewer,role:"reviewer"},correction)).replayed,true);
+  await assert.rejects(correctObjectiveEvidence(pool,{id:reviewer,role:"reviewer"},{...correction,score:0}),/CORRECTION_REQUEST_CONFLICT/);
+  await assert.rejects(correctObjectiveEvidence(pool,{id:reviewer,role:"reviewer"},{...correction,request:randomUUID()}),/STALE_EVIDENCE_VERSION/);
+  const fixedProfile=(await evidenceProfile(pool,user,goal)).skills.find(s=>s.id===skills[0])!;
+  assert.equal(fixedProfile.objective,1);assert.equal(fixedProfile.correct,1);assert.ok(fixedProfile.estimatedMastery!>observed.estimatedMastery!);
+  const correctedDiagnostic=await diagnosticOperation(pool,user,{goal,operation:"read"},now);
+  assert.equal(correctedDiagnostic.report!.find(s=>s.id===skills[0])!.estimatedMastery,fixedProfile.estimatedMastery);
+  await correctObjectiveEvidence(pool,{id:reviewer,role:"reviewer"},{event:fixed.event,request:randomUUID(),score:null,reason:"Independent review invalidated the original observation."});
+  const voidProfile=(await evidenceProfile(pool,user,goal)).skills.find(s=>s.id===skills[0])!;
+  assert.equal(voidProfile.estimatedMastery,null);assert.equal(voidProfile.objective,0);assert.equal(voidProfile.formative,0);
+  assert.equal((await diagnosticOperation(pool,user,{goal,operation:"read"},now)).report!.find(s=>s.id===skills[0])!.estimatedMastery,null);
+  assert.equal((await pool.query("SELECT correct FROM diagnostic_response WHERE id=$1",[session.current.id])).rows[0].correct,false);
+  assert.equal((await pool.query("SELECT count(*)::int n FROM learning_evidence_event WHERE user_id=$1 AND source_kind='diagnostic'",[user])).rows[0].n,3);
   // Optional research uses only post-authorization events.
   const key=Buffer.alloc(32,17);
   const corpus=()=>researchCorpus(pool,key,"TEST-ENGINEERING",true);

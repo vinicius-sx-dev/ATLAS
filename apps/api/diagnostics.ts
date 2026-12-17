@@ -38,11 +38,15 @@ async function tick(client:PoolClient,s:Session,now:Date) {
   await client.query(`UPDATE diagnostic_session SET consumed_seconds=$2,active_since=$3,status=$4,revision=$5 WHERE id=$1`,[s.id,s.consumed_seconds,s.active_since,s.status,s.revision]);
 }
 async function observations(client:PoolClient,goal:string) {
-  return (await client.query<Observation>(`SELECT i.skill_id,r.correct FROM diagnostic_response r JOIN diagnostic_item i ON i.id=r.item_id
-    JOIN diagnostic_session s ON s.id=r.session_id JOIN student_goal g ON g.id=s.goal_id
-    WHERE r.status='answered' AND g.user_id=(SELECT user_id FROM student_goal WHERE id=$1)
-      AND i.skill_id IN(SELECT skill_id FROM student_goal_skill WHERE goal_id=$1)
-    ORDER BY r.answered_at,r.id`,[goal])).rows;
+  // Materialize the commit-time ledger before selecting within this transaction.
+  await client.query("SET CONSTRAINTS ledger_diagnostic IMMEDIATE");
+  return (await client.query<Observation>(`SELECT skill_id,score=1 AS correct FROM (
+    SELECT DISTINCT ON(family) skill_id,score,occurred_at,source_key FROM current_learning_evidence
+    WHERE source_kind='diagnostic' AND independent AND score IN(0,1) AND family IS NOT NULL
+      AND user_id=(SELECT user_id FROM student_goal WHERE id=$1)
+      AND skill_id IN(SELECT skill_id FROM student_goal_skill WHERE goal_id=$1)
+    ORDER BY family,occurred_at,source_key
+  ) observed ORDER BY occurred_at,source_key`,[goal])).rows;
 }
 async function pick(client:PoolClient,s:Session) {
   if(s.status!=='active') return;
