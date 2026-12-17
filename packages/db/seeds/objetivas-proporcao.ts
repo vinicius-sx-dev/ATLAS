@@ -1,6 +1,6 @@
-type Row={slug:string;prompt:string;answer:string;distractors:[string,string,string];solution:string;difficulty:1|2|3;dimension:"application"|"transfer";purpose:"diagnostic"|"practice"|"module_check"|"proficiency"|"retention"|"simulation"};
-const rows:Row[]=[];
-function add(purpose:Row["purpose"],difficulty:Row["difficulty"],dimension:Row["dimension"],slug:string,prompt:string,answer:string,distractors:Row["distractors"],solution:string){
+export type ObjectiveRow={slug:string;prompt:string;answer:string;distractors:[string,string,string];solution:string;difficulty:1|2|3;dimension:"application"|"transfer";purpose:"diagnostic"|"practice"|"module_check"|"proficiency"|"retention"|"simulation"};
+const rows:ObjectiveRow[]=[];
+function add(purpose:ObjectiveRow["purpose"],difficulty:ObjectiveRow["difficulty"],dimension:ObjectiveRow["dimension"],slug:string,prompt:string,answer:string,distractors:ObjectiveRow["distractors"],solution:string){
  rows.push({purpose,difficulty,dimension,slug,prompt,answer,distractors,solution});
 }
 const a="application",t="transfer";

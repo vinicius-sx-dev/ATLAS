@@ -127,6 +127,6 @@ test("versioned blueprint, scope, real exam autosave/reload, worker expiry, immu
   }finally{await browser.close();}
  }finally{
   if(server?.listening)await new Promise<void>(resolve=>server!.close(()=>resolve()));
-  await pool?.end();await admin.query("DROP DATABASE IF EXISTS "+db+" WITH (FORCE)");await admin.end();
+  await pool?.end();await admin.query("DROP DATABASE IF EXISTS "+db);await admin.end();
  }
 });
