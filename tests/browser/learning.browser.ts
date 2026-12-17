@@ -10,6 +10,7 @@ import {scheduleReviewNotices,sendReviewMail} from "../../apps/worker/review-not
 import {chromium,devices,type Page} from "playwright-core";
 import {createAuthServer} from "../../apps/api/http.ts";
 import {hashPassword} from "../../apps/api/identity-secrets.ts";
+import {saveEditorial,editorialAction} from "../../apps/api/editorial.ts";
 import {draftDiagnosticItem,publishDiagnosticItem} from "../../apps/api/diagnostics.ts";
 
 const connectionString=process.env.ATLAS_TEST_DATABASE_URL;
@@ -103,6 +104,12 @@ test("independent practice, prerequisite gates, unseen checks, remediation, fina
    await module(desktop,"Fundamento").getByRole("button",{name:"Iniciar avaliação"}).click();
    await answerForm(desktop,8,false);
    await desktop.getByText("Avaliação de habilidade · Não aprovado").waitFor();
+   const gap=await read();assert.equal(gap.reinforcement.length,1);assert.deepEqual(gap.reinforcement[0].dimensions.map((d:any)=>[d.dimension,d.correct,d.total]),[["application",0,6],["transfer",0,2]]);
+   await desktop.getByText("Não há material de reforço publicado para esta habilidade.",{exact:false}).waitFor();
+   const ref=await saveEditorial(pool,{id:editor,role:"editor"},{kind:"lesson",skill:skills[0],title:"Reforço fixture",blocks:[{kind:"theory",body:"Teoria fixture"},{kind:"formula",body:"x+1"},{kind:"example",body:"Exemplo fixture"},{kind:"figure",body:"Figura",url:"https://example.test/figure",rights:"Fixture"},{kind:"reference",body:"Fonte",url:"https://example.test",rights:"Fixture"}]});
+   await editorialAction(pool,{id:editor,role:"editor"},ref.id,ref.revision,"submit");await editorialAction(pool,{id:reviewer,role:"reviewer"},ref.id,ref.revision,"publish");
+   await desktop.reload();await desktop.getByRole("link",{name:"Reestudar: Reforço fixture"}).waitFor();
+   assert.equal((await read()).reinforcement[0].materials[0].id,ref.id);
    assert.equal((await post({operation:"start",kind:"module_check",skill:skills[0]})).status(),409);
    await module(desktop,"Fundamento").getByRole("button",{name:"Iniciar prática"}).click();
    await answerForm(desktop,8,true);
@@ -257,6 +264,10 @@ test("independent practice, prerequisite gates, unseen checks, remediation, fina
   if(mailStarted)await new Promise<void>(resolve=>mailServer.close(resolve));
   await pool.query("DELETE FROM student_goal WHERE user_id=ANY($1::uuid[])",[ids]);
   await pool.query("DELETE FROM diagnostic_item WHERE skill_id=ANY($1::uuid[])",[skills]);
+  await pool.query("DELETE FROM editorial_action WHERE entry_id IN(SELECT id FROM editorial_entry WHERE skill_id=ANY($1::uuid[]))",[skills]);
+  await pool.query("DELETE FROM editorial_block WHERE entry_id IN(SELECT id FROM editorial_entry WHERE skill_id=ANY($1::uuid[]))",[skills]);
+  await pool.query("DELETE FROM editorial_revision WHERE entry_id IN(SELECT id FROM editorial_entry WHERE skill_id=ANY($1::uuid[]))",[skills]);
+  await pool.query("DELETE FROM editorial_entry WHERE skill_id=ANY($1::uuid[])",[skills]);
   await pool.query("DELETE FROM curriculum_prerequisite WHERE matrix_id=$1",[matrix]);
   await pool.query("DELETE FROM curriculum_matrix_skill WHERE matrix_id=$1",[matrix]);
   await pool.query("DELETE FROM curriculum_matrix WHERE id=$1",[matrix]);

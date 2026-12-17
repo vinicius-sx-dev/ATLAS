@@ -80,12 +80,34 @@ export async function learningView(c:PoolClient,goal:string,now:Date){
       canCheck:!blocked.length&&!mastered.has(skill.id)&&!!practice&&!live&&(!retryAt||now>=retryAt),
       retryAt:retryAt?.toISOString()??null};
   });
+  // Provide direct, scoped remediation links only outside a live assessment.
+  // Counts are observations, not labels of a learner's cognitive process.
+  const failures=modules.filter(m=>m.gap||m.check?.status==="failed");
+  const failureIds=[...new Set(failures.map(m=>m.gap?finalFailed!.id:m.check!.id))];
+  const {rows:failureCounts}=await c.query<Count & {assessment_id:string}>(`
+    SELECT ai.assessment_id,i.skill_id,i.dimension,count(*)::int total,
+     count(*) FILTER(WHERE ai.correct)::int correct,count(ai.choice)::int answered
+    FROM learning_assessment_item ai JOIN diagnostic_item i ON i.id=ai.item_id
+    WHERE ai.assessment_id=ANY($1::uuid[]) GROUP BY ai.assessment_id,i.skill_id,i.dimension
+    ORDER BY i.dimension`,[failureIds]);
+  const {rows:remediationMaterials}=await c.query<{skill_id:string;id:string;kind:string;title:string}>(`
+    SELECT skill_id,id,kind,title FROM (
+      SELECT e.skill_id,e.id,e.kind,r.title,row_number() OVER(PARTITION BY e.skill_id,e.kind ORDER BY e.id) AS n
+      FROM editorial_entry e JOIN editorial_revision r ON r.entry_id=e.id AND r.state='published'
+      WHERE e.skill_id=ANY($1::uuid[]) AND e.retired_at IS NULL AND e.kind IN ('lesson','open_question')
+      AND NOT EXISTS(SELECT 1 FROM essay_theme t WHERE t.entry_id=e.id AND t.revision=r.revision)
+    ) ranked WHERE n<=3 ORDER BY skill_id,kind,title`,[live?[]:failures.map(m=>m.skill.id)]);
+  const reinforcement=live?[]:failures.map(m=>({
+    skill:m.skill.id,
+    dimensions:failureCounts.filter(r=>r.assessment_id===(m.gap?finalFailed!.id:m.check!.id)&&r.skill_id===m.skill.id&&(r.correct/r.total<threshold||r.answered!==r.total)),
+    materials:remediationMaterials.filter(r=>r.skill_id===m.skill.id).map(({id,kind,title})=>({id,kind,title,path:(kind==="lesson"?"/materiais?id=":"/questao?id=")+id}))
+  }));
   const maintenance=(await c.query("SELECT id,due_at,status FROM learning_maintenance WHERE goal_id=$1 ORDER BY due_at",[goal])).rows;
   const current=live?(await c.query(`SELECT ai.position,i.prompt,i.options,i.dimension FROM learning_assessment_item ai JOIN diagnostic_item i ON i.id=ai.item_id
       WHERE ai.assessment_id=$1 AND ai.choice IS NULL ORDER BY ai.position LIMIT 1`,[live.id])).rows[0]??null:null;
   const progress=live?(await c.query("SELECT count(choice)::int AS answered,count(*)::int AS total FROM learning_assessment_item WHERE assessment_id=$1",[live.id])).rows[0]:null;
   const latest=history.find(a=>a.status!=="active");
-  return {policy,threshold,minimum,modules:moduleView,groups:groups.map(g=>({...g,mastered:g.skillIds.every(id=>mastered.has(id)),approvedSkills:g.skillIds.filter(id=>mastered.has(id)).length})),proficient:!!final,
+  return {policy,threshold,minimum,reinforcement,modules:moduleView,groups:groups.map(g=>({...g,mastered:g.skillIds.every(id=>mastered.has(id)),approvedSkills:g.skillIds.filter(id=>mastered.has(id)).length})),proficient:!!final,
     canProficiency:!final&&!live&&moduleView.length>0&&moduleView.every(m=>m.mastered),
     assessment:live?{id:live.id,kind:live.kind,revision:live.revision,deadlineAt:live.deadline_at,progress,current}:null,
     latest:latest?{id:latest.id,kind:latest.kind,status:latest.status,completedAt:latest.completed_at,results:await counts(c,latest.id)}:null,

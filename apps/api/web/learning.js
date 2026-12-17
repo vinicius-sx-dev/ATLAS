@@ -22,6 +22,14 @@ function draw(s){
     if(group&&group.id!==previousGroup&&group.skillIds.length>1){const section=node('section','');section.className='curricular-group';section.append(node('h2',group.subject+' · '+group.title),node('p',group.approvedSkills+' de '+group.skillIds.length+' habilidades aprovadas'));modules.append(section);}previousGroup=group?.id;
     const article=node('article','');article.className='learning-module';
     article.append(node('h3',m.subject+' · '+m.title),node('p',m.mastered?'Avaliação objetiva aprovada':m.blocked.length?'Bloqueada · pré-requisitos: '+m.blocked.map(title).join(', '):m.remediation?'Reforço necessário · nova prática e avaliação inéditas':m.practiceReady?'Prática aprovada · avaliação disponível quando elegível':'Prática independente necessária'));
+    const recovery=s.reinforcement?.find(x=>x.skill===m.id);
+    if(recovery&&!m.mastered){
+      const details=node('section','');details.append(node('h4','Plano de reforço'));
+      for(const d of recovery.dimensions)details.append(node('p',labels[d.dimension]+': '+d.correct+'/'+d.total+' acertos, '+d.answered+' respostas. '+(d.dimension==='transfer'?'Resolva um contexto diferente e justifique por que o método se aplica.':'Revise os conceitos e verifique cada etapa e unidade do raciocínio.')));
+      if(!recovery.materials.length)details.append(node('p','Não há material de reforço publicado para esta habilidade. A prática independente continua sujeita à disponibilidade do banco.'));
+      for(const item of recovery.materials){const link=node('a',(item.kind==='lesson'?'Reestudar: ':'Praticar raciocínio: ')+item.title);link.href=item.path;const p=node('p','');p.append(link);details.append(p);}
+      article.append(details);
+    }
     if(m.retryAt&&!m.mastered)article.append(node('p','Nova avaliação a partir de '+new Date(m.retryAt).toLocaleString('pt-BR')));
     if(m.canPractice)article.append(button('Iniciar prática',()=>plannedAction('practice',{skill:m.id})));
     if(m.canCheck)article.append(button('Iniciar avaliação',()=>plannedAction('module_check',{skill:m.id})));
