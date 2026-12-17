@@ -96,3 +96,19 @@ CI [49961207391](https://github.com/vinicius-sx-dev/ATLAS/actions/runs/499612073
 ### Evidência de regressão confirmada
 
 SHA de implementação `36294594332b32c183a03bcaba39b9bba1941572`: clone limpo em /tmp/atlas-clean-build, frozen install, 22 migrations/replay zero, tsc, Node 27/29 aprovados (2 condicionais: backup e seed; seed executado em banco isolado separadamente), Chromium local 8/8 fluxos com 9 capturas e subcaso display Web Push positivo NOT RUN (permissão negada). CI [49961817761](https://github.com/vinicius-sx-dev/ATLAS/actions/runs/49961817761), checks 153998682801, knowledge-model 153998683408, compose-smoke 153998683156: todos success. Na CI: migrations/replay, autenticação e SMTP, ledger/consentimento, Web Push TLS, backup/restauração isolada, seed, PDF multipágina, 8 fluxos Chromium com artefatos, e PyTorch. O Chromium full da CI executou o caso positivo de evento CDP sem a mensagem NOT RUN; isso valida apresentação pelo Service Worker, mas não equivale à inscrição nativa via PushManager nem a entrega externa. Em outro banco vazio, seed criou 3 matrizes e 12 materiais exclusivamente em rascunho; content:validate retornou 1, corretamente bloqueando release. Não há corpus de produção aprovado por revisor independente. A avaliação continua 1/10, sem release.
+
+### Retificação objetiva, capacidade global e agenda de avaliações
+
+Envios confirmados por fetch e comparação da árvore local com a árvore remota, sem force:
+`7081bd9802a652748c50169e663465ae40cddd57` (CI 50042613530 success),
+`4c570083fe4c995943b82b1cc422706677d33263` (CI 50042937134 success),
+`bb1f6c7615b99db6d5c2b65be9a7d0d1b998f5ea` (CI 50043643065 success),
+`37245762525b2f51c44213ab61119a4d973e579c` (CI 50043904977 success),
+`6211f1975fc646645f86491ea0bdd3339f51304d` (CI 50044326535 success),
+`616da3c9e81523f31423360e2df9831275084ecf`,
+`e7da84b9e5fe7e8608e1d2e5c6c894938d81c6b3`,
+`b6c7726cdc1d979a04c68230cf8a3ab2d882f23c`.
+
+Migrações 0023–0025: correção objetiva append-only com revisão independente, idempotência, invalidação sem erro cognitivo, proteção por UUID não enumerável, exportação e erasure; seleção BKT v2 por ganho esperado de informação e diversidade disciplinar; capacidade semanal total por fuso e por todos os objetivos, preservando histórico; agenda de provas elegíveis com seleção real e vínculo a tentativa, conclusão apenas após responder todos os itens, revisão abandonada volta a aceita sem reutilizar famílias. A tentativa original e certificados anteriores permanecem imutáveis. O assistente rejeita habilidade fora do escopo e indica questão publicada elegível sem expor rubrica. Testes reais PostgreSQL e Chromium incluíram a retificação pela interface de revisor, perfil móvel reprocessado, alteração de prova agendada, acerto/erro/FSRS e replanejamento, tentativa de tool fora do escopo.
+
+Clone limpo do SHA `b6c7726cdc1d979a04c68230cf8a3ab2d882f23c` em `/tmp/atlas-clean-build`, instalação congelada com store novo (69 pacotes), PostgreSQL 17.5 novo UTF-8: 25 migrations e replay 0; tsc aprovado; 31 testes Node, 29 aprovados, 2 condicionais omitidos (backup e seed); seed executado separadamente em DB vazio, 1/1 aprovado com 3 matrizes e 12 materiais rascunho, zero publicação e replay zero; 8/8 fluxos Chromium aprovados, incluído subcaso positivo de Web Push explicitamente NOT RUN neste Chromium 133 por permissão negada. Gate editorial `content:validate` terminou com código 1, bloqueando release corretamente. A validação de backup/restore e PyTorch integra a CI; ver status e logs pelo SHA. Nenhuma calibração Atlas ou validação externa de entrega declarada. A revisão editorial humana independente continua um requisito inegociável, não atendido por fixtures.
