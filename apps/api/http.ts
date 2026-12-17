@@ -425,11 +425,11 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
       if(url.pathname==="/api/v1/learning"){
         const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);
         const f=await readForm(request),goal=f.get("goal")??"",operation=f.get("operation")??"";
-        const kind=f.get("kind")??undefined,skill=f.get("skill")??undefined,id=f.get("id")??undefined,task=f.get("task")??undefined;
-        if(!uuid.test(goal)||![skill,id,task].every(v=>v===undefined||uuid.test(v))||!["start","answer","abandon","accept","skip","defer"].includes(operation)
+        const kind=f.get("kind")??undefined,skill=f.get("skill")??undefined,id=f.get("id")??undefined,task=f.get("task")??undefined,session=f.get("session")??undefined;
+        if(!uuid.test(goal)||![skill,id,task,session].every(v=>v===undefined||uuid.test(v))||!["start","answer","abandon","accept","skip","defer"].includes(operation)
           ||(operation==="start"&&!["practice","module_check","proficiency","retention"].includes(kind??""))
           ||(operation==="answer"&&(!/^[0-3]$/.test(f.get("choice")??"")||!/^\d+$/.test(f.get("position")??""))))throw new HttpError(400);
-        json(response,200,await learningOperation(pool,actor.id,{goal,operation,kind:kind as "practice"|"module_check"|"proficiency"|"retention"|undefined,skill,id,task,revision:Number(f.get("revision")),position:Number(f.get("position")),choice:Number(f.get("choice"))},calendarClock()));return;
+        json(response,200,await learningOperation(pool,actor.id,{goal,operation,kind:kind as "practice"|"module_check"|"proficiency"|"retention"|undefined,skill,id,task,session,revision:Number(f.get("revision")),position:Number(f.get("position")),choice:Number(f.get("choice"))},calendarClock()));return;
       }
       if(url.pathname==="/api/v1/diagnostic") {
         const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);

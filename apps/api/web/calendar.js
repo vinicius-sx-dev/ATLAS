@@ -230,6 +230,14 @@ async function showActivities(session) {
   if (!studyDialog.open || sessionEditing?.id !== session.id) return;
   const container = get("study-activities");
   for (const card of result.activities) {
+    if(card.kind==="assessment"){
+      const entry=document.createElement("article"),title=document.createElement("h3"),link=document.createElement("a");
+      title.textContent=(card.complete?"✓ ":"")+card.prompt;
+      const q=new URLSearchParams({goal:card.goal_id,plannedSession:card.id,kind:card.assessment_kind});
+      if(card.skill_id)q.set("skill",card.skill_id);if(card.maintenance_id)q.set("task",card.maintenance_id);
+      link.href="/trilha?"+q;link.textContent=card.complete?"Consultar trilha":"Abrir avaliação";
+      entry.append(title,link);container.append(entry);continue;
+    }
     if(card.kind==="lesson"){
       const entry=document.createElement("article"),title=document.createElement("h3"),link=document.createElement("a");
       title.textContent=(card.complete?"✓ ":"")+card.prompt;link.textContent="Abrir lição";link.href="/materiais?"+new URLSearchParams({id:card.id});entry.append(title,link);

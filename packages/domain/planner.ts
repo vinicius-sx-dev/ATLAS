@@ -1,7 +1,7 @@
 // Deterministic scheduling over explicit civil-day windows already resolved by
 // the client into UTC instants. No AI writes to the calendar.
 export type Window={start:string;end:string};
-export type Candidate={kind:"review"|"lesson";id:string;skill:string;title:string;revision:number;minutes:number;priority:number;due:string|null;reason:string};
+export type Candidate={kind:"review"|"lesson"|"assessment";assessmentKind?:"practice"|"module_check"|"proficiency"|"retention";task?:string;id:string;skill:string;title:string;revision:number;minutes:number;priority:number;due:string|null;reason:string};
 export type Slot={start:string;end:string;candidate:Candidate};
 export type Occupied={start:string;end:string};
 export type WeeklyCapacity={weekByWindow:Record<string,string>;remainingMinutes:Record<string,number>};

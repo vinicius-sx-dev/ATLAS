@@ -5,6 +5,13 @@ const status=t=>el('status').textContent=t;
 const node=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n;};
 async function request(url,body){const r=await fetch(url,body?{method:'POST',body:new URLSearchParams(body)}:{});const result=await r.json();if(!r.ok)throw new Error(result.error??'HTTP '+r.status);return result;}
 function button(text,action){const b=node('button',text);b.type='button';b.onclick=action;return b;}
+const planned=new URL(location.href).searchParams;
+function plannedAction(kind,extra={}){
+  const session=planned.get('plannedSession');
+  if(session&&planned.get('goal')===el('goal').value&&planned.get('kind')===kind&&
+   (!extra.skill||planned.get('skill')===extra.skill)&&(!extra.task||planned.get('task')===extra.task))return action('start',{kind,...extra,session});
+  return action('start',{kind,...extra});
+}
 function draw(s){
   state=s;
   const title=id=>s.modules.find(m=>m.id===id)?.title??id;
@@ -13,8 +20,8 @@ function draw(s){
     const article=node('article','');article.className='learning-module';
     article.append(node('h3',m.subject+' · '+m.title),node('p',m.mastered?'Avaliação objetiva aprovada':m.blocked.length?'Bloqueada · pré-requisitos: '+m.blocked.map(title).join(', '):m.remediation?'Reforço necessário · nova prática e avaliação inéditas':m.practiceReady?'Prática aprovada · avaliação disponível quando elegível':'Prática independente necessária'));
     if(m.retryAt&&!m.mastered)article.append(node('p','Nova avaliação a partir de '+new Date(m.retryAt).toLocaleString('pt-BR')));
-    if(m.canPractice)article.append(button('Iniciar prática',()=>action('start',{kind:'practice',skill:m.id})));
-    if(m.canCheck)article.append(button('Iniciar avaliação',()=>action('start',{kind:'module_check',skill:m.id})));
+    if(m.canPractice)article.append(button('Iniciar prática',()=>plannedAction('practice',{skill:m.id})));
+    if(m.canCheck)article.append(button('Iniciar avaliação',()=>plannedAction('module_check',{skill:m.id})));
     modules.append(article);
   }
   el('proficiency').textContent=s.proficient?'Proficiência objetiva interna aprovada. Não é certificação geral de domínio.':s.canProficiency?'Habilidades aprovadas; prova final inédita disponível.':'Bloqueada até aprovação nas habilidades selecionadas.';
@@ -36,15 +43,15 @@ function draw(s){
       if(t.status!=='accepted')article.append(button('Aceitar',()=>action('accept',{task:t.id})));
       if(t.status!=='skipped')article.append(button('Recusar',()=>action('skip',{task:t.id})));
       article.append(button('Adiar 7 dias',()=>action('defer',{task:t.id})));
-      if(t.status==='accepted'&&!a)article.append(button('Iniciar revisão quando devida',()=>action('start',{kind:'retention',task:t.id})));
+      if(t.status==='accepted'&&!a)article.append(button('Iniciar revisão quando devida',()=>plannedAction('retention',{task:t.id})));
     }
     el('tasks').append(article);
   }
 }
 async function load(){const goal=el('goal').value;if(goal){const result=await request(endpoint+'?'+new URLSearchParams({goal}));if(el('goal').value===goal){draw(result);const target=document.getElementById(location.hash.slice(1));if(target)target.scrollIntoView({block:'center'});}}}
-async function action(operation,extra={}){if(busy)return;busy=true;el('goal').disabled=true;try{draw(await request(endpoint,{goal:el('goal').value,operation,...extra}));status('');}catch(e){const messages={INSUFFICIENT_UNSEEN_ITEMS:'O banco ainda não possui questões inéditas suficientes em todas as dimensões.',EVIDENCE_OR_PREREQUISITE_GATE:'Pré-requisitos, prática ou prazo ainda não atendidos.',MAINTENANCE_NOT_DUE:'A revisão ainda não está devida.'};status(messages[e.message]??e.message);await load().catch(()=>{});}finally{busy=false;el('goal').disabled=false;}}
+async function action(operation,extra={}){if(busy)return;busy=true;el('goal').disabled=true;try{draw(await request(endpoint,{goal:el('goal').value,operation,...extra}));if(operation==='start'&&extra.session){planned.delete('plannedSession');planned.delete('kind');planned.delete('skill');planned.delete('task');history.replaceState(null,'',location.pathname+'?'+planned+location.hash);}status('');}catch(e){const messages={INSUFFICIENT_UNSEEN_ITEMS:'O banco ainda não possui questões inéditas suficientes em todas as dimensões.',EVIDENCE_OR_PREREQUISITE_GATE:'Pré-requisitos, prática ou prazo ainda não atendidos.',MAINTENANCE_NOT_DUE:'A revisão ainda não está devida.',ASSESSMENT_SESSION_UNAVAILABLE:'A sessão planejada já foi utilizada ou foi alterada. Volte ao calendário e recalcule o plano.'};status(messages[e.message]??e.message);await load().catch(()=>{});}finally{busy=false;el('goal').disabled=false;}}
 el('goal').onchange=()=>load().catch(e=>status(e.message));
-el('final').onclick=()=>action('start',{kind:'proficiency'});
+el('final').onclick=()=>plannedAction('proficiency');
 el('answer').onsubmit=e=>{e.preventDefault();const a=state.assessment;action('answer',{id:a.id,revision:a.revision,position:a.current.position,choice:new FormData(e.target).get('choice')});};
 el('abandon').onclick=()=>{if(confirm('Encerrar? As questões reservadas não serão reutilizadas.'))action('abandon',{id:state.assessment.id,revision:state.assessment.revision});};
 try{await request('/api/v1/session');const data=await request('/api/v1/goals');for(const g of data.goals){const option=node('option',g.objective+' · '+g.edition+' · '+g.phase);option.value=g.id;el('goal').append(option);}el('workspace').hidden=false;const requested=new URL(location.href).searchParams.get('goal');if(data.goals.some(g=>g.id===requested))el('goal').value=requested;if(data.goals.length)await load();else status('Crie um objetivo antes de iniciar a trilha.');}catch(e){status('Entre no Atlas pelo calendário. '+e.message);}

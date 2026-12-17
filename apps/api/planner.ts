@@ -1,4 +1,4 @@
-import {learningView} from "./learning.ts";
+import {learningView,selectAssessmentItems,LearningConflict,type Kind} from "./learning.ts";
 import type {Pool,PoolClient} from "pg";
 import {randomUUID} from "node:crypto";
 import {calendarTransaction,StudyCalendarConflict} from "./study-calendar.ts";
@@ -26,7 +26,8 @@ async function compute(c:PoolClient,user:string,goal:string,input:Inputs,now:Dat
  SELECT s.id,s.goal_id,s.start_at,s.end_at,s.revision,s.plan_proposal_id,
  (EXISTS(SELECT 1 FROM study_session_timer t WHERE t.session_id=s.id AND (t.verified_ms>0 OR t.active))
   OR EXISTS(SELECT 1 FROM study_calendar_activity a WHERE a.session_id=s.id AND a.review_request_id IS NOT NULL)
-  OR EXISTS(SELECT 1 FROM study_lesson_activity l WHERE l.session_id=s.id AND l.completed_at IS NOT NULL)) AS started
+  OR EXISTS(SELECT 1 FROM study_lesson_activity l WHERE l.session_id=s.id AND l.completed_at IS NOT NULL)
+  OR EXISTS(SELECT 1 FROM study_assessment_activity a WHERE a.session_id=s.id AND a.assessment_id IS NOT NULL)) AS started
  FROM study_calendar_session s WHERE s.user_id=$1 AND s.cancelled_at IS NULL AND s.end_at>$2 AND s.start_at<$3 ORDER BY s.start_at,s.id`,[user,start,end]);
  const replace=calendar.filter(s=>s.goal_id===goal&&s.plan_proposal_id&&!s.started&&s.start_at>=now&&input.windows.some(w=>s.start_at>=new Date(w.start)&&s.end_at<=new Date(w.end)));
  const retained=calendar.filter(s=>!replace.some(r=>r.id===s.id));
@@ -56,10 +57,30 @@ async function compute(c:PoolClient,user:string,goal:string,input:Inputs,now:Dat
  WHERE a.user_id=$1 AND a.flashcard_id=f.id AND a.review_request_id IS NULL AND s.cancelled_at IS NULL AND s.end_at>=$5 AND s.id<>ALL($4::uuid[])) ORDER BY m.due_at,f.id`,[user,goal,end,replaceIds,now]);
  const candidates:Candidate[]=cards.map(r=>({kind:"review",id:r.id,skill:r.skill_id,title:r.prompt.slice(0,120),revision:r.version,minutes:5,priority:100,due:r.due_at.toISOString(),reason:"Revisão FSRS devida"}));
  const gaps:{skill:string;reason:string}[]=[];
+ const {rows:scheduled}=await c.query<{kind:Kind;skill_id:string|null;maintenance_id:string|null}>(`SELECT a.kind,a.skill_id,a.maintenance_id FROM study_assessment_activity a JOIN study_calendar_session s ON s.id=a.session_id
+  WHERE a.user_id=$1 AND a.goal_id=$2 AND a.assessment_id IS NULL AND s.cancelled_at IS NULL AND s.end_at>=$3 AND s.id<>ALL($4::uuid[])`,[user,goal,now,replaceIds]);
+ const plannedFamilies:string[]=[];
+ async function assessment(kind:Kind,skill:string|null,title:string,due:string|null,task?:string){
+  if(scheduled.some(a=>a.kind===kind&&a.skill_id===skill&&a.maintenance_id===(task??null)))return true;
+  try{
+   const items=await selectAssessmentItems(c,user,kind,skill?[skill]:learning.modules.map(m=>m.id),plannedFamilies);
+   plannedFamilies.push(...items.map(i=>i.family));
+   const minutes=Math.ceil(items.reduce((n,i)=>n+i.expected_seconds,0)/60);
+   candidates.push({kind:"assessment",assessmentKind:kind,id:kind+":"+(task??skill??goal),skill:skill??goal,title,revision:1,task,minutes,priority:kind==="retention"?95:kind==="proficiency"?85:kind==="module_check"?80:55,due,reason:"Avaliação independente: "+items.length+" questões inéditas; requisitos atuais validados"});
+   return true;
+  }catch(e){if(!(e instanceof LearningConflict))throw e;gaps.push({skill:title,reason:"Banco insuficiente de questões inéditas para a avaliação"});return false;}
+ }
+ if(!learning.assessment){
+  if(learning.canProficiency)await assessment("proficiency",null,"Prova de proficiência",null);
+  for(const task of learning.maintenance)if(task.status==="accepted"&&task.due_at<=new Date(end))await assessment("retention",null,"Prova revisionária",task.due_at.toISOString(),task.id);
+ }
+
  for(const id of ordered){
   const skill=skillRows.find(s=>s.id===id)!;
   if(skill.passed)continue;
   if(skill.prereqs.some(p=>!skillRows.find(s=>s.id===p)?.passed)){gaps.push({skill:skill.title,reason:"Pré-requisito não aprovado"});continue;}
+  const module=learning.modules.find(m=>m.id===id)!;
+  if(module.canCheck){await assessment("module_check",id,"Avaliação: "+skill.title,null);continue;}
   const {rows:lessons}=await c.query<{id:string;revision:number;title:string;words:number}>(`
    SELECT e.id,r.revision,r.title,coalesce(sum(length(b.body)),0)::int AS words FROM editorial_entry e JOIN editorial_revision r ON r.entry_id=e.id AND r.state='published'
    JOIN editorial_block b ON b.entry_id=e.id AND b.revision=r.revision
@@ -67,7 +88,7 @@ async function compute(c:PoolClient,user:string,goal:string,input:Inputs,now:Dat
    AND NOT EXISTS(SELECT 1 FROM study_lesson_activity l JOIN study_calendar_session s ON s.id=l.session_id WHERE l.user_id=$2 AND l.entry_id=e.id AND l.revision=r.revision
       AND ((l.completed_at IS NOT NULL AND ($3::timestamptz IS NULL OR l.completed_at>$3)) OR (s.cancelled_at IS NULL AND s.end_at>=$5 AND s.id<>ALL($4::uuid[]) AND l.completed_at IS NULL)))
    GROUP BY e.id,r.revision,r.title ORDER BY e.id LIMIT 1`,[id,user,skill.failed_at,replaceIds,now]);
-  if(!lessons.length){gaps.push({skill:skill.title,reason:"Sem nova lição elegível; consulte prática independente"});continue;}
+  if(!lessons.length){if(module.canPractice)await assessment("practice",id,"Prática: "+skill.title,null);else gaps.push({skill:skill.title,reason:"Sem nova lição elegível; consulte prática independente"});continue;}
   const lesson=lessons[0];
   candidates.push({kind:"lesson",id:lesson.id,skill:id,title:lesson.title.slice(0,120),revision:lesson.revision,minutes:Math.max(15,Math.min(45,10+Math.ceil(lesson.words/600)*5)),
     priority:skill.failed_at?90:skill.attempts?60+Math.round(20*skill.errors/skill.attempts):50,due:null,reason:skill.failed_at?"Reforço após avaliação":skill.attempts?"Prioridade de lacuna observada":"Introdução sem evidência anterior"});
@@ -120,6 +141,7 @@ export function applyPlan(pool:Pool,user:string,id:string,now=new Date()){
   for(const slot of preview.slots){
    const {rows:[session]}=await c.query("INSERT INTO study_calendar_session(user_id,goal_id,title,start_at,end_at,plan_proposal_id) VALUES($1,$2,$3,$4,$5,$6) RETURNING id",[user,p.goal_id,slot.candidate.title,slot.start,slot.end,id]);
    if(slot.candidate.kind==="review")await c.query("INSERT INTO study_calendar_activity(session_id,user_id,flashcard_id) VALUES($1,$2,$3)",[session.id,user,slot.candidate.id]);
+   else if(slot.candidate.kind==="assessment")await c.query("INSERT INTO study_assessment_activity(session_id,user_id,goal_id,kind,skill_id,maintenance_id) VALUES($1,$2,$3,$4,$5,$6)",[session.id,user,p.goal_id,slot.candidate.assessmentKind,["practice","module_check"].includes(slot.candidate.assessmentKind??"")?slot.candidate.skill:null,slot.candidate.task??null]);
    else await c.query("INSERT INTO study_lesson_activity(session_id,user_id,entry_id,revision) VALUES($1,$2,$3,$4)",[session.id,user,slot.candidate.id,slot.candidate.revision]);
   }
   await c.query("UPDATE study_plan_proposal SET applied_at=now() WHERE id=$1",[id]);return {applied:true};

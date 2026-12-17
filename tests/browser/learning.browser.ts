@@ -78,12 +78,26 @@ test("independent practice, prerequisite gates, unseen checks, remediation, fina
     }
     await page.locator("#assessment").waitFor({state:"hidden"});
    }
+   // Planner uses the same unseen-item selector and links the real assessment
+   // to the calendar, without allowing a reading click to mark it complete.
+   const planner=new URL("/api/v1/planner",url).href;
+   const preview=await (await context.request.post(planner,{headers:{origin:url.origin},form:{operation:"preview",goal,start:"2030-01-01T10:00:00.000Z",end:"2030-01-01T10:30:00.000Z",weeklyMinutes:"30",timezone:"UTC"}})).json();
+   assert.equal(preview.slots.length,1);assert.equal(preview.slots[0].candidate.assessmentKind,"practice");assert.equal(preview.slots[0].candidate.minutes,8);
+   assert.equal((await context.request.post(planner,{headers:{origin:url.origin},form:{operation:"apply",id:preview.id}})).status(),200);
+   const planned=(await pool.query("SELECT session_id FROM study_assessment_activity WHERE goal_id=$1",[goal])).rows[0].session_id;
+   assert.equal((await post({operation:"start",kind:"practice",skill:skills[0],session:randomUUID()})).status(),409);
+   await desktop.goto(new URL("/?day=2030-01-01",url).href);
+   await desktop.getByRole("button",{name:/Prática: Fundamento/}).click();
+   await desktop.getByRole("link",{name:"Abrir avaliação"}).click();
    await module(desktop,"Fundamento").getByRole("button",{name:"Iniciar prática"}).click();
    await desktop.locator("#assessment").waitFor();
+   assert.ok((await pool.query("SELECT assessment_id FROM study_assessment_activity WHERE session_id=$1",[planned])).rows[0].assessment_id);
+   assert.equal((await pool.query("SELECT completed_at FROM study_assessment_activity WHERE session_id=$1",[planned])).rows[0].completed_at,null);
    const first=await read();assert.equal(first.assessment.progress.total,8);
    assert.equal(first.assessment.current.correct_index,undefined);
    assert.equal((await post({operation:"answer",id:first.assessment.id,revision:String(first.assessment.revision),position:"2",choice:"0"})).status(),409);
    await answerForm(desktop,8,true);
+   assert.ok((await pool.query("SELECT completed_at FROM study_assessment_activity WHERE session_id=$1",[planned])).rows[0].completed_at);
    await module(desktop,"Fundamento").getByRole("button",{name:"Iniciar avaliação"}).click();
    await answerForm(desktop,8,false);
    await desktop.getByText("Avaliação de habilidade · Não aprovado").waitFor();
@@ -218,6 +232,19 @@ test("independent practice, prerequisite gates, unseen checks, remediation, fina
    assert.equal(profile.status(),200);const profileData=await profile.json();
    assert.equal(profileData.skills.reduce((sum:number,s:any)=>sum+s.objective,0),80);
    assert.equal((await outsider.request.get(new URL("/api/v1/evidence?goal="+goal,url).href)).status(),403);
+   // An abandoned optional review remains accepted, with its spent form
+   // excluded from future selection, instead of falsely counting as complete.
+   for(const skill of skills)for(let i=0;i<8;i++){
+    const item=await draftDiagnosticItem(pool,{id:editor,role:"editor"},{skill,purpose:"retention",dimension:i<6?"application":"transfer",family:skill+"-retention-abandon-"+i,prompt:"Fixture retention retry "+i,options:["A","B","C","D"],correct:0,difficulty:i<6?i%3+1:3,seconds:60,source:"https://example.test",rights:"Fixture de teste"});
+    await publishDiagnosticItem(pool,{id:reviewer,role:"reviewer"},item.id);
+   }
+   const started=await (await post({operation:"start",kind:"retention",task:state.maintenance[2].id})).json();
+   assert.equal(started.assessment.progress.total,16);
+   assert.equal((await post({operation:"abandon",id:started.assessment.id,revision:String(started.assessment.revision)})).status(),200);
+   const retry=(await pool.query("SELECT status,assessment_id FROM learning_maintenance WHERE id=$1",[state.maintenance[2].id])).rows[0];
+   assert.deepEqual(retry,{status:"accepted",assessment_id:null});
+   assert.equal((await post({operation:"start",kind:"retention",task:state.maintenance[2].id})).status(),409);
+   assert.equal((await read()).proficient,true);
    assert.ok(await phone.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
    assert.deepEqual(errors,[]);
    if(process.env.ATLAS_BROWSER_EVIDENCE){await mkdir(process.env.ATLAS_BROWSER_EVIDENCE,{recursive:true});await phone.screenshot({path:join(process.env.ATLAS_BROWSER_EVIDENCE,"trilha-mobile.png"),fullPage:true});await desktop.goto(new URL("/trilha",url).href);await desktop.getByText(/Proficiência objetiva interna aprovada/).waitFor();await desktop.screenshot({path:join(process.env.ATLAS_BROWSER_EVIDENCE,"trilha-desktop.png"),fullPage:true});}

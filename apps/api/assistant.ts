@@ -134,8 +134,8 @@ async function readTool(pool: Pool, user: string, conversation: string, name: To
         JOIN open_attempt_assessment v ON v.attempt_id=e.attempt_id AND v.version=e.assessment_version
         WHERE a.owner_id=$1 AND e.skill_id=$2 ORDER BY v.created_at DESC,a.id LIMIT 10
       `,[user,skill]);
-      const {rows:[diagnostic]}=await pool.query(`SELECT count(*)::int AS observations,count(*) FILTER(WHERE r.correct)::int AS correct
-        FROM diagnostic_response r JOIN diagnostic_item i ON i.id=r.item_id JOIN diagnostic_session d ON d.id=r.session_id JOIN student_goal g ON g.id=d.goal_id WHERE g.user_id=$1 AND i.skill_id=$2 AND r.status='answered'`,[user,skill]);
+      const {rows:[diagnostic]}=await pool.query(`SELECT count(*)::int AS observations,count(*) FILTER(WHERE score=1)::int AS correct
+        FROM (SELECT DISTINCT ON(family) score FROM current_learning_evidence WHERE user_id=$1 AND skill_id=$2 AND source_kind='diagnostic' AND score IN(0,1) AND independent AND family IS NOT NULL ORDER BY family,occurred_at,source_key) observed`,[user,skill]);
       const {rows:independent}=await pool.query(`SELECT a.kind,a.status,a.completed_at,i.dimension,count(*)::int AS items,count(r.choice)::int AS answered,count(*) FILTER(WHERE r.correct)::int AS correct
         FROM learning_assessment_item r JOIN diagnostic_item i ON i.id=r.item_id JOIN learning_assessment a ON a.id=r.assessment_id JOIN student_goal g ON g.id=a.goal_id
         WHERE g.user_id=$1 AND i.skill_id=$2 AND a.status<>'active' GROUP BY a.id,i.dimension ORDER BY a.completed_at DESC,a.id LIMIT 20`,[user,skill]);

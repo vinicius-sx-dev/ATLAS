@@ -8,7 +8,7 @@ const policy="objective-skill-gate-v1";
 const minimum={application:6,transfer:2} as const;
 const threshold=0.8;
 const day=86_400_000;
-type Kind="practice"|"module_check"|"proficiency"|"retention";
+export type Kind="practice"|"module_check"|"proficiency"|"retention";
 type Assessment={id:string;goal_id:string;skill_id:string|null;kind:Kind;status:string;revision:number;deadline_at:Date;completed_at:Date|null;created_at:Date};
 type Skill={id:string;title:string;subject:string;prerequisites:string[]};
 type Count={skill_id:string;dimension:string;total:number;correct:number;answered:number};
@@ -25,6 +25,10 @@ async function settle(c:PoolClient,a:Assessment,now:Date,abandon=false){
   a.status=abandon?"abandoned":passed?"passed":"failed";
   a.completed_at=now;a.revision++;
   await c.query("UPDATE learning_assessment SET status=$2,completed_at=$3,revision=$4 WHERE id=$1",[a.id,a.status,now,a.revision]);
+  if(!abandon&&results.length>0&&results.every(r=>r.answered===r.total)){
+    await c.query("UPDATE study_assessment_activity SET completed_at=$2 WHERE assessment_id=$1",[a.id,now]);
+  }
+  await c.query("UPDATE study_session_timer SET active=false,revision=revision+1 WHERE active AND session_id IN(SELECT session_id FROM study_assessment_activity WHERE assessment_id=$1)",[a.id]);
   if(a.kind==="proficiency"&&passed){
     await c.query(`INSERT INTO learning_maintenance(goal_id,proficiency_id,cadence_days,due_at)
       SELECT $1,$2,step,$3::timestamptz+step*interval '1 day' FROM unnest(ARRAY[7,30,60,90]) step ON CONFLICT DO NOTHING`,[a.goal_id,a.id,now]);
@@ -84,7 +88,35 @@ export async function learningView(c:PoolClient,goal:string,now:Date){
     latest:latest?{id:latest.id,kind:latest.kind,status:latest.status,completedAt:latest.completed_at,results:await counts(c,latest.id)}:null,
     maintenance};
 }
-type Input={goal:string;operation:string;kind?:Kind;skill?:string;id?:string;revision?:number;position?:number;choice?:number;task?:string};
+export async function selectAssessmentItems(c:PoolClient,user:string,kind:Kind,requested:string[],excludedFamilies:string[]=[]){
+  const selected:{id:string;family:string;expected_seconds:number}[]=[];
+      const candidates=(await c.query<{id:string;skill_id:string;dimension:keyof typeof minimum;family:string;expected_seconds:number;difficulty:number}>(`
+        SELECT i.id,i.skill_id,i.dimension,i.family,i.expected_seconds,i.difficulty FROM diagnostic_item i
+        WHERE i.purpose=$2 AND i.skill_id=ANY($3::uuid[]) AND i.published_at IS NOT NULL
+        AND NOT EXISTS(SELECT 1 FROM diagnostic_response r JOIN diagnostic_item old ON old.id=r.item_id JOIN diagnostic_session ds ON ds.id=r.session_id JOIN student_goal g ON g.id=ds.goal_id WHERE g.user_id=$1 AND old.family=i.family)
+        AND NOT EXISTS(SELECT 1 FROM learning_assessment_item r JOIN diagnostic_item old ON old.id=r.item_id JOIN learning_assessment la ON la.id=r.assessment_id JOIN student_goal g ON g.id=la.goal_id WHERE g.user_id=$1 AND old.family=i.family)
+        AND NOT EXISTS(SELECT 1 FROM editorial_entry e WHERE e.kind='open_question' AND e.family=i.family)
+        AND i.family<>ALL($4::text[])
+        ORDER BY i.difficulty,i.family,i.id`,[user,kind,requested,excludedFamilies])).rows;
+      const used=new Set<string>();
+      for(const skill of requested)for(const dimension of ["application","transfer"] as const){
+        // Two items from each editorial difficulty band for application;
+        // at least one advanced transfer item. Remaining slots fill deterministically.
+        const available=candidates.filter(i=>i.skill_id===skill&&i.dimension===dimension);
+        const take=(difficulty?:number)=>{
+          const item=available.find(i=>!used.has(i.family)&&(difficulty===undefined||i.difficulty===difficulty));
+          if(!item)throw new LearningConflict("INSUFFICIENT_UNSEEN_ITEMS");
+          used.add(item.family);selected.push(item);
+        };
+        const bands=dimension==="application"?[1,1,2,2,3,3]:[3];
+        for(const d of bands)take(d);
+        for(let i=bands.length;i<minimum[dimension];i++)take();
+      }
+      if(!selected.length)throw new LearningConflict("EMPTY_ASSESSMENT");
+      return selected;
+
+}
+type Input={goal:string;operation:string;session?:string;kind?:Kind;skill?:string;id?:string;revision?:number;position?:number;choice?:number;task?:string};
 export async function learningOperation(pool:Pool,user:string,input:Input,now=new Date()){
   const c=await pool.connect();
   try{
@@ -101,33 +133,18 @@ export async function learningOperation(pool:Pool,user:string,input:Input,now=ne
       if(!["practice","module_check","proficiency","retention"].includes(kind))throw new RangeError("INVALID_ASSESSMENT_KIND");
       if(kind==="retention"&&!state.maintenance.some(t=>t.id===input.task&&t.status==="accepted"&&now>=t.due_at))throw new LearningConflict("MAINTENANCE_NOT_DUE");
       const requested=module&&["practice","module_check"].includes(kind)?[module.id]:state.modules.map(m=>m.id);
-      const selected:{id:string;family:string;expected_seconds:number}[]=[];
-      const candidates=(await c.query<{id:string;skill_id:string;dimension:keyof typeof minimum;family:string;expected_seconds:number;difficulty:number}>(`
-        SELECT i.id,i.skill_id,i.dimension,i.family,i.expected_seconds,i.difficulty FROM diagnostic_item i
-        WHERE i.purpose=$2 AND i.skill_id=ANY($3::uuid[]) AND i.published_at IS NOT NULL
-        AND NOT EXISTS(SELECT 1 FROM diagnostic_response r JOIN diagnostic_item old ON old.id=r.item_id JOIN diagnostic_session ds ON ds.id=r.session_id JOIN student_goal g ON g.id=ds.goal_id WHERE g.user_id=$1 AND old.family=i.family)
-        AND NOT EXISTS(SELECT 1 FROM learning_assessment_item r JOIN diagnostic_item old ON old.id=r.item_id JOIN learning_assessment la ON la.id=r.assessment_id JOIN student_goal g ON g.id=la.goal_id WHERE g.user_id=$1 AND old.family=i.family)
-        AND NOT EXISTS(SELECT 1 FROM editorial_entry e WHERE e.kind='open_question' AND e.family=i.family)
-        ORDER BY i.difficulty,i.family,i.id`,[user,kind,requested])).rows;
-      const used=new Set<string>();
-      for(const skill of requested)for(const dimension of ["application","transfer"] as const){
-        // Two items from each editorial difficulty band for application;
-        // at least one advanced transfer item. Remaining slots fill deterministically.
-        const available=candidates.filter(i=>i.skill_id===skill&&i.dimension===dimension);
-        const take=(difficulty?:number)=>{
-          const item=available.find(i=>!used.has(i.family)&&(difficulty===undefined||i.difficulty===difficulty));
-          if(!item)throw new LearningConflict("INSUFFICIENT_UNSEEN_ITEMS");
-          used.add(item.family);selected.push(item);
-        };
-        const bands=dimension==="application"?[1,1,2,2,3,3]:[3];
-        for(const d of bands)take(d);
-        for(let i=bands.length;i<minimum[dimension];i++)take();
-      }
-      if(!selected.length)throw new LearningConflict("EMPTY_ASSESSMENT");
+      const selected=await selectAssessmentItems(c,user,kind,requested);
       const duration=selected.reduce((sum,i)=>sum+i.expected_seconds,0);
+      if(input.session){
+        const {rows:[activity]}=await c.query(`SELECT sa.*,extract(epoch FROM s.end_at-s.start_at)::int AS duration FROM study_assessment_activity sa JOIN study_calendar_session s ON s.id=sa.session_id
+         WHERE sa.session_id=$1 AND sa.user_id=$2 AND sa.goal_id=$3 AND s.goal_id=$3 AND s.cancelled_at IS NULL
+           AND sa.assessment_id IS NULL FOR UPDATE OF sa`,[input.session,user,input.goal]);
+        if(!activity||activity.duration<duration||activity.kind!==kind||(activity.skill_id??undefined)!==(["practice","module_check"].includes(kind)?module!.id:undefined)||(activity.maintenance_id??undefined)!==(kind==="retention"?input.task:undefined))throw new LearningConflict("ASSESSMENT_SESSION_UNAVAILABLE");
+      }
       a=(await c.query<Assessment>(`INSERT INTO learning_assessment(goal_id,skill_id,kind,policy,created_at,deadline_at)
         VALUES($1,$2,$3,$4,$5,$6) RETURNING *`,[input.goal,["practice","module_check"].includes(kind)?module!.id:null,kind,policy,now,new Date(now.getTime()+duration*1000)])).rows[0];
       await c.query(`INSERT INTO learning_assessment_item(assessment_id,position,item_id) SELECT $1,ordinality,id FROM unnest($2::uuid[]) WITH ORDINALITY AS items(id,ordinality)`,[a.id,selected.map(i=>i.id)]);
+      if(input.session)await c.query("UPDATE study_assessment_activity SET assessment_id=$2 WHERE session_id=$1",[input.session,a.id]);
       if(kind==="retention")await c.query("UPDATE learning_maintenance SET assessment_id=$2 WHERE id=$1",[input.task,a.id]);
     }else if(input.operation==="answer"||input.operation==="abandon"){
       if(!a||input.id!==a.id||input.revision!==a.revision)throw new LearningConflict("STALE_ASSESSMENT");

@@ -35,6 +35,7 @@ const sections: Record<string,string> = {
   plan_proposals: "SELECT * FROM assistant_plan_proposal WHERE owner_id=$1",
   research_preference: "SELECT policy_version,opted_in,changed_at FROM research_preference WHERE user_id=$1",
   research_authorization: "SELECT granted_at,valid_until FROM research_authorization WHERE user_id=$1",
+  planned_assessments: "SELECT * FROM study_assessment_activity WHERE user_id=$1",
   learning_evidence: "SELECT * FROM learning_evidence_event WHERE user_id=$1",
   objective_corrections: "SELECT a.request_id,a.prior_event_id,a.replacement_event_id,a.reason,a.created_at FROM objective_evidence_correction a JOIN learning_evidence_event e ON e.id=a.prior_event_id WHERE e.user_id=$1",
   learning_assessments: "SELECT a.* FROM learning_assessment a JOIN student_goal g ON g.id=a.goal_id WHERE g.user_id=$1",
