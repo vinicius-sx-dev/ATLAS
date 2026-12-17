@@ -22,18 +22,20 @@ const bind=async(server:ReturnType<typeof httpServer>|ReturnType<typeof httpsSer
  const addr=server.address();assert.ok(addr&&typeof addr!=="string");return addr.port;
 };
 const close=async(server:ReturnType<typeof httpServer>|ReturnType<typeof httpsServer>)=>{if(server.listening)await new Promise<void>(r=>server.close(()=>r()));};
-test("native Firefox PushManager opt-in, encrypted Web Push through loopback protocol, notification and revocation",{skip:process.env.ATLAS_NATIVE_PUSH_FIREFOX!=="1",timeout:60_000},async()=>{
+test("native Firefox PushManager opt-in, encrypted Web Push through loopback protocol, notification and revocation",{skip:process.env.ATLAS_NATIVE_PUSH_FIREFOX!=="1",timeout:90_000},async()=>{
  const folder=await mkdtemp(join(tmpdir(),"atlas-native-push-")),keyfile=join(folder,"key.pem"),certfile=join(folder,"cert.pem");
  execFileSync("openssl",["req","-x509","-newkey","rsa:2048","-nodes","-keyout",keyfile,"-out",certfile,"-days","1","-subj","/CN=127.0.0.1","-addext","subjectAltName=IP:127.0.0.1"],{stdio:"ignore"});
  const cert=await readFile(certfile),agent=new Agent({ca:cert,rejectUnauthorized:true}),vapid=createECDH("prime256v1");vapid.generateKeys();
  const publicKey=vapid.getPublicKey().toString("base64url"),privateKey=Buffer.concat([Buffer.alloc(32-vapid.getPrivateKey().length),vapid.getPrivateKey()]).toString("base64url");
  const socketServer=httpServer(),wss=new WebSocketServer({server:socketServer,handleProtocols:p=>p.has("push-notification")?"push-notification":false}),channels=new Map<string,WebSocket>(),uaid=randomUUID(),ack:Array<{channelID:string;code:number;version:string}>=[];
  let origin="",registeredKey="",requests=0,unsubscribed=0;
+ const protocolTrace:string[]=[];
  // Test-only broker implements the Firefox Push WebSocket transport. It never
  // synthesizes a PushSubscription, decrypts payloads, or dispatches a browser event.
  wss.on("connection",socket=>{
+  protocolTrace.push("connected");
   socket.on("message",bytes=>{
-   const m=JSON.parse(bytes.toString());
+   const m=JSON.parse(bytes.toString());protocolTrace.push(m.messageType??"ping");
    if(m.messageType==="hello")socket.send(JSON.stringify({messageType:"hello",uaid,status:200,use_webpush:true,broadcasts:{}}));
    else if(m.messageType==="register"){
     registeredKey=Buffer.from(m.key,"base64url").toString("base64url");channels.set(m.channelID,socket);
@@ -70,10 +72,10 @@ test("native Firefox PushManager opt-in, encrypted Web Push through loopback pro
   browser=await firefox.launch({firefoxUserPrefs:{"dom.push.enabled":true,"dom.push.connection.enabled":true,"dom.push.serverURL":"ws://127.0.0.1:"+socketPort,"dom.push.testing.allowInsecureServerURL":true,"permissions.default.desktop-notification":1,"dom.webnotifications.enabled":true}});
   const context=await browser.newContext({viewport:{width:390,height:844}});
   assert.equal((await context.request.post(new URL("/api/v1/login",publicUrl).href,{headers:{origin:publicUrl.origin},form:{email:user+"@example.test",password}})).status(),204);
-  const page=await context.newPage();page.setDefaultTimeout(15000);await page.goto(new URL("/avisos",publicUrl).href);
+  const page=await context.newPage();page.setDefaultTimeout(30000);await page.goto(new URL("/avisos",publicUrl).href);
   assert.equal(await page.evaluate(()=>isSecureContext),true);
   await page.getByRole("button",{name:"Ativar neste navegador",exact:true}).click();
-  await page.getByText("Inscrição salva para este navegador.").waitFor().catch(async e=>{console.error(await page.locator("main").innerText(),{channels:channels.size});throw e;});
+  await page.getByText("Inscrição salva para este navegador.").waitFor().catch(async e=>{console.error(await page.locator("main").innerText(),{channels:channels.size,protocolTrace,browserState:await page.evaluate(async()=>({permission:Notification.permission,registration:!!await navigator.serviceWorker.getRegistration(),controller:!!navigator.serviceWorker.controller}))});throw e;});
   assert.equal(registeredKey,publicKey);assert.equal(channels.size,1);
   const sub=await page.evaluate(async()=>{const r=await navigator.serviceWorker.ready;return (await r.pushManager.getSubscription())?.toJSON();});assert.ok(sub);assert.ok(sub.endpoint&&sub.endpoint.startsWith(origin));
   const stored=(await pool.query("SELECT endpoint,p256dh,auth FROM review_push_subscription WHERE user_id=$1",[user])).rows[0];

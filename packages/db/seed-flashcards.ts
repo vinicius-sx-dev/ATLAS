@@ -13,6 +13,25 @@ const cards=[
  ["ENEM-MT-27","Como calcular a média de dados representados por uma tabela de frequências?","Some cada valor multiplicado por sua frequência; divida pela soma das frequências, não pelo número de valores distintos.","stats"],
  ["ENEM-MT-27","O que acontece com média e desvio padrão ao somar uma constante a todos os valores?","A média aumenta pela constante; o desvio padrão não muda porque os desvios em relação à média são preservados.","stats"],
  ["ENEM-MT-27","Por que o desvio padrão tem unidade original dos dados, mas a variância não?","A variância é média dos quadrados dos desvios, com unidade ao quadrado. A raiz quadrada devolve a unidade original.","stats"]
+,
+ ["ENEM-MT-16","Ao alterar o comprimento de uma figura pelo fator k, como muda a área de uma figura semelhante?","A área é multiplicada por k²; existem duas dimensões lineares escaladas.","direct"],
+ ["ENEM-MT-16","Como calcular a redução percentual de y quando x aumenta p em uma proporcionalidade inversa?","Com p em forma decimal, y é multiplicado por 1/(1+p). A redução relativa é p/(1+p).","direct"],
+ ["ENEM-MT-16","Qual invariante descreve diluição sem perda de soluto?","Massa de soluto = concentração × volume da solução, com unidades compatíveis.","direct"],
+ ["ENEM-MT-16","Qual teste gráfico caracteriza uma proporcionalidade direta entre variáveis reais?","O gráfico é uma reta que cruza a origem, restrita ao domínio físico do problema.","direct"],
+ ["ENEM-MT-16","Em um mapa de escala 1:n, como converter distância do mapa para distância real?","Multiplique a distância medida por n e converta a unidade depois. A escala é uma razão de comprimentos.","direct"],
+ ["ENEM-MT-16","Por que percentuais sucessivos não devem em geral ser somados?","As bases mudam após cada etapa; os fatores multiplicativos devem ser compostos. +20% e −20% resultam em 0,96 do inicial.","direct"],
+ ["ENEM-MT-19","Como escrever a equação de uma reta conhecida por um ponto e inclinação?","y−y₀=a(x−x₀). Distribuir e isolar y produz a forma y=ax+b.","linear"],
+ ["ENEM-MT-19","Quando duas retas não verticais distintas são paralelas?","Quando suas inclinações são iguais e seus interceptos verticais são diferentes.","linear"],
+ ["ENEM-MT-19","Como obter a interseção de duas funções afins?","Iguale as duas expressões, resolva x e substitua em uma delas para encontrar y. Inclinações iguais exigem análise separada.","linear"],
+ ["ENEM-MT-19","O que se deve fazer ao dividir uma inequação por um número negativo?","Inverta a direção da desigualdade, pois multiplicar por um número negativo reverte a ordem.","linear"],
+ ["ENEM-MT-19","Qual a relação entre inclinação e crescimento de uma função afim?","Inclinação positiva: crescente; negativa: decrescente; zero: constante.","linear"],
+ ["ENEM-MT-19","Como se altera y=ax+b quando a entrada muda para x+k?","A expressão passa a ax+(b+ak); a inclinação permanece igual.","linear"],
+ ["ENEM-MT-27","Como distinguir frequência absoluta e relativa em uma tabela?","Absoluta é a contagem de ocorrências; relativa é essa contagem dividida pelo total de observações.","stats"],
+ ["ENEM-MT-27","Qual a definição da amplitude de um conjunto numérico?","Maior valor menos menor valor. Sensível aos extremos, mantém a unidade original.","stats"],
+ ["ENEM-MT-27","Quando a média de médias de grupos representa a média conjunta?","Se os grupos têm o mesmo tamanho ou, para dois grupos, a mesma média. Em geral use pesos iguais aos tamanhos.","stats"],
+ ["ENEM-MT-27","Qual a diferença entre denominadores usuais de variância populacional e amostral corrigida?","A variância populacional usa N; a amostral corrigida usa n−1 para estimar a variância populacional na amostragem independente usual.","stats"],
+ ["ENEM-MT-27","Por que a média de uma distribuição agrupada por intervalos é apenas estimada pelos pontos médios?","A tabela não informa a posição de cada observação dentro da classe; substituí-las pelo ponto médio perde informação.","stats"],
+ ["ENEM-MT-27","Qual condição torna interpretável o coeficiente de variação para comparar dispersão relativa?","Use medidas em escala de razão com média positiva não próxima de zero; o coeficiente é desvio padrão dividido pela média.","stats"]
 ] as const;
 const sources={
  direct:["https://openstax.org/books/elementary-algebra-2e/pages/8-9-use-direct-and-inverse-variation","Elementary Algebra 2e","§8.9"],

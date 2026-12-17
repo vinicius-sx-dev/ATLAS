@@ -2,9 +2,11 @@ import {createHash} from "node:crypto";
 import {Pool} from "pg";
 import {objectiveProportion} from "./seeds/objetivas-proporcao.ts";
 import {objectiveLinear} from "./seeds/objetivas-afim.ts";
+import {objectiveStatistics} from "./seeds/objetivas-estatistica.ts";
 const banks=[
  {code:"ENEM-MT-16",prefix:"prop-obj-",stablePrefix:"",source:"https://openstax.org/books/elementary-algebra-2e/pages/8-9-use-direct-and-inverse-variation",rows:objectiveProportion},
- {code:"ENEM-MT-19",prefix:"afim-obj-",stablePrefix:"linear:",source:"https://openstax.org/books/college-algebra-2e/pages/4-2-modeling-with-linear-functions",rows:objectiveLinear}
+ {code:"ENEM-MT-19",prefix:"afim-obj-",stablePrefix:"linear:",source:"https://openstax.org/books/college-algebra-2e/pages/4-2-modeling-with-linear-functions",rows:objectiveLinear},
+ {code:"ENEM-MT-27",prefix:"estat-obj-",stablePrefix:"statistics:",source:"https://openstax.org/books/introductory-statistics-2e/pages/2-formula-review",rows:objectiveStatistics}
 ];
 const rights="LINK_ONLY — referência conceitual; enunciado, alternativas e solução originais Atlas.";
 function stable(key:string){const h=createHash("sha256").update("atlas-objectives-v1:"+key).digest("hex");return h.slice(0,8)+"-"+h.slice(8,12)+"-8"+h.slice(13,16)+"-a"+h.slice(17,20)+"-"+h.slice(20,32);}

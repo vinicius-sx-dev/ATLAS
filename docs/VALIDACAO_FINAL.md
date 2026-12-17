@@ -186,3 +186,32 @@ de prova, atividades e migrations em banco isolado. Ainda não executado
 localmente por ausência de pg_dump/pg_restore; requer evidência CI deste
 SHA. Não declarar sucesso até sua conclusão. C10 permanece reprovado
 no momento deste registro; a pontuação permanece **6/10**.
+
+### Expansão editorial e reexecução limpa
+
+Foram acrescentadas 38 questões autorais de estatística descritiva,
+separadas por finalidade, dificuldade e família, com opções, chaves e
+soluções, além de 18 cartões de recuperação ativa. Os dados numéricos
+são conjuntos matemáticos construídos para exercícios, não afirmações
+sobre populações reais nem indicadores de produção. O seed passou em
+banco vazio e replay: 114 questões objetivas, 21 abertas, 3 lições e 30
+cartões em rascunho, zero publicação automática. O gate editorial
+continua obrigatório; volume e cobertura ainda insuficientes.
+[Seed](evidencias/6dc3ee8/expanded-seed.log.txt).
+
+Clone remoto 6dc3ee854b85cc4311dc71430274694d3b641281: instalação
+congelada com 72 pacotes, TypeScript sem erro, 33 migrations e replay
+zero, Node 31/34 com três skips condicionais, seed 1/1, navegador
+14/15. O único caso falhou por timeout de inscrição nativa Firefox
+(15 s, zero canais no broker); não houve falsa aprovação dessa execução.
+O teste foi instrumentado para identificar handshake, permissão e
+Service Worker em falhas, com prazo de inscrição 30 s. Três reexecuções
+isoladas consecutivas registraram inscrição, payload criptografado,
+ACK, notificação e revogação (3/3). A CI do SHA anterior 9aca589fb4b9456ad4b4d166a1030d318adbc85a
+[50122272488](https://github.com/vinicius-sx-dev/ATLAS/actions/runs/50122272488)
+concluiu success. O novo clone ainda necessita reexecução integral.
+[Build](evidencias/6dc3ee8/install.log.txt),
+[migrations](evidencias/6dc3ee8/migrations.log.txt),
+[unit](evidencias/6dc3ee8/unit.log.txt),
+[browser com falha](evidencias/6dc3ee8/browser.log.txt),
+[reexecuções nativas](evidencias/6dc3ee8/native-recheck.log.txt).
