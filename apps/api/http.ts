@@ -3,7 +3,7 @@ import {researchPreference} from "./research-preference.ts";
 import {evidenceProfile} from "./evidence.ts";
 import {previewPlan,applyPlan,readPlan} from "./planner.ts";
 import {completeStudyLesson} from "./study-calendar.ts";
-import {reviewNotices,reviewPreference,readReviewNotice} from "./review-notices.ts";
+import {reviewNotices,reviewPreference,readReviewNotice,calendarReviews} from "./review-notices.ts";
 import {LearningConflict,learningOperation} from "./learning.ts";
 import { deleteStudent, exportStudent } from "./privacy.ts";
 import {essayPolicies,isEssayPolicy} from "./essay-policy.ts";
@@ -203,7 +203,8 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
         if (!account) throw new HttpError(401);
         const sessions = await listStudySessions(pool, account.id, url.searchParams.get("start") ?? "",
           url.searchParams.get("end") ?? "", url.searchParams.get("timezone") ?? "UTC", calendarClock());
-        json(response, 200, { sessions });
+        const maintenance=await calendarReviews(pool,account.id,url.searchParams.get("start")??"",url.searchParams.get("end")??"",url.searchParams.get("timezone")??"UTC",calendarClock());
+        json(response, 200, { sessions,maintenance });
         return;
       }
       if (request.method === "GET" && url.pathname === "/api/v1/calendar/session-options") {

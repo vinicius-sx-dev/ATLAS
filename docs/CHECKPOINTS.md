@@ -76,3 +76,7 @@ CI do ledger (`2ea5f9021134e7a0681b9cd387d2efef32f8eb5d`), [49958738248](https:/
 ### Web Push opcional (0022)
 
 CI de pesquisa e registry (`181fb8d3778ea3e16169a12dd11cb858d3f9b3b0`), [49959297795](https://github.com/vinicius-sx-dev/ATLAS/actions/runs/49959297795): conclusão success. Worker Web Push real implementado com VAPID, AES128GCM, HTTPS, allowlist de provedores, dedupe, lease, retry e revogação por dispositivo. Testes locais em PostgreSQL 17.5 e servidor TLS efêmero de captura: 2 aprovados (`apps/worker/web-push.test.ts`), incluindo decifração independente RFC8291, autenticação VAPID, retry 503, concorrência e revogação. tsc aprovado. Teste Chromium expandido registra Service Worker, concede permissão e entrega evento via CDP; resultado ainda aguarda CI. Não representa inscrição/entrega por FCM, Mozilla ou Apple, que não foram contatados. Sem credenciais, Web Push é explicitamente indisponível na interface.
+
+### Vínculo de avisos com calendário
+
+CI [49959913993](https://github.com/vinicius-sx-dev/ATLAS/actions/runs/49959913993) do SHA `1d901fcf2796d3dee7e225e9361c8ab92836fb56` falhou no TypeScript por variável endpoint duplicada no teste Chromium. Corrigida neste commit, tsc local e dois testes TLS/PostgreSQL aprovados novamente. A API de calendário inclui revisões aceitas/concluídas com dia civil e link para a tarefa exata, sem transformá-las em sessões cronometradas ou evidências artificiais. Avisos têm link para a semana do vencimento. Asserções do teste PostgreSQL conferem estado, escopo e isolamento. Chromium da nova versão aguarda CI.

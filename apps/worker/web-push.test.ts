@@ -8,6 +8,7 @@ import {execFileSync} from "node:child_process";
 import {createServer,Agent} from "node:https";
 import {createWebPush} from "./web-push.ts";
 import {Pool} from "pg";
+import {calendarReviews} from "../api/review-notices.ts";
 import {randomUUID} from "node:crypto";
 import {queueReviewPush,sendReviewPush} from "./web-push.ts";
 import {pushEndpoint} from "../../packages/domain/web-push.ts";
@@ -75,6 +76,10 @@ test("review push outbox uses real TLS provider, retry, dedupe and subscription 
    const task=(await pool.query("INSERT INTO learning_maintenance(goal_id,proficiency_id,cadence_days,due_at,status) VALUES($1,$2,$3,$4,'accepted') RETURNING id",[goal,proficiency,cadence,now])).rows[0].id;
    if(cadence===7)await pool.query("INSERT INTO review_notice(maintenance_id,due_at,created_at) VALUES($1,$2,$2)",[task,now]);
   }
+  const day=now.toISOString().slice(0,10);
+  const markers=await calendarReviews(pool,user,day,day,"UTC",now);
+  assert.equal(markers.length,2);assert.ok(markers.every(m=>m.goal_id===goal&&m.label==="Disponível"));
+  assert.equal((await calendarReviews(pool,randomUUID(),day,day,"UTC",now)).length,0);
   assert.equal((await Promise.all([queueReviewPush(pool,now),queueReviewPush(pool,now)])).reduce((a,b)=>a+b,0),1);
   assert.equal(await sendReviewPush(pool,adapter,now),"retry");
   assert.equal(await sendReviewPush(pool,adapter,now),"idle");

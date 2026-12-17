@@ -31,7 +31,7 @@ function draw(s){
   if(s.latest){el('outcome').textContent=labels[s.latest.kind]+' · '+labels[s.latest.status];el('marks').replaceChildren(...s.latest.results.map(r=>node('li',title(r.skill_id)+' · '+labels[r.dimension]+': '+r.correct+'/'+r.total+' acertos; '+r.answered+' respondidas')));}
   el('maintenance').hidden=!s.maintenance.length;el('tasks').replaceChildren();
   for(const t of s.maintenance){
-    const article=node('article','');article.className='learning-module';article.append(node('h3','Revisão de '+new Date(t.due_at).toLocaleDateString('pt-BR')),node('p',labels[t.status]));
+    const article=node('article','');article.className='learning-module';article.id='review-'+t.id;article.append(node('h3','Revisão de '+new Date(t.due_at).toLocaleDateString('pt-BR')),node('p',labels[t.status]));
     if(t.status!=='completed'){
       if(t.status!=='accepted')article.append(button('Aceitar',()=>action('accept',{task:t.id})));
       if(t.status!=='skipped')article.append(button('Recusar',()=>action('skip',{task:t.id})));
@@ -41,7 +41,7 @@ function draw(s){
     el('tasks').append(article);
   }
 }
-async function load(){const goal=el('goal').value;if(goal){const result=await request(endpoint+'?'+new URLSearchParams({goal}));if(el('goal').value===goal)draw(result);}}
+async function load(){const goal=el('goal').value;if(goal){const result=await request(endpoint+'?'+new URLSearchParams({goal}));if(el('goal').value===goal){draw(result);const target=document.getElementById(location.hash.slice(1));if(target)target.scrollIntoView({block:'center'});}}}
 async function action(operation,extra={}){if(busy)return;busy=true;el('goal').disabled=true;try{draw(await request(endpoint,{goal:el('goal').value,operation,...extra}));status('');}catch(e){const messages={INSUFFICIENT_UNSEEN_ITEMS:'O banco ainda não possui questões inéditas suficientes em todas as dimensões.',EVIDENCE_OR_PREREQUISITE_GATE:'Pré-requisitos, prática ou prazo ainda não atendidos.',MAINTENANCE_NOT_DUE:'A revisão ainda não está devida.'};status(messages[e.message]??e.message);await load().catch(()=>{});}finally{busy=false;el('goal').disabled=false;}}
 el('goal').onchange=()=>load().catch(e=>status(e.message));
 el('final').onclick=()=>action('start',{kind:'proficiency'});

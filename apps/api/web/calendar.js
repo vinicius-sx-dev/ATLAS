@@ -11,7 +11,9 @@ function weekStart(day) {
   const date = new Date(day + "T00:00:00Z");
   return plus(date, -((date.getUTCDay() + 6) % 7));
 }
-let week = weekStart(localDay());
+const requestedDay=new URL(location.href).searchParams.get("day");
+const validDay=requestedDay&&/^\d{4}-\d{2}-\d{2}$/.test(requestedDay)&&Number.isFinite(Date.parse(requestedDay))&&new Date(requestedDay).toISOString().slice(0,10)===requestedDay;
+let week = weekStart(validDay?requestedDay:localDay());
 let editing = null;
 let deleted = null;
 let generation = 0;
@@ -19,6 +21,7 @@ let busy = false;
 let dragged = null;
 let draggedSession = null;
 let sessions = [];
+let maintenance = [];
 const studyDialog = get("study-editor");
 const studyForm = get("study-form");
 const sessionEndpoint = "/api/v1/calendar/sessions";
@@ -440,9 +443,16 @@ function render(notes, start) {
     add.setAttribute("aria-label", "Adicionar anotação em " + title.textContent);
     column.append(title, add);
     const daySessions = sessions.filter((session) => session.day === day);
+    const dueReviews=maintenance.filter(review=>review.day===day);
+    for(const review of dueReviews){
+      const anchor=document.createElement("a");anchor.className="review-deadline";
+      anchor.href="/trilha?"+new URLSearchParams({goal:review.goal_id})+"#review-"+review.id;
+      anchor.textContent="Revisão opcional · "+review.label;
+      column.append(anchor);
+    }
     const cancellable = daySessions.filter((session) => !session.done && session.state !== "CANCELED");
     if (cancellable.length) column.append(button("Cancelar dia", () => void openDayCancellation(day, cancellable)));
-    if (!daySessions.length) {
+    if (!daySessions.length && !dueReviews.length) {
       const rest = document.createElement("p");
       rest.className = "day-rest";
       rest.textContent = "Descanso";
@@ -527,6 +537,7 @@ async function load() {
     ]);
     if (revision === generation) {
       sessions = scheduled.sessions;
+      maintenance = scheduled.maintenance;
       render(result.notes, start);
     }
   } catch (error) {

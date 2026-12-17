@@ -126,8 +126,8 @@ test("independent practice, prerequisite gates, unseen checks, remediation, fina
    });
    await protocol.send("ServiceWorker.enable");
    await desktop.evaluate(async()=>{await navigator.serviceWorker.register("/review-push-sw.js");await navigator.serviceWorker.ready;});
-   const endpoint=config.ATLAS_PUSH_TEST_ORIGIN+"/push/fixture";
-   const subscription={operation:"subscribe",endpoint,p256dh:device.getPublicKey().toString("base64url"),auth:randomBytes(16).toString("base64url")};
+   const pushEndpoint=config.ATLAS_PUSH_TEST_ORIGIN+"/push/fixture";
+   const subscription={operation:"subscribe",endpoint:pushEndpoint,p256dh:device.getPublicKey().toString("base64url"),auth:randomBytes(16).toString("base64url")};
    const pushPath=new URL("/api/v1/review-push",url).href;
    assert.equal((await context.request.post(pushPath,{headers:{origin:url.origin},form:subscription})).status(),200);
    assert.equal((await outsider.request.post(pushPath,{headers:{origin:url.origin},form:subscription})).status(),409);
@@ -163,6 +163,13 @@ test("independent practice, prerequisite gates, unseen checks, remediation, fina
    await desktop.getByRole("link",{name:"Abrir trilha"}).waitFor();
    const notices=(await (await context.request.get(new URL("/api/v1/review-notices",url).href)).json()).notices;
    assert.equal(notices.length,1);assert.equal(notices[0].email_status,"accepted");
+   await desktop.getByRole("link",{name:"Ver no calendário"}).click();
+   const marker=desktop.getByRole("link",{name:"Revisão opcional · Disponível"});
+   await marker.waitFor();
+   assert.ok((await marker.getAttribute("href"))?.includes("#review-"+state.maintenance[1].id));
+   await marker.click();
+   await desktop.locator("#review-"+state.maintenance[1].id).getByText("Aceita",{exact:true}).waitFor();
+   await desktop.goto(new URL("/avisos",url).href);
    assert.equal((await outsider.request.post(new URL("/api/v1/review-notices",url).href,{headers:{origin:url.origin},form:{operation:"read",id:notices[0].id}})).status(),404);
    await desktop.getByRole("button",{name:"Marcar como lido"}).click();
    await desktop.getByRole("button",{name:"Marcar como lido"}).waitFor({state:"hidden"});

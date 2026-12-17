@@ -16,3 +16,17 @@ export async function readReviewNotice(pool:Pool,user:string,id:string){
  WHERE n.id=$1 AND n.maintenance_id=m.id AND m.goal_id=g.id AND g.user_id=$2`,[id,user]);
  return result.rowCount===1;
 }
+
+// Deadline markers are not timed study sessions. They do not consume capacity,
+// count towards study hours, or change the due date without the learning flow.
+export async function calendarReviews(pool:Pool,user:string,from:string,through:string,timezone:string,now=new Date()){
+ const {rows}=await pool.query(`SELECT m.id,m.goal_id,m.due_at,m.status,
+   to_char(m.due_at AT TIME ZONE $4,'YYYY-MM-DD') AS day,
+   CASE WHEN m.status='completed' THEN 'Concluída' WHEN m.due_at<=$5 THEN 'Disponível' ELSE 'Aceita' END AS label
+   FROM learning_maintenance m JOIN student_goal g ON g.id=m.goal_id
+   WHERE g.user_id=$1 AND m.status IN('accepted','completed')
+    AND m.due_at >= $2::date::timestamp AT TIME ZONE $4
+    AND m.due_at < ($3::date+1)::timestamp AT TIME ZONE $4
+   ORDER BY m.due_at,m.id`,[user,from,through,timezone,now]);
+ return rows;
+}

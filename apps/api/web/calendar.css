@@ -84,3 +84,5 @@ header a { color: inherit; }
 #assessment fieldset { min-width: 0; }
 #assessment input[type=radio] { width: auto; min-height: auto; margin-inline-end: 8px; }
 #assessment label { display: flex; align-items: center; padding-block: 8px; }
+
+.review-deadline { display:block; margin:8px 0; padding:8px; border-radius:8px; background:#e9ddf6; color:#283052; overflow-wrap:anywhere; min-height:44px; }

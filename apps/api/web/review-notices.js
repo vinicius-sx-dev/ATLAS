@@ -7,6 +7,7 @@ function draw(s){
  for(const n of s.notices){const article=node('article','');article.className='learning-module';
  article.append(node('h3','Revisão de '+new Date(n.due_at).toLocaleDateString('pt-BR')),node('p',n.status==='accepted'?'Disponível':n.status==='completed'?'Concluída':n.status==='skipped'?'Recusada':'Proposta'));
  const link=node('a','Abrir trilha');link.href='/trilha?'+new URLSearchParams({goal:n.goal_id});article.append(link);
+ const calendar=node('a','Ver no calendário');calendar.href='/?'+new URLSearchParams({day:new Intl.DateTimeFormat('sv-SE').format(new Date(n.due_at))});article.append(document.createTextNode(' · '),calendar);
  if(!n.read_at){const b=node('button','Marcar como lido');b.onclick=async()=>{try{draw(await request({operation:'read',id:n.id}));}catch(e){el('status').textContent=e.message;}};article.append(b);}
  el('notices').append(article);}
 }
