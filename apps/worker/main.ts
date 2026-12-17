@@ -1,3 +1,4 @@
+import {expireExams} from "../api/exams.ts";
 import {createWebPush,queueReviewPush,sendReviewPush} from "./web-push.ts";
 import {scheduleReviewNotices,sendReviewMail} from "./review-notices.ts";
 import { setTimeout } from "node:timers/promises";
@@ -24,6 +25,7 @@ for (const signal of ["SIGTERM", "SIGINT"] as const) {
 try {
   while (!stopping) {
     try {
+      await expireExams(pool);
       await scheduleReviewNotices(pool,key);
       const identity=await sendVerificationMail(pool,smtp,key,publicUrl);
       const review=await sendReviewMail(pool,smtp,key,publicUrl);

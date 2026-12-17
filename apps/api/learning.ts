@@ -93,8 +93,7 @@ export async function selectAssessmentItems(c:PoolClient,user:string,kind:Kind,r
       const candidates=(await c.query<{id:string;skill_id:string;dimension:keyof typeof minimum;family:string;expected_seconds:number;difficulty:number}>(`
         SELECT i.id,i.skill_id,i.dimension,i.family,i.expected_seconds,i.difficulty FROM diagnostic_item i
         WHERE i.purpose=$2 AND i.skill_id=ANY($3::uuid[]) AND i.published_at IS NOT NULL
-        AND NOT EXISTS(SELECT 1 FROM diagnostic_response r JOIN diagnostic_item old ON old.id=r.item_id JOIN diagnostic_session ds ON ds.id=r.session_id JOIN student_goal g ON g.id=ds.goal_id WHERE g.user_id=$1 AND old.family=i.family)
-        AND NOT EXISTS(SELECT 1 FROM learning_assessment_item r JOIN diagnostic_item old ON old.id=r.item_id JOIN learning_assessment la ON la.id=r.assessment_id JOIN student_goal g ON g.id=la.goal_id WHERE g.user_id=$1 AND old.family=i.family)
+        AND NOT EXISTS(SELECT 1 FROM objective_family_exposure x WHERE x.user_id=$1 AND x.family=i.family)
         AND NOT EXISTS(SELECT 1 FROM editorial_entry e WHERE e.kind='open_question' AND e.family=i.family)
         AND i.family<>ALL($4::text[])
         ORDER BY i.difficulty,i.family,i.id`,[user,kind,requested,excludedFamilies])).rows;

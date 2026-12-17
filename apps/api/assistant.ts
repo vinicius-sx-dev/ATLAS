@@ -7,6 +7,7 @@ import { calendarTransaction, changeStudySession, changeStudySessionInTransactio
 
 export class AssistantConflict extends Error {}
 const routes = {
+  exams: {title:"Simulados",path:"/simulados",steps:["Selecione um objetivo.","Escolha um simulado disponível.","Responda e envie antes do prazo."]},
   planner: {title:"Planejamento",path:"/planejamento",steps:["Abra Planejamento.","Selecione objetivo e dias disponíveis.","Confira a prévia antes de confirmar."]},
   calendar: {title:"Calendário",path:"/",steps:["Entre na conta.", "Use as setas para trocar a semana.", "Escolha Adicionar para registrar uma anotação."]},
   materials: {title:"Materiais",path:"/materiais",steps:["Abra Materiais.", "Selecione Lições internas, Questões abertas ou Obras externas."]},
@@ -185,6 +186,7 @@ export async function assistantHistory(pool: Pool, user: string, conversation: s
 }
 
 export async function assistantTurn(pool: Pool, provider: ChatProvider, user: string, text: string, supplied?: string) {
+  if((await pool.query("SELECT 1 FROM exam_attempt WHERE user_id=$1 AND status='active' AND deadline_at>now()",[user])).rowCount)throw new AssistantConflict("EXAM_ASSISTANCE_BLOCKED");
   const body = text.trim();
   if (!body || body.length > 3000) throw new RangeError("INVALID_ASSISTANT_MESSAGE");
   const {rows:[conversation]} = supplied

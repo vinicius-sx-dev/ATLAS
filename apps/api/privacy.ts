@@ -38,6 +38,8 @@ const sections: Record<string,string> = {
   planned_assessments: "SELECT * FROM study_assessment_activity WHERE user_id=$1",
   learning_evidence: "SELECT * FROM learning_evidence_event WHERE user_id=$1",
   objective_corrections: "SELECT a.request_id,a.prior_event_id,a.replacement_event_id,a.reason,a.created_at FROM objective_evidence_correction a JOIN learning_evidence_event e ON e.id=a.prior_event_id WHERE e.user_id=$1",
+  exams: "SELECT id,goal_id,blueprint_id,start_request,status,revision,started_at,deadline_at,finished_at,CASE WHEN status<>'active' THEN form_sha256 ELSE NULL END AS form_sha256 FROM exam_attempt WHERE user_id=$1",
+  exam_responses: "SELECT i.attempt_id,i.position,i.skill_id,i.choice,i.flagged,i.answered_at,CASE WHEN a.status<>'active' THEN i.correct_index ELSE NULL END AS correct_index FROM exam_attempt_item i JOIN exam_attempt a ON a.id=i.attempt_id WHERE a.user_id=$1",
   learning_assessments: "SELECT a.* FROM learning_assessment a JOIN student_goal g ON g.id=a.goal_id WHERE g.user_id=$1",
   learning_responses: "SELECT r.* FROM learning_assessment_item r JOIN learning_assessment a ON a.id=r.assessment_id JOIN student_goal g ON g.id=a.goal_id WHERE g.user_id=$1",
   review_push_devices: "SELECT id,created_at FROM review_push_subscription WHERE user_id=$1",

@@ -1,3 +1,4 @@
+import {ExamConflict,examCatalog,readExam,startExam,updateExam,draftBlueprint,listBlueprints,blueprintAction} from "./exams.ts";
 import {pushConfig,savePushSubscription,removePushSubscription,removeAllPushSubscriptions} from "./review-push.ts";
 import {researchPreference} from "./research-preference.ts";
 import {evidenceProfile,correctObjectiveEvidence} from "./evidence.ts";
@@ -113,6 +114,10 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
         "/privacidade": ["privacy.html", "text/html; charset=utf-8"],
         "/assets/privacy.js": ["privacy.js", "text/javascript; charset=utf-8"],
         "/diagnostico": ["diagnostic.html", "text/html; charset=utf-8"],
+        "/simulados": ["exams.html", "text/html; charset=utf-8"],
+        "/editorial/simulados": ["exam-editor.html", "text/html; charset=utf-8"],
+        "/assets/exams.js": ["exams.js", "text/javascript; charset=utf-8"],
+        "/assets/exam-editor.js": ["exam-editor.js", "text/javascript; charset=utf-8"],
         "/trilha": ["learning.html", "text/html; charset=utf-8"],
         "/perfil": ["profile.html", "text/html; charset=utf-8"],
         "/assets/profile.js": ["profile.js", "text/javascript; charset=utf-8"],
@@ -323,6 +328,17 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
         const {rows}=await pool.query(`SELECT s.id,s.subject,s.title FROM curriculum_matrix_skill ms JOIN curriculum_skill s ON s.id=ms.skill_id JOIN curriculum_matrix m ON m.id=ms.matrix_id WHERE m.id=$1 AND m.published_at IS NOT NULL AND m.retired_at IS NULL ORDER BY s.subject,s.title`,[matrix]);
         json(response,200,{skills:rows});return;
       }
+      if(request.method==="GET"&&url.pathname==="/api/v1/editorial/exams"){
+        const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);
+        json(response,200,{blueprints:await listBlueprints(pool,actor)});return;
+      }
+      if(request.method==="GET"&&url.pathname==="/api/v1/exams"){
+        const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);
+        const id=url.searchParams.get("id"),goal=url.searchParams.get("goal");
+        if(id&&uuid.test(id)&&!goal){json(response,200,await readExam(pool,actor.id,id,calendarClock));return;}
+        if(goal&&uuid.test(goal)&&!id){json(response,200,await examCatalog(pool,actor.id,goal,calendarClock));return;}
+        throw new HttpError(400);
+      }
       if(request.method==="GET" && url.pathname==="/api/v1/editorial/diagnostic") {
         const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);
         json(response,200,{items:await diagnosticItems(pool,actor)});return;
@@ -378,6 +394,33 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
         if(form.get("confirmation")!=="EXCLUIR") throw new HttpError(400);
         if(!await deleteStudent(pool,account.id,form.get("password")??"")) throw new HttpError(403);
         response.writeHead(204,{"Set-Cookie":sessionCookie("",secure)});response.end();return;
+      }
+      if(url.pathname==="/api/v1/editorial/exams"){
+        const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);
+        const f=await readForm(request,65536),operation=f.get("operation");
+        if(operation==="publish"||operation==="retire"){
+          const id=f.get("id")??"";if(!uuid.test(id))throw new HttpError(400);
+          json(response,200,await blueprintAction(pool,actor,id,operation));return;
+        }
+        if(operation!=="draft")throw new HttpError(400);
+        const skills=f.getAll("skill"),difficulty=f.getAll("difficulty"),quantity=f.getAll("quantity");
+        if(skills.length!==difficulty.length||skills.length!==quantity.length)throw new HttpError(400);
+        json(response,201,await draftBlueprint(pool,actor,{matrix:f.get("matrix")??"",title:f.get("title")??"",kind:f.get("kind")??"",duration:Number(f.get("minutes"))*60,source:f.get("source")??"",rights:f.get("rights")??"",scope:f.get("scope")??"",quotas:skills.map((skill_id,i)=>({skill_id,difficulty:Number(difficulty[i]),quantity:Number(quantity[i])}))}));return;
+      }
+      if(url.pathname==="/api/v1/exams"){
+        const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);
+        const f=await readForm(request),operation=f.get("operation"),requestId=f.get("request")??"";
+        if(!uuid.test(requestId))throw new HttpError(400);
+        if(operation==="start"){
+          const goal=f.get("goal")??"",blueprint=f.get("blueprint")??"";
+          if(!uuid.test(goal)||!uuid.test(blueprint))throw new HttpError(400);
+          json(response,200,await startExam(pool,actor.id,{goal,blueprint,request:requestId},calendarClock));return;
+        }
+        const id=f.get("id")??"",revision=Number(f.get("revision"));
+        if(!uuid.test(id)||!Number.isInteger(revision)||revision<1||revision>=2147483647||(operation!=="save"&&operation!=="submit"))throw new HttpError(400);
+        const position=Number(f.get("position")),choice=f.get("choice"),flagged=f.get("flagged");
+        if(operation==="save"&&(!Number.isInteger(position)||position<1||!["blank","0","1","2","3"].includes(choice??"")||!["true","false"].includes(flagged??"")))throw new HttpError(400);
+        json(response,200,await updateExam(pool,actor.id,{id,operation,request:requestId,revision,...(operation==="save"?{position,choice:choice==="blank"?null:Number(choice),flagged:flagged==="true"}:{})},calendarClock));return;
       }
       if(url.pathname==="/api/v1/editorial/evidence-correction"){
         const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);
@@ -772,7 +815,7 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
       response.setHeader("Set-Cookie", sessionCookie(session, secure));
       response.writeHead(204).end();
     } catch (error) {
-      if (error instanceof ReviewConflict || error instanceof NoteConflict || error instanceof StudyCalendarConflict || error instanceof EditorialConflict || error instanceof AttemptConflict || error instanceof AssistantConflict || error instanceof DiagnosticConflict || error instanceof LearningConflict) {
+      if (error instanceof ReviewConflict || error instanceof NoteConflict || error instanceof StudyCalendarConflict || error instanceof EditorialConflict || error instanceof AttemptConflict || error instanceof AssistantConflict || error instanceof DiagnosticConflict || error instanceof LearningConflict || error instanceof ExamConflict) {
         json(response, 409, { error: error.message });
         return;
       }

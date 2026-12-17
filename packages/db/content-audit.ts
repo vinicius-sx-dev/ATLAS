@@ -61,7 +61,8 @@ export async function contentAudit(pool:Pool){
   const {rows:[counts]}=await c.query(`SELECT
     (SELECT count(*)::int FROM flashcard WHERE published_at IS NOT NULL AND retired_at IS NULL) AS published_flashcards,
     (SELECT count(*)::int FROM editorial_entry e JOIN editorial_revision r ON r.entry_id=e.id AND r.state='published' WHERE e.kind='resource' AND e.retired_at IS NULL) AS published_resources,
-    (SELECT count(DISTINCT b.url)::int FROM editorial_block b JOIN editorial_revision r ON r.entry_id=b.entry_id AND r.revision=b.revision AND r.state='published' JOIN editorial_entry e ON e.id=b.entry_id AND e.retired_at IS NULL WHERE b.kind='figure') AS distinct_figure_links`);
+    (SELECT count(DISTINCT b.url)::int FROM editorial_block b JOIN editorial_revision r ON r.entry_id=b.entry_id AND r.revision=b.revision AND r.state='published' JOIN editorial_entry e ON e.id=b.entry_id AND e.retired_at IS NULL WHERE b.kind='figure') AS distinct_figure_links,
+    (SELECT count(*)::int FROM exam_blueprint WHERE published_at IS NOT NULL AND retired_at IS NULL) AS published_partial_objective_blueprints`);
   const usableLessons=lessons.filter(l=>l.source_ok);
   const perSkill=skills.map(s=>{
    const validGroups=normalized.groups.filter(group=>new Set(group.map(i=>i.purpose??i.format)).size===1);

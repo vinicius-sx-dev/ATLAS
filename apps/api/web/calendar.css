@@ -86,3 +86,12 @@ header a { color: inherit; }
 #assessment label { display: flex; align-items: center; padding-block: 8px; }
 
 .review-deadline { display:block; margin:8px 0; padding:8px; border-radius:8px; background:#e9ddf6; color:#283052; overflow-wrap:anywhere; min-height:44px; }
+
+.exam-positions { display:flex; flex-wrap:wrap; gap:6px; margin-block:12px; }
+.exam-positions button { min-width:44px; min-height:44px; padding:6px; }
+.exam-positions [aria-current=step] { outline:3px solid #1d634a; outline-offset:2px; }
+#workspace #alternatives { min-width:0; overflow-wrap:anywhere; }
+#workspace #choices label, #flag-label { display:flex; align-items:flex-start; gap:10px; }
+#workspace #choices input, #flag { width:auto; flex:none; min-height:24px; }
+#quotas fieldset { min-width:0; margin-block:10px; }
+#result meter { width:min(100%,300px); }

@@ -11,7 +11,7 @@ export async function diagnosticItems(pool:Pool,actor:Actor) {
 export async function draftDiagnosticItem(pool:Pool,actor:Actor,input:{skill:string;family:string;prompt:string;options:string[];correct:number;difficulty:number;seconds:number;source:string;rights:string;purpose?:string;dimension?:string}) {
   if (!['editor','admin'].includes(actor.role)) throw new EditorialDenied();
   const purpose=input.purpose??"diagnostic",dimension=input.dimension??"application";
-  if(!["diagnostic","practice","module_check","proficiency","retention"].includes(purpose)||!["application","transfer"].includes(dimension))throw new RangeError("INVALID_POOL");
+  if(!["diagnostic","practice","module_check","proficiency","retention","simulation"].includes(purpose)||!["application","transfer"].includes(dimension))throw new RangeError("INVALID_POOL");
   const url=URL.parse(input.source);
   if (!url || url.protocol!=='https:' || url.username || url.password || input.source.length>2048 || !input.rights.trim() || input.rights.length>1000 || !/^[a-z0-9-]{1,120}$/.test(input.family) || !input.prompt.trim() || input.prompt.length>8000 || input.options.length!==4 || new Set(input.options.map(x=>x.trim())).size!==4 || input.options.some(x=>!x.trim()||x.length>1500) || !Number.isInteger(input.correct)||input.correct<0||input.correct>3||![1,2,3].includes(input.difficulty)||!Number.isInteger(input.seconds)||input.seconds<30||input.seconds>240) throw new RangeError('INVALID_ITEM');
   const {rows:[item]}=await pool.query(`INSERT INTO diagnostic_item(skill_id,family,prompt,options,correct_index,difficulty,expected_seconds,source_url,rights,author_id,purpose,dimension)
@@ -54,10 +54,7 @@ async function pick(client:PoolClient,s:Session) {
   const {rows}=await client.query<Candidate>(`SELECT i.id,i.skill_id,i.family,i.difficulty,i.expected_seconds,sk.subject,
       (SELECT count(*)::int FROM curriculum_prerequisite p WHERE p.matrix_id=g.matrix_id AND p.prerequisite_id=i.skill_id) AS impact
     FROM diagnostic_item i JOIN curriculum_skill sk ON sk.id=i.skill_id JOIN student_goal_skill gs ON gs.skill_id=i.skill_id JOIN student_goal g ON g.id=gs.goal_id
-    WHERE g.id=$1 AND i.purpose='diagnostic' AND i.published_at IS NOT NULL AND NOT EXISTS(
-      SELECT 1 FROM diagnostic_response r JOIN diagnostic_item old ON old.id=r.item_id JOIN diagnostic_session ds ON ds.id=r.session_id
-      JOIN student_goal og ON og.id=ds.goal_id WHERE og.user_id=g.user_id AND old.family=i.family) AND NOT EXISTS(
-      SELECT 1 FROM learning_assessment_item ai JOIN diagnostic_item old ON old.id=ai.item_id JOIN learning_assessment a ON a.id=ai.assessment_id JOIN student_goal og ON og.id=a.goal_id WHERE og.user_id=g.user_id AND old.family=i.family)`,[s.goal_id]);
+    WHERE g.id=$1 AND i.purpose='diagnostic' AND i.published_at IS NOT NULL AND NOT EXISTS(SELECT 1 FROM objective_family_exposure x WHERE x.user_id=g.user_id AND x.family=i.family) AND NOT EXISTS(SELECT 1 FROM editorial_entry e WHERE e.kind='open_question' AND e.family=i.family)`,[s.goal_id]);
   const next=selectDiagnostic(rows,await observations(client,s.goal_id),s.budget_seconds-s.consumed_seconds,s.policy);
   if(!next) {
     s.status='finished';s.active_since=null;s.revision++;
