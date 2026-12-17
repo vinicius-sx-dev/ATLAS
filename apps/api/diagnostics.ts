@@ -24,7 +24,7 @@ export async function publishDiagnosticItem(pool:Pool,actor:Actor,id:string) {
   const result=await pool.query(`UPDATE diagnostic_item SET reviewer_id=$2,published_at=now() WHERE id=$1 AND author_id<>$2 AND published_at IS NULL`,[id,actor.id]);
   if (!result.rowCount) throw new DiagnosticConflict('ITEM_UNAVAILABLE_OR_SELF_REVIEW');
 }
-type Session={id:string;goal_id:string;status:string;revision:number;budget_seconds:number;consumed_seconds:number;active_since:Date|null};
+type Session={id:string;goal_id:string;policy:string;status:string;revision:number;budget_seconds:number;consumed_seconds:number;active_since:Date|null};
 async function tick(client:PoolClient,s:Session,now:Date) {
   if(s.status!=='active') return;
   const elapsed=Math.max(0,Math.floor((now.getTime()-s.active_since!.getTime())/1000));
@@ -40,25 +40,25 @@ async function tick(client:PoolClient,s:Session,now:Date) {
 async function observations(client:PoolClient,goal:string) {
   // Materialize the commit-time ledger before selecting within this transaction.
   await client.query("SET CONSTRAINTS ledger_diagnostic IMMEDIATE");
-  return (await client.query<Observation>(`SELECT skill_id,score=1 AS correct FROM (
+  return (await client.query<Observation>(`SELECT observed.skill_id,score=1 AS correct,sk.subject FROM (
     SELECT DISTINCT ON(family) skill_id,score,occurred_at,source_key FROM current_learning_evidence
     WHERE source_kind='diagnostic' AND independent AND score IN(0,1) AND family IS NOT NULL
       AND user_id=(SELECT user_id FROM student_goal WHERE id=$1)
       AND skill_id IN(SELECT skill_id FROM student_goal_skill WHERE goal_id=$1)
     ORDER BY family,occurred_at,source_key
-  ) observed ORDER BY occurred_at,source_key`,[goal])).rows;
+  ) observed JOIN curriculum_skill sk ON sk.id=observed.skill_id ORDER BY occurred_at,source_key`,[goal])).rows;
 }
 async function pick(client:PoolClient,s:Session) {
   if(s.status!=='active') return;
   if((await client.query(`SELECT 1 FROM diagnostic_response WHERE session_id=$1 AND status='current'`,[s.id])).rowCount) return;
-  const {rows}=await client.query<Candidate>(`SELECT i.id,i.skill_id,i.family,i.difficulty,i.expected_seconds,
+  const {rows}=await client.query<Candidate>(`SELECT i.id,i.skill_id,i.family,i.difficulty,i.expected_seconds,sk.subject,
       (SELECT count(*)::int FROM curriculum_prerequisite p WHERE p.matrix_id=g.matrix_id AND p.prerequisite_id=i.skill_id) AS impact
-    FROM diagnostic_item i JOIN student_goal_skill gs ON gs.skill_id=i.skill_id JOIN student_goal g ON g.id=gs.goal_id
+    FROM diagnostic_item i JOIN curriculum_skill sk ON sk.id=i.skill_id JOIN student_goal_skill gs ON gs.skill_id=i.skill_id JOIN student_goal g ON g.id=gs.goal_id
     WHERE g.id=$1 AND i.purpose='diagnostic' AND i.published_at IS NOT NULL AND NOT EXISTS(
       SELECT 1 FROM diagnostic_response r JOIN diagnostic_item old ON old.id=r.item_id JOIN diagnostic_session ds ON ds.id=r.session_id
       JOIN student_goal og ON og.id=ds.goal_id WHERE og.user_id=g.user_id AND old.family=i.family) AND NOT EXISTS(
       SELECT 1 FROM learning_assessment_item ai JOIN diagnostic_item old ON old.id=ai.item_id JOIN learning_assessment a ON a.id=ai.assessment_id JOIN student_goal og ON og.id=a.goal_id WHERE og.user_id=g.user_id AND old.family=i.family)`,[s.goal_id]);
-  const next=selectDiagnostic(rows,await observations(client,s.goal_id),s.budget_seconds-s.consumed_seconds);
+  const next=selectDiagnostic(rows,await observations(client,s.goal_id),s.budget_seconds-s.consumed_seconds,s.policy);
   if(!next) {
     s.status='finished';s.active_since=null;s.revision++;
     await client.query(`UPDATE diagnostic_session SET status='finished',active_since=NULL,revision=$2 WHERE id=$1`,[s.id,s.revision]);return;
@@ -104,6 +104,6 @@ export async function diagnosticOperation(pool:Pool,user:string,input:{goal:stri
     const skills=(await client.query<{id:string;title:string;subject:string}>(`SELECT s.id,s.title,s.subject FROM student_goal_skill gs JOIN curriculum_skill s ON s.id=gs.skill_id WHERE gs.goal_id=$1 ORDER BY s.subject,s.title`,[input.goal])).rows;
     const report=s.status==='finished'?skills.map(skill=>({...skill,estimatedMastery:profile.get(skill.id)?.estimate??null,observations:profile.get(skill.id)?.count??0})):null;
     await client.query('COMMIT');
-    return {session:{id:s.id,status:s.status,revision:s.revision,remainingSeconds:s.budget_seconds-s.consumed_seconds,policy:diagnosticPolicy},current,report};
+    return {session:{id:s.id,status:s.status,revision:s.revision,remainingSeconds:s.budget_seconds-s.consumed_seconds,policy:s.policy},current,report};
   } catch(e) {await client.query('ROLLBACK');throw e;} finally {client.release();}
 }

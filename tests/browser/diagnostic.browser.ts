@@ -85,6 +85,17 @@ test('diagnostic editorial review, scope, mobile/desktop response divergence, mi
    assert.equal(deniedOther.status(),403);
    const grades=(await pool.query(`SELECT r.correct FROM diagnostic_response r JOIN diagnostic_session s ON s.id=r.session_id WHERE s.goal_id=ANY($1::uuid[]) AND r.status='answered'`,[goals])).rows;
    assert.equal(grades.length,2);assert.ok(grades.some(x=>x.correct));assert.ok(grades.some(x=>!x.correct));
+   // Retification reaches the real HTTP endpoint; learner cannot alter scores.
+   const profile=await (await second.context().request.get(new URL('/api/v1/evidence?goal='+goals[1],publicUrl).href)).json();
+   const event=profile.skills.find((s:any)=>s.id===skill).objectiveEvents[0].event;
+   const correctionUrl=new URL('/api/v1/editorial/evidence-correction',publicUrl).href;
+   const correction={event,request:randomUUID(),score:'void',reason:'Independent engineering review invalidated this observation.'};
+   assert.equal((await second.context().request.post(correctionUrl,{headers:{origin:publicUrl.origin},form:correction})).status(),403);
+   const changed=await reviewer.context().request.post(correctionUrl,{headers:{origin:publicUrl.origin},form:correction});
+   assert.equal(changed.status(),200);assert.equal((await changed.json()).version,2);
+   assert.equal((await reviewer.context().request.post(correctionUrl,{headers:{origin:publicUrl.origin},form:correction})).status(),200);
+   await second.reload();
+   await second.getByText(/Álgebra teste: Não avaliado/).waitFor();
    // Simulate budget expiry with injected clock and a distinct goal/learner with fresh families.
    const extraGoal=(await pool.query(`INSERT INTO student_goal(user_id,matrix_id,target_date) VALUES($1,$2,'2030-01-01') RETURNING id`,[ids[1],matrix])).rows[0].id;
    await pool.query('INSERT INTO student_goal_skill(goal_id,matrix_id,skill_id) VALUES($1,$2,$3)',[extraGoal,matrix,skill]);
