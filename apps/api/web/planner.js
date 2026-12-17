@@ -6,6 +6,7 @@ const days=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
 for(let i=0;i<days.length;i++){const label=node('label',days[i]);label.className='study-card-option';const input=document.createElement('input');input.type='checkbox';input.name='weekday';input.value=i;input.checked=i>0&&i<6;label.prepend(input);el('weekdays').append(label);}
 async function request(url,body){const r=await fetch(url,body?{method:'POST',body}:{});const data=await r.json();if(!r.ok)throw new Error(data.error??'HTTP '+r.status);return data;}
 function draw(p){proposal=p;el('preview').hidden=false;el('summary').textContent=p.slots.length+' novas sessões · '+p.replace.length+' sessões futuras substituídas · '+p.retained.length+' preservadas';el('slots').replaceChildren();
+ const cap=p.weeklyCapacity;if(cap)el('summary').textContent+=' · Limite semanal: '+cap.limit+' min. '+Object.entries(cap.reservedMinutes).map(([week,n])=>'Semana de '+week+': '+n+' min já reservados').join(' · ');
  for(const s of p.slots){const a=node('article','');a.className='learning-module';a.append(node('h3',s.candidate.title),node('p',new Date(s.start).toLocaleString('pt-BR')+' · '+s.candidate.minutes+' min · '+s.candidate.reason));el('slots').append(a);}
  el('gaps').replaceChildren(...[...p.gaps.map(g=>g.skill+': '+g.reason),...p.unplaced.map(g=>g.title+': '+g.reason)].map(t=>node('li',t)));el('apply').disabled=!p.slots.length&&!p.replace.length;}
 form.onsubmit=async e=>{e.preventDefault();proposal=null;el('preview').hidden=true;try{

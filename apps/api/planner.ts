@@ -72,8 +72,28 @@ async function compute(c:PoolClient,user:string,goal:string,input:Inputs,now:Dat
   candidates.push({kind:"lesson",id:lesson.id,skill:id,title:lesson.title.slice(0,120),revision:lesson.revision,minutes:Math.max(15,Math.min(45,10+Math.ceil(lesson.words/600)*5)),
     priority:skill.failed_at?90:skill.attempts?60+Math.round(20*skill.errors/skill.attempts):50,due:null,reason:skill.failed_at?"Reforço após avaliação":skill.attempts?"Prioridade de lacuna observada":"Introdução sem evidência anterior"});
  }
- const result=planWindows(input.windows,retained.map(s=>({start:s.start_at.toISOString(),end:s.end_at.toISOString()})),candidates);
- return {...result,gaps,replace:replace.map(s=>({id:s.id,revision:s.revision})),retained:retainedIds};
+ // Reserve the whole civil week, across every goal and all existing
+ // noncancelled sessions, not merely the windows selected by this proposal.
+ // UTC boundaries are resolved by Postgres in the chosen zone (including DST).
+ const {rows:weeks}=await c.query<{window_start:Date;week:string;reserved:number}>(`
+  WITH windows AS (
+   SELECT start_at, date_trunc('week',start_at AT TIME ZONE $2) AS civil_week
+   FROM unnest($1::timestamptz[]) AS w(start_at)
+  ), bounds AS (
+   SELECT start_at,civil_week,civil_week AT TIME ZONE $2 AS lo,
+     (civil_week+interval '7 days') AT TIME ZONE $2 AS hi FROM windows
+  )
+  SELECT b.start_at window_start,b.civil_week::date::text week,
+   coalesce(ceil(sum(extract(epoch FROM least(s.end_at,b.hi)-greatest(s.start_at,b.lo))) FILTER (WHERE s.id IS NOT NULL)/60),0)::int reserved
+  FROM bounds b LEFT JOIN study_calendar_session s ON s.user_id=$3 AND s.cancelled_at IS NULL
+   AND s.id<>ALL($4::uuid[]) AND s.end_at>b.lo AND s.start_at<b.hi
+  GROUP BY b.start_at,b.civil_week ORDER BY b.start_at`,[input.windows.map(w=>w.start),input.timezone,user,replaceIds]);
+ const weekByWindow=Object.fromEntries(weeks.map(w=>[w.window_start.toISOString(),w.week]));
+ const reservedMinutes=Object.fromEntries(weeks.map(w=>[w.week,w.reserved]));
+ const remainingMinutes=Object.fromEntries(Object.entries(reservedMinutes).map(([week,reserved])=>[week,Math.max(0,input.weeklyMinutes-reserved)]));
+ const capacity={weekByWindow,remainingMinutes};
+ const result=planWindows(input.windows,retained.map(s=>({start:s.start_at.toISOString(),end:s.end_at.toISOString()})),candidates,capacity);
+ return {...result,weeklyCapacity:{limit:input.weeklyMinutes,reservedMinutes,remainingMinutes},gaps,replace:replace.map(s=>({id:s.id,revision:s.revision})),retained:retainedIds};
 }
 export function previewPlan(pool:Pool,user:string,goal:string,input:Inputs,now=new Date()){
  return calendarTransaction(pool,user,async c=>{

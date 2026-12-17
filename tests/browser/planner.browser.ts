@@ -95,6 +95,13 @@ test("deterministic plan reserves due FSRS, prioritizes observed gap, respects c
    assert.equal((await pool.query("SELECT count(*)::int n FROM study_calendar_session WHERE user_id=$1 AND cancelled_at IS NULL",[user])).rows[0].n,2);
    await page.getByRole("button",{name:"Confirmar plano"}).click();await page.getByText("Plano aplicado ao calendário.").waitFor();
    assert.equal((await pool.query("SELECT count(*)::int n FROM study_calendar_session WHERE user_id=$1 AND cancelled_at IS NULL",[user])).rows[0].n,3);
+   // Slots outside this day's availability still consume the same global
+   // civil-week capacity, including a completed lesson and manual session.
+   const exhausted=await (await request({...form,start:"2030-01-04T16:00:00.000Z",end:"2030-01-04T16:30:00.000Z",weeklyMinutes:"30"})).json();
+   assert.equal(exhausted.slots.length,0);
+   assert.ok(Object.values(exhausted.weeklyCapacity.reservedMinutes).some(n=>Number(n)>=30));
+   assert.deepEqual(Object.values(exhausted.weeklyCapacity.remainingMinutes),[0]);
+
 
   }finally{await browser.close();}
  }finally{

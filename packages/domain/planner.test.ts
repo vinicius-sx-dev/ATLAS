@@ -12,3 +12,14 @@ test("planner prioritizes due reviews, never crosses occupied windows, and is de
  assert.deepEqual(plan,planWindows(windows,occupied,[...cards].reverse()));
  for(const s of plan.slots)assert.ok(s.end<=occupied[0].start||s.start>=occupied[0].end);
 });
+test("global weekly budget is shared across disjoint days, without leaking to another week",()=>{
+ const windows=[
+  {start:"2030-01-01T09:00:00.000Z",end:"2030-01-01T10:00:00.000Z"},
+  {start:"2030-01-02T09:00:00.000Z",end:"2030-01-02T10:00:00.000Z"},
+  {start:"2030-01-08T09:00:00.000Z",end:"2030-01-08T10:00:00.000Z"}];
+ const candidates=[c("a",100,20,null),c("b",90,15,null),c("c",80,15,null)];
+ const result=planWindows(windows,[],candidates,{weekByWindow:Object.fromEntries(windows.map((w,i)=>[w.start,i<2?"week1":"week2"])),remainingMinutes:{week1:30,week2:15}});
+ assert.deepEqual(result.slots.map(s=>s.candidate.id),["a","b"]);
+ assert.equal(result.slots[1].start,windows[2].start);
+ assert.deepEqual(result.unplaced.map(s=>s.id),["c"]);
+});
