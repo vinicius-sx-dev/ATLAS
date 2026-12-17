@@ -5,11 +5,12 @@ const titles = {
   theory: "Explicação", formula: "Fórmula", example: "Exemplo resolvido", figure: "Figura",
   reference: "Referência", prompt: "Enunciado", rubric: "Critério da rubrica",
   description: "Contexto e utilidade", external_link: "Obra externa",
+  resource_author:"Autoria",resource_edition:"Edição e editora",resource_language:"Idioma",resource_level:"Nível",resource_access:"Condições de acesso",resource_checked:"Data de verificação",
 };
 const layouts = {
   lesson: ["theory", "formula", "example", "figure", "reference"],
   open_question: ["prompt", "rubric", "reference"],
-  resource: ["description", "external_link"],
+  resource: ["description", "external_link","resource_author","resource_edition","resource_language","resource_level","resource_access","resource_checked"],
 };
 const kinds = byId("kind");
 const draft = byId("draft");
@@ -161,7 +162,7 @@ function addBlock(kind, existing = {}) {
   const group = node("fieldset");
   group.dataset.kind = kind;
   group.append(node("legend", titles[kind]));
-  blockInput(group, "body", "Conteúdo", "textarea", existing.body, 8000);
+  blockInput(group, "body", "Conteúdo", kind==="resource_checked"?"date":"textarea", existing.body, 8000);
   if (["figure", "reference", "external_link"].includes(kind)) {
     blockInput(group, "url", "URL da fonte", "url", existing.url, 2048);
     blockInput(group, "rights", "Crédito e licença", "text", existing.rights, 1000);
@@ -190,7 +191,7 @@ function openDraft(entry) {
   draft.elements.family.disabled = Boolean(entry);
   byId("block-type").replaceChildren(...layouts[kind].map((type) => makeOption(type, titles[type])));
   byId("draft-blocks").replaceChildren();
-  for (const block of entry?.blocks ?? layouts[kind].map((kind) => ({ kind }))) addBlock(block.kind, block);
+  for (const block of entry?.blocks ? [...entry.blocks,...layouts[kind].filter(k=>!entry.blocks.some(b=>b.kind===k)).map(kind=>({kind}))] : layouts[kind].map((kind) => ({ kind }))) addBlock(block.kind, block);
   byId("draft-error").textContent = "";
   dialog.showModal();
 }

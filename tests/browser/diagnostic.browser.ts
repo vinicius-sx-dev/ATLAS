@@ -62,6 +62,10 @@ test('diagnostic editorial review, scope, mobile/desktop response divergence, mi
    for(const [page,answer,next] of [[first,'A','Transferência teste'],[second,'B','Fundamento teste']] as const){
     await page.goto(new URL('/diagnostico',publicUrl).href);
     await page.getByLabel('Matriz').selectOption(matrix);
+    // Repeated selections while requests are in flight must never duplicate options.
+    await page.locator('#matrix').evaluate(select=>{for(let i=0;i<4;i++)select.dispatchEvent(new Event('change'));});
+    await page.waitForFunction(()=>!document.getElementById('skills')?.hasAttribute('aria-busy')&&!document.querySelector<HTMLButtonElement>('#goal-form button')?.disabled);
+    assert.equal(await page.getByLabel(/Sem itens/).count(),1);
     await page.getByLabel(/Álgebra teste/).check();
     await page.getByLabel(/Sem itens/).check();
     await page.getByLabel('Data-alvo').fill('2030-01-01');

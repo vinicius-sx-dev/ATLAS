@@ -124,6 +124,7 @@ test("editor drafts structured lesson, independent reviewer publishes and studen
         ] },
         { kind: "resource", title: "Obra de cálculo", blocks: [
           ["Contexto e utilidade", "Consulta para tópicos de derivadas."], ["Obra externa", "Fonte externa contextual de teste."],
+          ["Autoria","Autor fixture"],["Edição e editora","Edição teste"],["Idioma","Português"],["Nível","Graduação"],["Condições de acesso","Fixture por link"],["Data de verificação","2026-12-01"],
         ] },
       ]) {
         await editor.getByLabel("Seleção", { exact: true }).selectOption(item.kind);

@@ -10,7 +10,7 @@ type Block = { kind: string; body: string; url?: string; rights?: string; points
 const layouts: Record<Kind, string[]> = {
   lesson: ["theory", "formula", "example", "figure", "reference"],
   open_question: ["prompt", "rubric", "reference"],
-  resource: ["description", "external_link"],
+  resource: ["description", "external_link","resource_author","resource_edition","resource_language","resource_level","resource_access","resource_checked"],
 };
 const sourceKinds = ["figure", "reference", "external_link"];
 
@@ -33,6 +33,12 @@ function validateBlocks(kind: Kind, blocks: Block[]) {
     if (block.kind === "rubric") {
       if (!Number.isInteger(block.points) || block.points! < 1 || block.points! > 100) throw new RangeError("INVALID_RUBRIC_POINTS");
     } else if (block.points !== undefined) throw new RangeError("INVALID_BLOCK_POINTS");
+  }
+  if(kind==="resource"){
+    if(blocks.length!==layout.length||layout.some(k=>blocks.filter(b=>b.kind===k).length!==1))throw new RangeError("RESOURCE_METADATA_REQUIRED");
+    const checked=blocks.find(b=>b.kind==="resource_checked")!.body;
+    const at=new Date(checked+"T00:00:00Z");
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(checked)||!Number.isFinite(+at)||at.toISOString().slice(0,10)!==checked||checked>new Date().toISOString().slice(0,10))throw new RangeError("RESOURCE_CHECK_DATE_INVALID");
   }
   if (kind === "open_question" && blocks.filter((block) => block.kind === "rubric").reduce((sum, block) => sum + block.points!, 0) !== 100) {
     throw new RangeError("RUBRIC_MUST_TOTAL_100");

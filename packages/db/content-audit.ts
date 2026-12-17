@@ -68,6 +68,15 @@ export async function contentAudit(pool:Pool){
     AND f.author_id<>f.reviewer_id AND s.url !~* '^https://([^/]*\\.)?(example\\.(com|org|net|test)|localhost)([:/]|$)' AND s.rights_note !~* '(unknown|desconhecid|fixture|lorem ipsum)'
     AND f.prompt !~* 'lorem ipsum' AND f.answer !~* 'lorem ipsum'`);
   const distinctCards=new Set(cardCandidates.map(c=>normalizePrompt(c.prompt))).size;
+  const {rows:resources}=await c.query<{url:string}>(`SELECT b.url FROM editorial_entry e JOIN editorial_revision r ON r.entry_id=e.id AND r.state='published'
+   JOIN editorial_block b ON b.entry_id=e.id AND b.revision=r.revision AND b.kind='external_link'
+   WHERE e.kind='resource' AND e.retired_at IS NULL AND r.reviewer_id IS NOT NULL AND r.author_id<>r.reviewer_id
+   AND b.url !~* '^https://([^/]*\\.)?(example\\.(com|org|net|test)|localhost)([:/]|$)' AND b.rights !~* '(unknown|desconhecid|fixture|lorem ipsum)'
+   AND NOT EXISTS(SELECT 1 FROM unnest(ARRAY['description','external_link','resource_author','resource_edition','resource_language','resource_level','resource_access','resource_checked']) field
+     WHERE (SELECT count(*) FROM editorial_block q WHERE q.entry_id=e.id AND q.revision=r.revision AND q.kind=field)<>1)
+   AND NOT EXISTS(SELECT 1 FROM editorial_block q WHERE q.entry_id=e.id AND q.revision=r.revision AND q.body ~* '(unknown|desconhecid|fixture|lorem ipsum)')`);
+  const reviewedResources=new Set(resources.map(r=>{const u=new URL(r.url);u.hash="";return u.href.replace(/\/$/,"");})).size;
+
   const usableLessons=lessons.filter(l=>l.source_ok);
   const perSkill=skills.map(s=>{
    const validGroups=normalized.groups.filter(group=>new Set(group.map(i=>i.purpose??i.format)).size===1);
@@ -96,7 +105,7 @@ export async function contentAudit(pool:Pool){
    {metric:"verified_process_families",actual:null,target:20},
    {metric:"verified_exam_blueprints",actual:null,target:12},
    {metric:"authorized_historical_exams",actual:null,target:3},
-   {metric:"reviewed_external_resources_verified",actual:null,target:30}
+   {metric:"reviewed_external_resources_verified",actual:reviewedResources,target:30}
   ].map(m=>({...m,minimumReached:m.actual!==null&&m.actual>=m.target}));
   await c.query("COMMIT");
   return {policy:"content-audit-v1",metrics,rawPublishedQuestions:items.length,excludedQuestions:items.filter(i=>!eligible.includes(i)).map(i=>i.id),

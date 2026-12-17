@@ -3,7 +3,7 @@ const endpoint='/api/v1/diagnostic';
 const status=text=>el('status').textContent=text;
 async function request(url,body){const r=await fetch(url,body?{method:'POST',body:new URLSearchParams(body)}:{});if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}
 const node=(tag,txt)=>{const n=document.createElement(tag);n.textContent=txt;return n;};
-let state=null,busy=false,loadedAt=0;
+let state=null,busy=false,loadedAt=0,skillsGeneration=0,skillsLoading=false;
 function draw(result){
   state=result;loadedAt=Date.now();
   const s=result.session;
@@ -18,10 +18,22 @@ async function action(operation,extra={}){
   if(busy)return;busy=true;try{draw(await request(endpoint,{goal:el('goal').value,operation,revision:state?.session?.revision??0,...extra}));status('');}catch(e){status('Não foi possível realizar a ação. Atualize o diagnóstico. '+e.message);await load().catch(()=>{});}finally{busy=false;}
 }
 async function goals(selected){const {goals}=await request('/api/v1/goals');el('goal').replaceChildren();for(const g of goals){const o=node('option',g.objective+' · '+g.edition+' · '+g.phase+' · '+g.target_date.slice(0,10));o.value=g.id;el('goal').append(o);}if(selected)el('goal').value=selected;await load();}
-async function skills(){el('skills').replaceChildren();if(!el('matrix').value)return;for(const s of (await request('/api/v1/curriculum/skills?'+new URLSearchParams({matrix:el('matrix').value}))).skills){const label=node('label',s.subject+' · '+s.title),input=document.createElement('input');input.type='checkbox';input.name='skillId';input.value=s.id;label.prepend(input);el('skills').append(label);}}
+async function skills(){
+  const generation=++skillsGeneration,matrix=el('matrix').value,container=el('skills'),button=el('goal-form').querySelector('button');
+  skillsLoading=true;button.disabled=true;container.replaceChildren();container.setAttribute('aria-busy','true');
+  try{
+    if(!matrix)return;
+    const result=await request('/api/v1/curriculum/skills?'+new URLSearchParams({matrix}));
+    if(generation!==skillsGeneration||el('matrix').value!==matrix)return;
+    const fragment=document.createDocumentFragment();
+    for(const s of result.skills){const label=node('label',s.subject+' · '+s.title),input=document.createElement('input');input.type='checkbox';input.name='skillId';input.value=s.id;label.prepend(input);fragment.append(label);}
+    container.replaceChildren(fragment);button.disabled=false;
+  }catch(error){if(generation===skillsGeneration)throw error;}
+  finally{if(generation===skillsGeneration){skillsLoading=false;container.removeAttribute('aria-busy');}}
+}
 el('matrix').onchange=()=>skills().catch(e=>status(e.message));
 el('goal').onchange=()=>load().catch(e=>status(e.message));
-el('goal-form').onsubmit=async e=>{e.preventDefault();try{const result=await request('/api/v1/goals',new FormData(e.target));await goals(result.id);status('Objetivo criado.');}catch(e){status('Selecione habilidades compatíveis e data válida. '+e.message);}};
+el('goal-form').onsubmit=async e=>{e.preventDefault();if(skillsLoading||el('goal-form').querySelector('button').disabled)return;try{const result=await request('/api/v1/goals',new FormData(e.target));await goals(result.id);status('Objetivo criado.');}catch(e){status('Selecione habilidades compatíveis e data válida. '+e.message);}};
 el('start').onclick=()=>action('start',{budget:el('budget').value});
 for(const op of ['pause','resume','finish'])el(op).onclick=()=>action(op);
 el('skip').onclick=()=>action('skip',{response:state.current.id});

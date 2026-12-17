@@ -1,0 +1,13 @@
+✔ cross-format exact duplicate and shared family are counted once, numerical variants flagged (1.34203ms)
+✔ coverage audit reads actual PostgreSQL and does not mistake empty/incomplete corpus for release (18.076156ms)
+{"event":"seed_draft_validation","matrixCounts":[{"objective":"ITA","phase":"Primeira fase","skills":49},{"objective":"ENEM","phase":"Prova objetiva — matriz de referência","skills":120},{"objective":"ITA","phase":"Segunda fase","skills":55}],"publications":0,"replay":0}
+✔ official-source curriculum drafts load idempotently with distinct phases and no automatic publication (625.082638ms)
+✔ editor drafts structured lesson, independent reviewer publishes and student reads (2932.155801ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4263.437306

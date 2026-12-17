@@ -37,10 +37,10 @@ test('official-source curriculum drafts load idempotently with distinct phases a
   const replay=await seedCurriculum(pool,author);
   assert.deepEqual(replay,{created:0,matrices:3,publishedBySeed:0});
   assert.deepEqual((await pool.query(`SELECT m.objective,m.phase,count(ms.skill_id)::int AS skills FROM curriculum_matrix m JOIN curriculum_matrix_skill ms ON ms.matrix_id=m.id GROUP BY m.id ORDER BY m.phase`)).rows,counts.rows);
-  assert.deepEqual(await seedContent(pool,author),{created:24,materials:24,publishedBySeed:0});
-  assert.deepEqual(await seedContent(pool,author),{created:0,materials:24,publishedBySeed:0});
+  assert.deepEqual(await seedContent(pool,author),{created:27,materials:27,publishedBySeed:0});
+  assert.deepEqual(await seedContent(pool,author),{created:0,materials:27,publishedBySeed:0});
   assert.equal((await pool.query("SELECT count(*)::int n FROM editorial_revision WHERE state='published'")).rows[0].n,0);
-  assert.deepEqual((await pool.query("SELECT kind,count(*)::int n FROM editorial_entry GROUP BY kind ORDER BY kind")).rows,[{kind:"lesson",n:3},{kind:"open_question",n:21}]);
+  assert.deepEqual((await pool.query("SELECT kind,count(*)::int n FROM editorial_entry GROUP BY kind ORDER BY kind")).rows,[{kind:"lesson",n:3},{kind:"open_question",n:21},{kind:"resource",n:3}]);
   assert.deepEqual(await seedFlashcards(pool,author),{created:30,cards:30,publishedBySeed:0});
   assert.deepEqual(await seedFlashcards(pool,author),{created:0,cards:30,publishedBySeed:0});
   assert.equal((await pool.query("SELECT count(*)::int n FROM flashcard WHERE published_at IS NOT NULL")).rows[0].n,0);
