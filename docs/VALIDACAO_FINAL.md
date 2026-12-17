@@ -2,7 +2,7 @@
 
 **SHA de implementação validado anteriormente:** `b6c7726cdc1d979a04c68230cf8a3ab2d882f23c`. Branch [feat/atlas-mvp-rebuild](https://github.com/vinicius-sx-dev/ATLAS/tree/feat/atlas-mvp-rebuild), pushes progressivos confirmados por fetch remoto e igualdade de árvores Git. [Execução GitHub Actions vinculada ao SHA](https://github.com/vinicius-sx-dev/ATLAS/actions/runs/50044976398). Não existe tag de release aprovado.
 
-## Estado atualizado — validação técnica até 4aa80d7
+## Estado atualizado — validação técnica até a27e596
 
 | ID | Estado | Evidência e pendência |
 |---|---|---|
@@ -15,7 +15,7 @@
 | C07 | APROVADO | PDF, texto, fórmulas, duas fotos autênticas licenciadas, nota parcial e confirmação; integração local, sem validação externa. |
 | C08 | APROVADO | Rubricas e reescrita longitudinal, integração local comprovada. |
 | C09 | APROVADO | Tools reais, dados conciliados, replanejamento determinístico. |
-| C10 | APROVADO | Clone 4aa80d7 em diretório limpo, 15/15 browser, CI verde em SHA anterior; regressão CI Firefox registrada e correção reexecutada 5/5. CI posterior exigida. |
+| C10 | APROVADO | Clone a27e596 em diretório limpo, 15/15 browser local e CI, restore da jornada real e Compose/PyTorch success. Regressão Firefox corrigida e reexecutada. |
 
 **7/10 critérios aprovados no escopo técnico já demonstrado.** Não é liberação final nem estado em que reste somente teste humano. A matriz histórica abaixo registra o estado anterior, não substitui esta atualização. A revisão humana real e a expansão técnica/editorial ainda são necessárias.
 
@@ -352,3 +352,44 @@ Cinco reexecuções isoladas consecutivas: 5/5, inscrição genuína,
 POST criptografado, ACK=100, notificação e revogação.
 [Log](evidencias/push-activation/rechecks.log.txt).
 A aprovação C10 para o novo código requer CI e clone limpo bem-sucedidos.
+
+### Reexecução da correção — SHA a27e5969ecee45e0dc9c62ce946d62ccb808610c
+
+Novo clone remoto em `/tmp/atlas-clean-build`, store novo, lockfile
+congelado (72 pacotes), TypeScript exit 0, PostgreSQL limpo, 35 migrations
+e replay zero. Node 31/34 (3 skips condicionais), seed isolado 1/1,
+navegador real Chromium e Firefox 15/15, inclusive inscrição nativa de
+push, notificação e revogação. Fluxos e evidências de produção local:
+fotos autênticas, dados reproduzíveis do ledger e a jornada única com
+zero erros de JavaScript/HTTP e zero violações detectadas pelo axe
+nas telas verificadas. Nenhuma aprovação da qualidade externa de IA,
+entrega externa de SMTP/Push ou calibração empírica Atlas.
+Content gate exit 1, intencionalmente bloqueado pelo acervo incompleto.
+[SHA](evidencias/a27e596/sha.log.txt),
+[instalação](evidencias/a27e596/install.log.txt),
+[check](evidencias/a27e596/check.log.txt),
+[migration](evidencias/a27e596/migrations.log.txt),
+[unit](evidencias/a27e596/unit.log.txt),
+[seed](evidencias/a27e596/seed.log.txt),
+[browser](evidencias/a27e596/browser.log.txt),
+[gate](evidencias/a27e596/content.log.txt),
+[checksum](evidencias/a27e596/SHA256SUMS.txt),
+[CI](https://github.com/vinicius-sx-dev/ATLAS/actions/runs/50127674335).
+
+
+O run remoto **50127674335 concluiu success**, jobs checks 154566231121,
+Compose 154566231708 e PyTorch 154566231742. Confirmação do log remoto
+de checks: 15/15 browser, zero falha; backup isolado e restauração da
+jornada com sete verificações, SHA
+ff8e8d99c360884a9b8d12ae91b3d554acbb71db6584f6f2a6b6138a13ede4c8,
+259429 bytes; inscrição Firefox genuína com ACK 100. O Poppler e o
+backup executaram na CI, não no clone local. [Trecho verificável do log
+remoto](evidencias/a27e596/ci-checks-extract.txt).
+
+O C10 técnico é confirmado neste SHA. Resultado: **7/10**.
+C01, C04 e C06 permanecem reprovados: conteúdo e cobertura editorial,
+matrizes oficiais verificadas e revisadas e simulados institucionais
+completos ainda não atingem as especificações. O commit seguinte
+versiona exclusivamente este relatório e as evidências, sem mudanças
+no código funcional testado. Não há release, tag de produção ou
+autorização de publicar conteúdo não revisado.
