@@ -104,7 +104,7 @@ async function inspect(id) {
 
 async function refreshCoverage() {
   if (!editorial) return;
-  const { totals, subjects } = await request("/api/v1/editorial/coverage");
+  const { totals, subjects,audit } = await request("/api/v1/editorial/coverage");
   byId("coverage").hidden = false;
   byId("coverage-totals").textContent = totals.lessons + " lições, " + totals.questions +
     " questões em " + totals.question_families + " famílias, " + totals.resources +
@@ -112,6 +112,11 @@ async function refreshCoverage() {
   byId("coverage-subjects").replaceChildren(...subjects.map((subject) => node("li",
     subject.subject + ": " + subject.skills + " habilidades, " + subject.lessons +
     " lições, " + subject.questions + " questões.")));
+  const labels={published_canonical_skills:"Habilidades em matrizes publicadas",reviewed_lesson_candidates:"Lições candidatas revisadas",question_groups_after_exact_dedupe:"Famílias de questões após deduplicação",higher_education_questions_verified:"Questões nível superior",advanced_military_questions_verified:"Questões avançadas/militares",civil_service_questions_verified:"Questões de concurso",reviewed_flashcards_verified:"Flashcards revisados",licensed_diagrams_verified:"Diagramas licenciados",licensed_videos_verified:"Vídeos licenciados",licensed_readings_verified:"Leituras autorizadas",verified_process_families:"Famílias de processos",verified_exam_blueprints:"Templates de provas verificados",authorized_historical_exams:"Provas históricas autorizadas",reviewed_external_resources_verified:"Recursos externos revisados"};
+  byId("coverage-metrics").replaceChildren(...audit.metrics.map(m=>node("li",labels[m.metric]+": "+(m.actual===null?"Não verificável":m.actual)+" / "+m.target)));
+  byId("coverage-matrices").replaceChildren(...audit.matrices.map(m=>node("li",m.objective+" · "+m.edition+" · "+m.phase+": "+m.skillsWithLesson+"/"+m.skills+" habilidades com lição candidata; "+m.skillsWithOperationalPools+"/"+m.skills+" com pools mínimos.")));
+  byId("coverage-audit").textContent="Questões publicadas brutas: "+audit.rawPublishedQuestions+" · excluídas do cálculo por proveniência: "+audit.excludedQuestions.length+" · duplicatas exatas: "+audit.exactDuplicates.length+" · grupos potencialmente variantes numéricas: "+audit.possibleNumericVariants.length+". Revisão humana independente continua obrigatória.";
+
 }
 
 async function list() {

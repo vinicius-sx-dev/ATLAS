@@ -1,0 +1,102 @@
+import type {Pool} from "pg";
+
+// This is an engineering audit, never an assertion of scientific accuracy or
+// independent human review. No question text or key is returned in the report.
+type Item={id:string;skill_id:string;family:string;prompt:string;format:string;purpose:string|null;difficulty:number|null;dimension:string|null;source_ok:boolean};
+export function normalizePrompt(text:string){
+ return text.normalize("NFKC").toLocaleLowerCase("pt-BR").replace(/\s+/g," ").trim();
+}
+export function distinctGroups(items:Item[]){
+ const parent=items.map((_,i)=>i);
+ const root=(i:number):number=>{while(parent[i]!==i){parent[i]=parent[parent[i]];i=parent[i];}return i;};
+ const merge=(a:number,b:number)=>{parent[root(a)]=root(b);};
+ const seenFamily=new Map<string,number>(),seenPrompt=new Map<string,number>(),variants=new Map<string,string[]>();
+ const duplicates:string[][]=[];
+ items.forEach((item,i)=>{
+  const prompt=normalizePrompt(item.prompt),previous=seenPrompt.get(prompt),family=seenFamily.get(item.family);
+  if(previous!==undefined){merge(previous,i);duplicates.push([items[previous].id,item.id]);}else seenPrompt.set(prompt,i);
+  if(family!==undefined)merge(family,i);else seenFamily.set(item.family,i);
+  const structure=prompt.replace(/\d+(?:[.,]\d+)*/g,"#");
+  const bucket=variants.get(structure)??[];bucket.push(item.id);variants.set(structure,bucket);
+ });
+ const groups=new Map<number,Item[]>();items.forEach((item,i)=>{const key=root(i),g=groups.get(key)??[];g.push(item);groups.set(key,g);});
+ return {groups:[...groups.values()],duplicates,possibleNumericVariants:[...variants.values()].filter(ids=>ids.length>1)};
+}
+
+export async function contentAudit(pool:Pool){
+ const c=await pool.connect();
+ try{
+  await c.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
+  const {rows:items}=await c.query<Item>(`
+    SELECT d.id,d.skill_id,d.family,d.prompt,'objective' AS format,d.purpose,d.difficulty,d.dimension,
+      d.reviewer_id IS NOT NULL AND d.reviewer_id<>d.author_id AND
+      d.source_url !~* '^https://([^/]*\\.)?(example\\.(com|org|net|test)|localhost)([:/]|$)' AND
+      d.rights !~* '(unknown|desconhecid|fixture|lorem ipsum)' AS source_ok
+    FROM diagnostic_item d WHERE d.published_at IS NOT NULL
+    UNION ALL
+    SELECT e.id,e.skill_id,e.family,
+      (SELECT string_agg(b.body,' ' ORDER BY b.position) FROM editorial_block b WHERE b.entry_id=e.id AND b.revision=r.revision AND b.kind='prompt'),
+      'open',NULL,NULL,NULL,
+      r.reviewer_id IS NOT NULL AND r.author_id IS NOT NULL AND r.reviewer_id<>r.author_id
+      AND EXISTS(SELECT 1 FROM editorial_block b WHERE b.entry_id=e.id AND b.revision=r.revision AND b.kind='reference'
+        AND b.url !~* '^https://([^/]*\\.)?(example\\.(com|org|net|test)|localhost)([:/]|$)' AND b.rights !~* '(unknown|desconhecid|fixture|lorem ipsum)')
+    FROM editorial_entry e JOIN editorial_revision r ON r.entry_id=e.id AND r.state='published'
+    WHERE e.kind='open_question' AND e.retired_at IS NULL
+    AND NOT EXISTS(SELECT 1 FROM essay_theme t WHERE t.entry_id=e.id AND t.revision=r.revision)
+    ORDER BY id`);
+  const eligible=items.filter(i=>i.source_ok&&i.prompt?.trim()&&!/lorem ipsum/i.test(i.prompt));
+  const normalized=distinctGroups(eligible);
+  const {rows:lessons}=await c.query<{id:string;skill_id:string;characters:number;source_ok:boolean}>(`
+    SELECT e.id,e.skill_id,coalesce(sum(length(b.body)) FILTER(WHERE b.kind IN('theory','example')),0)::int characters,
+      r.reviewer_id IS NOT NULL AND r.author_id IS NOT NULL AND r.reviewer_id<>r.author_id
+      AND bool_and(b.url IS NULL OR (b.url !~* '^https://([^/]*\\.)?(example\\.(com|org|net|test)|localhost)([:/]|$)' AND b.rights !~* '(unknown|desconhecid|fixture|lorem ipsum)'))
+      AND NOT bool_or(b.body ~* 'lorem ipsum') AS source_ok
+    FROM editorial_entry e JOIN editorial_revision r ON r.entry_id=e.id AND r.state='published'
+    JOIN editorial_block b ON b.entry_id=e.id AND b.revision=r.revision
+    WHERE e.kind='lesson' AND e.retired_at IS NULL GROUP BY e.id,r.revision,r.reviewer_id,r.author_id`);
+  const {rows:skills}=await c.query<{id:string;code:string;title:string;subject:string}>(`SELECT DISTINCT s.id,s.code,s.title,s.subject FROM curriculum_skill s JOIN curriculum_matrix_skill ms ON ms.skill_id=s.id JOIN curriculum_matrix m ON m.id=ms.matrix_id JOIN curriculum_matrix_editorial me ON me.matrix_id=m.id JOIN curriculum_source src ON src.id=m.source_id WHERE m.published_at IS NOT NULL AND m.retired_at IS NULL AND me.state='published' AND me.author_id IS NOT NULL AND me.reviewer_id IS NOT NULL AND me.author_id<>me.reviewer_id AND src.url !~* '^https://([^/]*\\.)?(example\\.(com|org|net|test)|localhost)([:/]|$)' ORDER BY s.subject,s.code`);
+  const {rows:matrixMembership}=await c.query<{id:string;objective:string;edition:string;phase:string;skill_id:string}>(`
+    SELECT m.id,m.objective,m.edition,m.phase,ms.skill_id FROM curriculum_matrix m JOIN curriculum_matrix_skill ms ON ms.matrix_id=m.id JOIN curriculum_matrix_editorial me ON me.matrix_id=m.id JOIN curriculum_source src ON src.id=m.source_id
+    WHERE m.published_at IS NOT NULL AND m.retired_at IS NULL AND me.state='published' AND me.author_id IS NOT NULL AND me.reviewer_id IS NOT NULL AND me.author_id<>me.reviewer_id AND src.url !~* '^https://([^/]*\\.)?(example\\.(com|org|net|test)|localhost)([:/]|$)' ORDER BY m.objective,m.edition,m.phase,ms.skill_id`);
+  const {rows:[counts]}=await c.query(`SELECT
+    (SELECT count(*)::int FROM flashcard WHERE published_at IS NOT NULL AND retired_at IS NULL) AS published_flashcards,
+    (SELECT count(*)::int FROM editorial_entry e JOIN editorial_revision r ON r.entry_id=e.id AND r.state='published' WHERE e.kind='resource' AND e.retired_at IS NULL) AS published_resources,
+    (SELECT count(DISTINCT b.url)::int FROM editorial_block b JOIN editorial_revision r ON r.entry_id=b.entry_id AND r.revision=b.revision AND r.state='published' JOIN editorial_entry e ON e.id=b.entry_id AND e.retired_at IS NULL WHERE b.kind='figure') AS distinct_figure_links`);
+  const usableLessons=lessons.filter(l=>l.source_ok);
+  const perSkill=skills.map(s=>{
+   const validGroups=normalized.groups.filter(group=>new Set(group.map(i=>i.purpose??i.format)).size===1);
+   const counts=Object.fromEntries(["diagnostic","practice","module_check","proficiency","retention"].map(p=>[p,validGroups.filter(group=>group.some(i=>i.skill_id===s.id&&i.purpose===p)).length]));
+   const deficits=Object.entries(counts).filter(([p,n])=>n<(p==="diagnostic"?1:8)).map(([p])=>p);
+   return {...s,lessons:usableLessons.filter(l=>l.skill_id===s.id).length,questionPools:counts,deficits};
+  });
+  const matrices=Array.from(new Set(matrixMembership.map(m=>m.id))).map(id=>{
+   const rows=matrixMembership.filter(m=>m.id===id),members=new Set(rows.map(m=>m.skill_id));
+   const eligibleSkills=perSkill.filter(s=>members.has(s.id));
+   return {id,objective:rows[0].objective,edition:rows[0].edition,phase:rows[0].phase,skills:members.size,
+    skillsWithLesson:eligibleSkills.filter(s=>s.lessons>0).length,skillsWithOperationalPools:eligibleSkills.filter(s=>s.deficits.length===0).length,
+    independentQuestionGroups:normalized.groups.filter(g=>g.some(i=>members.has(i.skill_id))).length};
+  });
+  const metrics=[
+   {metric:"published_canonical_skills",actual:skills.length,target:150},
+   {metric:"reviewed_lesson_candidates",actual:usableLessons.length,target:100},
+   {metric:"question_groups_after_exact_dedupe",actual:normalized.groups.length,target:800},
+   {metric:"higher_education_questions_verified",actual:null,target:100},
+   {metric:"advanced_military_questions_verified",actual:null,target:100},
+   {metric:"civil_service_questions_verified",actual:null,target:100},
+   {metric:"reviewed_flashcards_verified",actual:null,target:100},
+   {metric:"licensed_diagrams_verified",actual:null,target:20},
+   {metric:"licensed_videos_verified",actual:null,target:10},
+   {metric:"licensed_readings_verified",actual:null,target:10},
+   {metric:"verified_process_families",actual:null,target:20},
+   {metric:"verified_exam_blueprints",actual:null,target:12},
+   {metric:"authorized_historical_exams",actual:null,target:3},
+   {metric:"reviewed_external_resources_verified",actual:null,target:30}
+  ].map(m=>({...m,minimumReached:m.actual!==null&&m.actual>=m.target}));
+  await c.query("COMMIT");
+  return {policy:"content-audit-v1",metrics,rawPublishedQuestions:items.length,excludedQuestions:items.filter(i=>!eligible.includes(i)).map(i=>i.id),
+   crossPoolGroups:normalized.groups.filter(g=>new Set(g.map(i=>i.purpose??i.format)).size>1).map(g=>g.map(i=>i.id)),
+   exactDuplicates:normalized.duplicates,possibleNumericVariants:normalized.possibleNumericVariants,
+   unverifiedInventory:counts,lessonCandidates:usableLessons.map(l=>({id:l.id,characters:l.characters})),
+   perSkill,matrices,manualReviewRequired:true,releaseApproved:false};
+ }catch(error){await c.query("ROLLBACK");throw error;}finally{c.release();}
+}

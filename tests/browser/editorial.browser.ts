@@ -75,6 +75,12 @@ test("editor drafts structured lesson, independent reviewer publishes and studen
       await reviewer.getByRole("button", { name: /Derivada de uma potência.*Em revisão/ }).click();
       await reviewer.getByRole("button", { name: "Publicar", exact: true }).click();
       await reviewer.getByRole("button", { name: /Derivada de uma potência.*Publicado/ }).waitFor();
+      const audit=(await (await reviewer.context().request.get(new URL("/api/v1/editorial/coverage",publicUrl).href)).json()).audit;
+      assert.equal(audit.releaseApproved,false);
+      assert.equal(audit.metrics.find(m=>m.metric==="reviewed_lesson_candidates").actual,0);
+      assert.equal((await student.context().request.get(new URL("/api/v1/editorial/coverage",publicUrl).href)).status(),403);
+      await reviewer.locator("#coverage summary").click();
+      await reviewer.getByText(/Questões nível superior: Não verificável/).waitFor();
 
       await student.goto(new URL("/materiais", publicUrl).href);
       await student.getByRole("button", { name: /Derivada de uma potência/ }).click();

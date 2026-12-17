@@ -1,3 +1,4 @@
+import {contentAudit} from "../../packages/db/content-audit.ts";
 import type { Pool } from "pg";
 
 export class EditorialConflict extends Error {}
@@ -187,5 +188,6 @@ export async function editorialCoverage(pool: Pool, actor: Actor) {
     LEFT JOIN editorial_revision r ON r.entry_id = e.id AND r.state = 'published'
     GROUP BY s.subject ORDER BY s.subject
   `);
-  return { totals, subjects };
+  const audit=await contentAudit(pool);
+  return { totals, subjects,audit };
 }

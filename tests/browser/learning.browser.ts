@@ -117,7 +117,7 @@ test("independent practice, prerequisite gates, unseen checks, remediation, fina
    // Chromium permission and actual service worker registration. This does not
    // contact FCM: the local TLS adapter/queue is tested separately.
    await context.grantPermissions(["notifications"],{origin:url.origin});
-   await desktop.getByRole("button",{name:"Ativar neste navegador"}).waitFor();
+   await desktop.getByRole("button",{name:"Ativar neste navegador",exact:true}).waitFor();
    assert.equal(await desktop.evaluate(()=>Notification.permission),"granted");
    const protocol=await context.newCDPSession(desktop);
    let registrationId="";

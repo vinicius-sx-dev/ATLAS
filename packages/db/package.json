@@ -7,7 +7,9 @@
     "backup": "node backup-cli.ts backup",
     "restore": "node backup-cli.ts restore",
     "research:export": "node research-export-cli.ts",
-    "research:authorize": "node research-authorize-cli.ts"
+    "research:authorize": "node research-authorize-cli.ts",
+    "content:coverage": "node content-audit-cli.ts",
+    "content:validate": "node content-audit-cli.ts --validate"
   },
   "dependencies": {
     "pg": "8.16.3"
