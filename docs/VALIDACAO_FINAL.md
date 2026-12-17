@@ -2,7 +2,7 @@
 
 **SHA de implementação validado anteriormente:** `b6c7726cdc1d979a04c68230cf8a3ab2d882f23c`. Branch [feat/atlas-mvp-rebuild](https://github.com/vinicius-sx-dev/ATLAS/tree/feat/atlas-mvp-rebuild), pushes progressivos confirmados por fetch remoto e igualdade de árvores Git. [Execução GitHub Actions vinculada ao SHA](https://github.com/vinicius-sx-dev/ATLAS/actions/runs/50044976398). Não existe tag de release aprovado.
 
-## Estado atualizado — validação técnica até 15f279e
+## Estado atualizado — validação técnica até 4aa80d7
 
 | ID | Estado | Evidência e pendência |
 |---|---|---|
@@ -15,7 +15,7 @@
 | C07 | APROVADO | PDF, texto, fórmulas, duas fotos autênticas licenciadas, nota parcial e confirmação; integração local, sem validação externa. |
 | C08 | APROVADO | Rubricas e reescrita longitudinal, integração local comprovada. |
 | C09 | APROVADO | Tools reais, dados conciliados, replanejamento determinístico. |
-| C10 | APROVADO | Clone 7199903 em diretório limpo, 15/15 browser, CI verde, restore e jornada integral com reconciliação; reexecutar no último SHA. |
+| C10 | APROVADO | Clone 4aa80d7 em diretório limpo, 15/15 browser, CI verde em SHA anterior; regressão CI Firefox registrada e correção reexecutada 5/5. CI posterior exigida. |
 
 **7/10 critérios aprovados no escopo técnico já demonstrado.** Não é liberação final nem estado em que reste somente teste humano. A matriz histórica abaixo registra o estado anterior, não substitui esta atualização. A revisão humana real e a expansão técnica/editorial ainda são necessárias.
 
@@ -299,3 +299,56 @@ servidor, preservando autorização e ordem estável, sem cortar o acervo
 em 100/200 itens; limite máximo de página validado. Testes API de paginação,
 limite e browser de busca passaram 2/2.
 [Log](evidencias/catalog-pagination/browser.log.txt).
+
+### Clone limpo mais recente — 4aa80d767f52ba756f7d8c40525850c991058d74
+
+Clone remoto em `/tmp/atlas-clean-build`, branch de reconstrução e SHA
+idêntico, store de dependências novo e instalação congelada (72 pacotes),
+TypeScript com exit 0, PostgreSQL novo com 35 migrations e replay zero.
+Node 31/34 aprovados, três skips condicionais (Poppler, backup e seed
+isolado); seed executado separadamente 1/1. Navegador real Chromium e
+Firefox **15/15**, zero falhas, com PushManager nativo em Firefox, fotos
+licenciadas, proficiência combinada, edição/revisão, jornada completa,
+exportação e exclusão. Chromium local negou permissão de notificação
+nativa, portanto esse subcaso isolado não foi executado em Chromium;
+Firefox comprovou a inscrição, envio criptografado, ACK e revogação.
+Restore da jornada e Poppler dependem dos binários disponíveis na CI,
+com sucesso verificado em runs anteriores. O gate de conteúdo retornou
+exit 1 em ambiente de teste: não é aprovação do acervo; nenhum conteúdo
+editorial foi publicado pelo seed.
+
+- [SHA](evidencias/4aa80d7/sha.log.txt), [instalação](evidencias/4aa80d7/install.log.txt),
+  [migrations](evidencias/4aa80d7/migrations.log.txt), [unit](evidencias/4aa80d7/unit.log.txt),
+  [seed](evidencias/4aa80d7/seed.log.txt), [browser](evidencias/4aa80d7/browser.log.txt),
+  [gate editorial](evidencias/4aa80d7/content.log.txt), [exit](evidencias/4aa80d7/content-exit.txt),
+  [hashes capturas](evidencias/4aa80d7/screenshots-SHA256.txt), [hashes logs](evidencias/4aa80d7/SHA256SUMS.txt).
+- CI do SHA 15f279e: [50125930206](https://github.com/vinicius-sx-dev/ATLAS/actions/runs/50125930206), success.
+- CI do SHA 4aa80d7: [50126444816](https://github.com/vinicius-sx-dev/ATLAS/actions/runs/50126444816).
+
+**Não há release aprovado.** A exigência de revisão independente não
+pode ser atendida por contas de teste nem por autodeclaração. Também
+não se deve transferir para uma pessoa a obrigação de criar o corpus
+faltante sob o rótulo de "apenas testar": ainda faltam conteúdo,
+formatos de provas e cobertura reais. Este registro identifica as
+lacunas de implementação e não afirma uma validação científica externa.
+
+### Regressão CI e nova correção da ativação push
+
+O run 50126444816 falhou no passo browser: 14/15 por timeout Firefox
+antes de registrar o canal de push (zero canais, handshake hello e
+broadcast_subscribe, registro Service Worker presente, controlador
+ausente). Compose, PyTorch, Poppler e restore passaram. A restauração
+da jornada real reportou SHA
+a1f628b36c43b3d538165c4e93484a93fc96895aebcde342c12397105bb1732a,
+259410 bytes, sete reconciliações. [Trecho de log remoto](evidencias/4aa80d7/ci-checks-extract.txt).
+
+A interface passou a aguardar a ativação do registro retornado por
+register, com prazo finito e erro acionável, em vez de aguardar
+indefinidamente navigator.serviceWorker.ready. Service Worker dedicado
+assume controle no evento activate; o broker local e o perfil Firefox
+de teste compartilham UAID, evitando rotação concorrente no handshake
+inicial. Nenhuma assinatura, entrega ou evento de navegador é simulado.
+Cinco reexecuções isoladas consecutivas: 5/5, inscrição genuína,
+POST criptografado, ACK=100, notificação e revogação.
+[Log](evidencias/push-activation/rechecks.log.txt).
+A aprovação C10 para o novo código requer CI e clone limpo bem-sucedidos.

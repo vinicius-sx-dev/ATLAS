@@ -1,3 +1,5 @@
+self.addEventListener('install',event=>event.waitUntil(self.skipWaiting()));
+self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));
 self.addEventListener('push',event=>{
  let data;try{data=event.data.json();}catch{return;}
  if(data.kind!=='review'||typeof data.notice!=='string'||!(/^[a-f0-9-]{36}$/).test(data.notice))return;

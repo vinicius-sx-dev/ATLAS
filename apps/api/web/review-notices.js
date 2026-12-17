@@ -32,6 +32,18 @@ async function renderPush(){
 function decodeKey(key){
  return Uint8Array.from(atob(key.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-key.length%4)%4)),c=>c.charCodeAt(0));
 }
+async function activePushWorker(){
+ const registration=await navigator.serviceWorker.register('/review-push-sw.js',{scope:'/'});
+ if(registration.active?.state==='activated')return registration;
+ await new Promise((resolve,reject)=>{
+  let timer,poll;
+  const finish=error=>{clearTimeout(timer);clearInterval(poll);error?reject(error):resolve();};
+  const check=()=>{if(registration.active?.state==='activated')finish();else if(!registration.installing&&!registration.waiting&&!registration.active)finish(new Error('Service Worker não instalado.'));};
+  timer=setTimeout(()=>finish(new Error('Tempo de ativação excedido. Tente novamente.')),15000);
+  poll=setInterval(check,100);check();
+ });
+ return registration;
+}
 async function pushAction(action){
  for(const id of ['push-enable','push-disable','push-all'])el(id).disabled=true;
  try{await action();await renderPush();}
@@ -40,8 +52,7 @@ async function pushAction(action){
 el('push-enable').onclick=()=>pushAction(async()=>{
  if(!pushState?.enabled)throw new Error('Integração indisponível.');
  const permission=await Notification.requestPermission();if(permission!=='granted')throw new Error('Permissão não concedida.');
- await navigator.serviceWorker.register('/review-push-sw.js');
- const registration=await navigator.serviceWorker.ready;
+ const registration=await activePushWorker();
  let subscription=await registration.pushManager.getSubscription();
  if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:decodeKey(pushState.publicKey)});
  const json=subscription.toJSON();

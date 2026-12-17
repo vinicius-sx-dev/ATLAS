@@ -69,13 +69,13 @@ test("native Firefox PushManager opt-in, encrypted Web Push through loopback pro
   const goal=(await pool.query("INSERT INTO student_goal(user_id,matrix_id,target_date) VALUES($1,$2,'2031-01-01') RETURNING id",[user,matrix])).rows[0].id;
   const proficiency=(await pool.query("INSERT INTO learning_assessment(goal_id,kind,policy,status,created_at,deadline_at,completed_at) VALUES($1,'proficiency','fixture','passed',now()-interval '1 hour',now(),now()) RETURNING id",[goal])).rows[0].id;
   const publicUrl=new URL("http://127.0.0.1");server=createAuthServer(pool,randomBytes(32),publicUrl);publicUrl.port=String(await bind(server));
-  browser=await firefox.launch({firefoxUserPrefs:{"dom.push.enabled":true,"dom.push.connection.enabled":true,"dom.push.serverURL":"ws://127.0.0.1:"+socketPort,"dom.push.testing.allowInsecureServerURL":true,"permissions.default.desktop-notification":1,"dom.webnotifications.enabled":true}});
+  browser=await firefox.launch({firefoxUserPrefs:{"dom.push.enabled":true,"dom.push.userAgentID":uaid,"dom.push.connection.enabled":true,"dom.push.serverURL":"ws://127.0.0.1:"+socketPort,"dom.push.testing.allowInsecureServerURL":true,"permissions.default.desktop-notification":1,"dom.webnotifications.enabled":true}});
   const context=await browser.newContext({viewport:{width:390,height:844}});
   assert.equal((await context.request.post(new URL("/api/v1/login",publicUrl).href,{headers:{origin:publicUrl.origin},form:{email:user+"@example.test",password}})).status(),204);
   const page=await context.newPage();page.setDefaultTimeout(30000);await page.goto(new URL("/avisos",publicUrl).href);
   assert.equal(await page.evaluate(()=>isSecureContext),true);
   await page.getByRole("button",{name:"Ativar neste navegador",exact:true}).click();
-  await page.getByText("Inscrição salva para este navegador.").waitFor().catch(async e=>{console.error(await page.locator("main").innerText(),{channels:channels.size,protocolTrace,browserState:await page.evaluate(async()=>({permission:Notification.permission,registration:!!await navigator.serviceWorker.getRegistration(),controller:!!navigator.serviceWorker.controller}))});throw e;});
+  await page.getByText("Inscrição salva para este navegador.").waitFor().catch(async e=>{console.error(await page.locator("main").innerText(),{channels:channels.size,protocolTrace,browserState:await page.evaluate(async()=>({permission:Notification.permission,registration:!!await navigator.serviceWorker.getRegistration(),active:(await navigator.serviceWorker.getRegistration())?.active?.state,installing:(await navigator.serviceWorker.getRegistration())?.installing?.state,controller:!!navigator.serviceWorker.controller}))});throw e;});
   assert.equal(registeredKey,publicKey);assert.equal(channels.size,1);
   const sub=await page.evaluate(async()=>{const r=await navigator.serviceWorker.ready;return (await r.pushManager.getSubscription())?.toJSON();});assert.ok(sub);assert.ok(sub.endpoint&&sub.endpoint.startsWith(origin));
   const stored=(await pool.query("SELECT endpoint,p256dh,auth FROM review_push_subscription WHERE user_id=$1",[user])).rows[0];
