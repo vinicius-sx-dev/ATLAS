@@ -161,6 +161,12 @@ test("independent practice, prerequisite gates, unseen checks, remediation, fina
    const {rows:[counts]}=await pool.query(`SELECT count(*)::int total,count(DISTINCT i.family)::int families FROM learning_assessment_item r JOIN learning_assessment a ON a.id=r.assessment_id JOIN diagnostic_item i ON i.id=r.item_id WHERE a.goal_id=$1`,[goal]);
    assert.equal(counts.total,counts.families);
    assert.equal(counts.total,80);
+   const ledger=await pool.query("SELECT count(*)::int n FROM learning_evidence_event WHERE user_id=$1 AND source_kind='objective'",[user]);
+   assert.equal(ledger.rows[0].n,80);
+   const profile=await context.request.get(new URL("/api/v1/evidence?goal="+goal,url).href);
+   assert.equal(profile.status(),200);const profileData=await profile.json();
+   assert.equal(profileData.skills.reduce((sum:number,s:any)=>sum+s.objective,0),80);
+   assert.equal((await outsider.request.get(new URL("/api/v1/evidence?goal="+goal,url).href)).status(),403);
    assert.ok(await phone.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
    assert.deepEqual(errors,[]);
    if(process.env.ATLAS_BROWSER_EVIDENCE){await mkdir(process.env.ATLAS_BROWSER_EVIDENCE,{recursive:true});await phone.screenshot({path:join(process.env.ATLAS_BROWSER_EVIDENCE,"trilha-mobile.png"),fullPage:true});await desktop.goto(new URL("/trilha",url).href);await desktop.getByText(/Proficiência objetiva interna aprovada/).waitFor();await desktop.screenshot({path:join(process.env.ATLAS_BROWSER_EVIDENCE,"trilha-desktop.png"),fullPage:true});}
@@ -174,8 +180,8 @@ test("independent practice, prerequisite gates, unseen checks, remediation, fina
   await pool.query("DELETE FROM curriculum_matrix_skill WHERE matrix_id=$1",[matrix]);
   await pool.query("DELETE FROM curriculum_matrix WHERE id=$1",[matrix]);
   await pool.query("DELETE FROM curriculum_source WHERE id=$1",[source]);
-  await pool.query("DELETE FROM curriculum_skill WHERE id=ANY($1::uuid[])",[skills]);
   await pool.query("DELETE FROM atlas_user WHERE id=ANY($1::uuid[])",[ids]);
+  await pool.query("DELETE FROM curriculum_skill WHERE id=ANY($1::uuid[])",[skills]);
   await pool.end();
  }
 });

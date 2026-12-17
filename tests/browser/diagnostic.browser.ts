@@ -102,8 +102,8 @@ test('diagnostic editorial review, scope, mobile/desktop response divergence, mi
   await pool.query('DELETE FROM curriculum_matrix_skill WHERE matrix_id=$1',[matrix]);
   await pool.query('DELETE FROM curriculum_matrix WHERE id=$1',[matrix]);
   await pool.query('DELETE FROM curriculum_source WHERE id=$1',[source]);
-  await pool.query('DELETE FROM curriculum_skill WHERE id=ANY($1::uuid[])',[[skill,unknown,other]]);
   await pool.query('DELETE FROM atlas_user WHERE id=ANY($1::uuid[])',[ids]);
+  await pool.query('DELETE FROM curriculum_skill WHERE id=ANY($1::uuid[])',[[skill,unknown,other]]);
   await pool.end();
  }
 });

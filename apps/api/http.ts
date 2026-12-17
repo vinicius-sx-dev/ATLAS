@@ -1,3 +1,4 @@
+import {evidenceProfile} from "./evidence.ts";
 import {previewPlan,applyPlan,readPlan} from "./planner.ts";
 import {completeStudyLesson} from "./study-calendar.ts";
 import {reviewNotices,reviewPreference,readReviewNotice} from "./review-notices.ts";
@@ -111,6 +112,8 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
         "/assets/privacy.js": ["privacy.js", "text/javascript; charset=utf-8"],
         "/diagnostico": ["diagnostic.html", "text/html; charset=utf-8"],
         "/trilha": ["learning.html", "text/html; charset=utf-8"],
+        "/perfil": ["profile.html", "text/html; charset=utf-8"],
+        "/assets/profile.js": ["profile.js", "text/javascript; charset=utf-8"],
         "/planejamento": ["planner.html", "text/html; charset=utf-8"],
         "/assets/planner.js": ["planner.js", "text/javascript; charset=utf-8"],
         "/avisos": ["review-notices.html", "text/html; charset=utf-8"],
@@ -323,6 +326,11 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
       if(request.method==="GET" && url.pathname==="/api/v1/review-notices"){
         const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);
         json(response,200,await reviewNotices(pool,actor.id));return;
+      }
+      if(request.method==="GET" && url.pathname==="/api/v1/evidence"){
+        const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);
+        const goal=url.searchParams.get("goal")??"";if(!uuid.test(goal))throw new HttpError(400);
+        json(response,200,await evidenceProfile(pool,actor.id,goal));return;
       }
       if(request.method==="GET" && url.pathname==="/api/v1/learning"){
         const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);

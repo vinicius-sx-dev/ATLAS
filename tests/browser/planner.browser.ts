@@ -79,6 +79,12 @@ test("deterministic plan reserves due FSRS, prioritizes observed gap, respects c
    assert.equal(second.replace.length,0);assert.equal(second.retained.length,2);
    assert.ok(!second.slots.some((s:any)=>s.candidate.skill===skills[0]));
    assert.equal((await pool.query("SELECT count(*)::int n FROM learning_assessment WHERE goal_id=$1",[goal])).rows[0].n,0);
+   await page.goto(new URL("/perfil",url).href);
+   await page.getByText("0/1 acertos independentes · 1 família",{exact:true}).waitFor();
+   assert.equal(await page.getByText("Não avaliado por evidência objetiva",{exact:true}).count(),2);
+   await page.getByText("0 avaliações formativas · 1 revisão de memória",{exact:true}).waitFor();
+   const missing=await pool.query(`SELECT count(*)::int n FROM source_learning_evidence s WHERE s.user_id=$1 AND NOT EXISTS(SELECT 1 FROM learning_evidence_event e WHERE e.user_id=s.user_id AND e.source_kind=s.source_kind AND e.source_key=s.source_key AND e.source_version=s.source_version)`,[user]);
+   assert.equal(missing.rows[0].n,0);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
    await page.goto(new URL("/assistente",url).href);
    await page.getByLabel("Mensagem").fill("Planeje amanhã das 16 às 17 horas.");

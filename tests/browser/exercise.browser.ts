@@ -172,6 +172,10 @@ test("photo transcription confirmation and formative partial credit use the real
       assert.deepEqual(assessments.rows,[{version:1,score:70},{version:2,score:65}]);
       const evidence = await pool.query("SELECT assessment_version FROM open_attempt_evidence WHERE attempt_id=$1",[row.id]);
       assert.deepEqual(evidence.rows,[{assessment_version:2}]);
+      const ledger=await pool.query("SELECT source_version,score::float8,human_reviewed FROM learning_evidence_event WHERE source_kind='open' AND source_key=$1 ORDER BY source_version",[row.id]);
+      assert.deepEqual(ledger.rows,[{source_version:1,score:0.7,human_reviewed:false},{source_version:2,score:0.65,human_reviewed:true}]);
+      const current=await pool.query("SELECT source_version FROM current_learning_evidence WHERE source_kind='open' AND source_key=$1",[row.id]);
+      assert.deepEqual(current.rows,[{source_version:2}]);
       assert.equal(visionCalls,1);
       assert.equal(gradeCalls,1);
       const otherPage = await other.newPage();
