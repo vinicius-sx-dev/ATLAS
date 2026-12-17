@@ -1,0 +1,2 @@
+ab80ab034bd89cd5a8455f3ae90c336fb4abd60c6a2a839f999508163b3c0ca5  notebook-legible.jpg
+3fb5f2ef5c7999ca9d6aa0833eefda360ed34287bf42a091619819129fc280ca  notebook-occluded.jpg

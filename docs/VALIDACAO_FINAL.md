@@ -99,3 +99,33 @@ Em 17/12/2026 o fluxo de Web Push foi validado no Firefox 146.0.1 real, sem FCM 
 A inscrição local anterior em Chromium headless permanecia bloqueada por permissão e não foi declarada sucesso. O fluxo real em Firefox fecha o subcaso C02-c do roteiro V2.2. Com os testes SMTP, tokens, retry/dedupe, calendário e preferências anteriormente executados, **C02 APROVADO no escopo de integração local; resultado total 5/10 (C02, C03, C05, C08, C09).** Ainda não houve entrega externa em dispositivos reais.
 
 Clone limpo do SHA `cfd90971ec222236d92910259d03bd864f2e0bfa` após o ajuste das rubricas e quotas: 70 pacotes pelo lockfile congelado, TypeScript exit 0, 32 migrations e replay zero, Node 31 pass/3 skips condicionais, seed isolado 1/1 e Chromium 12/12. O caso nativo de Firefox foi introduzido depois desse clone. [Build](evidencias/cfd9097/build.log.txt), [migrations](evidencias/cfd9097/migrations.log.txt), [unit](evidencias/cfd9097/unit.log.txt), [seed](evidencias/cfd9097/seed.log.txt), [browser](evidencias/cfd9097/browser.log.txt), [checksums](evidencias/cfd9097/SHA256SUMS.txt).
+
+### C07 — fotografias autênticas, com licença e proveniência
+
+O teste `tests/browser/real-photos.browser.ts` executa a ingestão de duas
+fotografias reais de cadernos (uma expressão legível e outra com ocultação
+por uma caneta) no Chromium, desktop 1440 e mobile 390. O adaptador HTTP
+recebe os bytes JPEG originais do fixture, conferidos por hash com o arquivo
+persistido privadamente. A resposta de transcrição esperada é manualmente
+estabelecida no harness, não inferida por OCR externo. Para a foto parcialmente
+oculta, a página e região incertas aparecem no fluxo de revisão; nos dois
+casos a avaliação e a evidência só existem depois da confirmação explícita.
+As imagens têm atribuição e licença CC BY-SA 3.0 em
+`tests/fixtures/photos/README.md`. Resultado local 1/1, com dois uploads e
+dois eventos persistidos; [log verificável](evidencias/real-photos/browser.log.txt).
+Com os casos de crédito parcial, método alternativo, PDF multipágina,
+contestação, revisão versionada e isolamento já executados, **C07 APROVADO**
+para a integração local prevista pela V2.2. Não há alegação de acurácia OCR
+externa nem de generalização para a população Atlas.
+
+Resultado atualizado: **6/10 (C02, C03, C05, C07, C08, C09)**.
+C01, C04, C06 e C10 continuam reprovados.
+
+O SHA 1e1e1ed6f0e871a157d95420a1e875166053798f foi reconstruído do clone
+remoto limpo: 32 migrations/replay zero; 31 testes Node passaram, 3 skips
+condicionais; seed 1/1; 13/13 testes browser, inclusive Firefox nativo.
+[CI 50120207288](https://github.com/vinicius-sx-dev/ATLAS/actions/runs/50120207288)
+concluiu success. Logs: [install](evidencias/1e1e1ed/install.log.txt),
+[migrations](evidencias/1e1e1ed/migrations.log.txt), [unit](evidencias/1e1e1ed/unit.log.txt),
+[seed](evidencias/1e1e1ed/seed.log.txt), [browser](evidencias/1e1e1ed/browser.log.txt),
+[SHA256](evidencias/1e1e1ed/SHA256SUMS.txt).
