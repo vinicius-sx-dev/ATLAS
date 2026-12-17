@@ -1,0 +1,22 @@
+$ node --test --test-concurrency=1 tests/browser/*.browser.ts
+✔ WCAG automated checks of authenticated student/editorial routes at desktop and mobile widths (26765.553801ms)
+✔ assistant uses actual owner-scoped tools and refuses an injected user ID (836.827053ms)
+✔ verification link works through browser and local SMTP on desktop and mobile (2684.859803ms)
+✔ calendar notes persist across sessions and support drag, keyboard and touch (4463.767965ms)
+✔ independent card versions, first retrieval and FSRS history on desktop and mobile (1633.648852ms)
+✔ diagnostic editorial review, scope, mobile/desktop response divergence, missing evidence and expiry (2200.187147ms)
+✔ editor drafts structured lesson, independent reviewer publishes and student reads (2902.274846ms)
+✔ versioned blueprint, scope, real exam autosave/reload, worker expiry, immutable form and evidence (1978.180201ms)
+✔ photo transcription confirmation and formative partial credit use the real provider protocol (4571.928925ms)
+Web Push native notification unsupported in this Chromium: permission=denied; positive display case NOT RUN.
+✔ independent practice, prerequisite gates, unseen checks, remediation, final and optional maintenance (10400.281826ms)
+✔ deterministic plan reserves due FSRS, prioritizes observed gap, respects calendar and preserves completed lesson (1807.537354ms)
+✔ mandatory independent reasoning gate, hidden pool, human-only grade, new family after failure and verified evidence (2517.159133ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 68158.125983
