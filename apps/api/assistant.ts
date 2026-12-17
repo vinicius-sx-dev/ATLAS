@@ -164,7 +164,7 @@ async function readTool(pool: Pool, user: string, conversation: string, name: To
         SELECT e.id,r.revision,e.kind,r.title,s.title AS skill
         FROM editorial_entry e JOIN editorial_revision r ON r.entry_id=e.id AND r.state='published'
         JOIN curriculum_skill s ON s.id=e.skill_id
-        WHERE e.retired_at IS NULL AND position(lower($2) in lower(r.title || ' ' || s.title)) > 0
+        WHERE e.retired_at IS NULL AND e.assessment_purpose='formative' AND position(lower($2) in lower(r.title || ' ' || s.title)) > 0
           AND NOT EXISTS(SELECT 1 FROM essay_theme WHERE entry_id=e.id AND revision=r.revision)
           AND EXISTS (SELECT 1 FROM student_goal g JOIN student_goal_skill gs ON gs.goal_id=g.id
             WHERE g.user_id=$1 AND gs.skill_id=e.skill_id)
@@ -186,7 +186,7 @@ export async function assistantHistory(pool: Pool, user: string, conversation: s
 }
 
 export async function assistantTurn(pool: Pool, provider: ChatProvider, user: string, text: string, supplied?: string) {
-  if((await pool.query("SELECT 1 FROM exam_attempt WHERE user_id=$1 AND status='active' AND deadline_at>now()",[user])).rowCount)throw new AssistantConflict("EXAM_ASSISTANCE_BLOCKED");
+  if((await pool.query("SELECT 1 FROM exam_attempt WHERE user_id=$1 AND status='active' AND deadline_at>now() UNION ALL SELECT 1 FROM reasoning_assignment WHERE user_id=$1 AND submitted_at IS NULL AND deadline_at>now() UNION ALL SELECT 1 FROM learning_assessment a JOIN student_goal g ON g.id=a.goal_id WHERE g.user_id=$1 AND a.status='active' AND a.deadline_at>now()",[user])).rowCount)throw new AssistantConflict("EXAM_ASSISTANCE_BLOCKED");
   const body = text.trim();
   if (!body || body.length > 3000) throw new RangeError("INVALID_ASSISTANT_MESSAGE");
   const {rows:[conversation]} = supplied

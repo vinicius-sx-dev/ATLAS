@@ -130,6 +130,8 @@ export async function readExam(pool:Pool,user:string,id:string,clock:Date|(()=>D
 export async function startExam(pool:Pool,user:string,input:{goal:string;blueprint:string;request:string},clock:Date|(()=>Date)=()=>new Date()){
  return transaction(pool,async c=>{
   await lockUser(c,user);const now=time(clock);const live=await active(c,user,now);
+  if((await c.query(`SELECT 1 FROM reasoning_assignment WHERE user_id=$1 AND submitted_at IS NULL AND deadline_at>$2
+   UNION ALL SELECT 1 FROM learning_assessment a JOIN student_goal g ON g.id=a.goal_id WHERE g.user_id=$1 AND a.status='active' AND a.deadline_at>$2`,[user,now])).rowCount)throw new ExamConflict("ASSESSMENT_ALREADY_ACTIVE");
   const {rows:[replay]}=await c.query("SELECT id,goal_id,blueprint_id FROM exam_attempt WHERE user_id=$1 AND start_request=$2",[user,input.request]);
   if(replay){if(replay.goal_id!==input.goal||replay.blueprint_id!==input.blueprint)throw new ExamConflict("REQUEST_REUSED");return view(c,user,replay.id,now);}
   if(live)throw new ExamConflict("EXAM_ALREADY_ACTIVE");

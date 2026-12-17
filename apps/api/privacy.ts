@@ -22,6 +22,7 @@ const sections: Record<string,string> = {
   study_intervals: "SELECT * FROM study_verified_interval WHERE user_id=$1",
   study_timers: "SELECT * FROM study_session_timer WHERE user_id=$1",
   artifacts: "SELECT id,sha256,mime,encode(payload,'base64') AS base64,created_at FROM private_answer_artifact WHERE owner_id=$1",
+  reasoning_assignments: "SELECT id,goal_id,skill_id,check_id,entry_id,question_revision,started_at,deadline_at,submitted_at,attempt_id FROM reasoning_assignment WHERE user_id=$1",
   open_attempts: "SELECT id,entry_id,question_revision,artifact_id,transcript,candidate,state,assessment_version,score,created_at FROM open_attempt WHERE owner_id=$1",
   assessments: "SELECT a.attempt_id,a.version,a.score,a.created_at,(a.assessor_id IS NOT NULL) AS human_review FROM open_attempt_assessment a JOIN open_attempt o ON o.id=a.attempt_id WHERE o.owner_id=$1",
   marks: "SELECT a.* FROM open_attempt_mark a JOIN open_attempt o ON o.id=a.attempt_id WHERE o.owner_id=$1",

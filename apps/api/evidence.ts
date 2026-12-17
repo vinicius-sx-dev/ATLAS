@@ -14,16 +14,17 @@ export async function evidenceProfile(pool:Pool,user:string,goal:string){
    WHERE user_id=$1 AND skill_id=ANY($2::uuid[]) ORDER BY occurred_at,id`,[user,skills.map(s=>s.id)]);
   const report=skills.map(skill=>{
    const evidence=rows.filter(r=>r.skill_id===skill.id),families=new Set<string>();
-   let estimate:number|null=null,correct=0,objective=0,formative=0,memory=0;
+   let estimate:number|null=null,correct=0,objective=0,formative=0,memory=0,reasoning=0;
    for(const row of evidence){
     if(row.source_kind==="fsrs"){memory++;continue;}
+    if(row.source_kind==="open"&&row.independent){reasoning++;continue;}
     if(row.independent&&row.score===null)continue; // invalidated objective observation
     if(!row.independent||row.score===null||row.family===null){formative++;continue;}
     if(families.has(row.family))continue;families.add(row.family);
     const score=Number(row.score);if(score!==0&&score!==1)continue;
     estimate=observeBkt(estimate,score===1,diagnosticPrior);objective++;correct+=score;
    }
-   return {...skill,estimatedMastery:estimate,objective,correct,formative,memory,independentFamilies:families.size,objectiveEvents:evidence.filter(r=>r.independent&&["diagnostic","objective"].includes(r.source_kind)).map(r=>({event:r.review_token,version:r.source_version,score:r.score===null?null:Number(r.score),at:r.occurred_at}))};
+   return {...skill,estimatedMastery:estimate,objective,correct,formative,memory,reasoning,independentFamilies:families.size,objectiveEvents:evidence.filter(r=>r.independent&&["diagnostic","objective"].includes(r.source_kind)).map(r=>({event:r.review_token,version:r.source_version,score:r.score===null?null:Number(r.score),at:r.occurred_at}))};
   });
   await c.query("COMMIT");return {policy:"bkt-observational-v1",skills:report};
  }catch(e){await c.query("ROLLBACK");throw e;}finally{c.release();}

@@ -6,7 +6,7 @@ type Staff = { id: string; role: string };
 type Definition = {
   objective: string; edition: string; phase: string;
   source: { url: string; title: string; publisher: string; edition: string; rights: string };
-  skills: { id: string; locator: string; prerequisites: string[]; moduleLabel?:string }[];
+  skills: { id: string; locator: string; prerequisites: string[]; moduleLabel?:string;reasoningRequired?:boolean }[];
 };
 
 export async function draftMatrix(pool: Pool, actor: Staff, definition: Definition) {
@@ -44,7 +44,7 @@ export async function draftMatrix(pool: Pool, actor: Staff, definition: Definiti
     `, [objective, edition, phase, savedSource.id]);
     await client.query("INSERT INTO curriculum_matrix_editorial(matrix_id,author_id) VALUES ($1,$2)", [matrix.id, actor.id]);
     for (const skill of skills) {
-      await client.query("INSERT INTO curriculum_matrix_skill(matrix_id,skill_id,source_locator,module_label) VALUES ($1,$2,$3,$4)", [matrix.id, skill.id, skill.locator,skill.moduleLabel?.trim()||null]);
+      await client.query("INSERT INTO curriculum_matrix_skill(matrix_id,skill_id,source_locator,module_label,reasoning_required) VALUES ($1,$2,$3,$4,$5)", [matrix.id, skill.id, skill.locator,skill.moduleLabel?.trim()||null,skill.reasoningRequired??false]);
     }
     for (const skill of skills) {
       await client.query(`
@@ -66,7 +66,7 @@ export async function listMatrixEditorial(pool: Pool, actor: Staff) {
     SELECT m.id,m.objective,m.edition,m.phase,m.version,w.state,
       source.url AS source_url,source.title AS source_title,source.edition_label AS source_edition,
       source.rights_note AS rights,
-      (SELECT jsonb_agg(jsonb_build_object('code',s.code,'title',s.title,'subject',s.subject,'locator',ms.source_locator,'module',ms.module_label,
+      (SELECT jsonb_agg(jsonb_build_object('code',s.code,'title',s.title,'subject',s.subject,'locator',ms.source_locator,'module',ms.module_label,'reasoningRequired',ms.reasoning_required,
         'prerequisites',(SELECT COALESCE(jsonb_agg(p.code ORDER BY p.code),'[]'::jsonb) FROM curriculum_prerequisite e
           JOIN curriculum_skill p ON p.id=e.prerequisite_id WHERE e.matrix_id=m.id AND e.skill_id=s.id)) ORDER BY s.code)
        FROM curriculum_matrix_skill ms JOIN curriculum_skill s ON s.id=ms.skill_id WHERE ms.matrix_id=m.id) AS skills

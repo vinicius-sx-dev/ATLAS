@@ -1,5 +1,6 @@
 import type {Pool,PoolClient} from "pg";
 import {orderCurriculum,curriculumModules} from "../../packages/domain/curriculum.ts";
+import {reasoningStates,reasoningPassed,reserveReasoning} from "./reasoning.ts";
 import {EditorialDenied} from "./editorial.ts";
 
 export class LearningConflict extends Error {}
@@ -10,7 +11,7 @@ const threshold=0.8;
 const day=86_400_000;
 export type Kind="practice"|"module_check"|"proficiency"|"retention";
 type Assessment={id:string;goal_id:string;skill_id:string|null;kind:Kind;status:string;revision:number;deadline_at:Date;completed_at:Date|null;created_at:Date};
-type Skill={id:string;title:string;subject:string;module_label:string|null;prerequisites:string[]};
+type Skill={id:string;title:string;subject:string;module_label:string|null;reasoning_required:boolean;prerequisites:string[]};
 type Count={skill_id:string;dimension:string;total:number;correct:number;answered:number};
 
 async function counts(c:PoolClient,assessment:string):Promise<Count[]>{
@@ -45,9 +46,9 @@ async function active(c:PoolClient,goal:string,now:Date):Promise<Assessment|unde
   return a;
 }
 export async function learningView(c:PoolClient,goal:string,now:Date){
-  const skills=(await c.query<Skill>(`SELECT s.id,s.title,s.subject,ms.module_label,coalesce(array_agg(p.prerequisite_id ORDER BY p.prerequisite_id) FILTER(WHERE p.prerequisite_id IS NOT NULL),'{}') AS prerequisites
+  const skills=(await c.query<Skill>(`SELECT s.id,s.title,s.subject,ms.module_label,ms.reasoning_required,coalesce(array_agg(p.prerequisite_id ORDER BY p.prerequisite_id) FILTER(WHERE p.prerequisite_id IS NOT NULL),'{}') AS prerequisites
     FROM student_goal_skill gs JOIN curriculum_skill s ON s.id=gs.skill_id JOIN curriculum_matrix_skill ms ON ms.matrix_id=gs.matrix_id AND ms.skill_id=gs.skill_id LEFT JOIN curriculum_prerequisite p ON p.matrix_id=gs.matrix_id AND p.skill_id=s.id
-    WHERE gs.goal_id=$1 GROUP BY s.id,ms.module_label ORDER BY s.subject,s.title,s.id`,[goal])).rows;
+    WHERE gs.goal_id=$1 GROUP BY s.id,ms.module_label,ms.reasoning_required ORDER BY s.subject,s.title,s.id`,[goal])).rows;
   const groups=curriculumModules(skills.map(s=>({...s,moduleLabel:s.module_label,prerequisiteIds:s.prerequisites})));
   const order=groups.flatMap(g=>g.skillIds);
   const history=(await c.query<Assessment>("SELECT * FROM learning_assessment WHERE goal_id=$1 ORDER BY created_at DESC,id DESC",[goal])).rows;
@@ -60,24 +61,30 @@ export async function learningView(c:PoolClient,goal:string,now:Date){
   if(finalFailed&&!final){
     for(const r of await counts(c,finalFailed.id)) if(r.correct/r.total<threshold||r.answered!==r.total)finalGaps.add(r.skill_id);
   }
+  const written=await reasoningStates(c,goal);
   const modules=order.map(id=>{
     const skill=skills.find(s=>s.id===id)!;
     const check=history.find(a=>a.skill_id===id&&a.kind==="module_check"&&a.status!=="active");
     const gap=finalGaps.has(id)&&(!check?.completed_at||check.completed_at<=finalFailed!.completed_at!);
-    if(!gap&&check?.status==="passed")mastered.add(id);
-    return {skill,check,gap};
+    const reasoning=written.find(w=>w.check_id===check?.id);
+    if(!gap&&check?.status==="passed"&&(!skill.reasoning_required||reasoningPassed(reasoning)))mastered.add(id);
+    return {skill,check,gap,reasoning};
   });
   const live=history.find(a=>a.status==="active");
-  const moduleView=modules.map(({skill,check,gap})=>{
+  const moduleView=modules.map(({skill,check,gap,reasoning})=>{
     const group=groups.find(g=>g.skillIds.includes(skill.id))!;
     const required=group.prerequisiteIds.flatMap(id=>groups.find(g=>g.id===id)!.skillIds);
     const blocked=[...new Set([...skill.prerequisites,...required])].filter(id=>!mastered.has(id));
     const remediationAt=gap?finalFailed!.completed_at:check?.status!=="passed"?check?.completed_at:null;
     const practice=history.find(a=>a.skill_id===skill.id&&a.kind==="practice"&&a.status==="passed"&&(!remediationAt||a.completed_at!>remediationAt));
     const retryAt=remediationAt?new Date(remediationAt.getTime()+day):null;
-    return {...skill,blocked,mastered:mastered.has(skill.id),remediation:!!remediationAt,practiceReady:!!practice,
-      canPractice:!blocked.length&&!mastered.has(skill.id)&&!live,
-      canCheck:!blocked.length&&!mastered.has(skill.id)&&!!practice&&!live&&(!retryAt||now>=retryAt),
+    const objectivePassed=!gap&&check?.status==="passed";
+    const needsReasoning=skill.reasoning_required&&objectivePassed&&!reasoningPassed(reasoning);
+    const pending=reasoning&&reasoning.state!=="graded"&&(reasoning.submitted_at!==null||now<reasoning.deadline_at);
+    return {...skill,blocked,needsReasoning,reasoning:reasoning?{id:reasoning.id,state:reasoning.state,deadlineAt:reasoning.deadline_at,score:reasoning.score,submittedAt:reasoning.submitted_at,passed:reasoningPassed(reasoning)}:null,
+      canReasoning:!!needsReasoning&&!blocked.length&&!live&&!pending,checkId:check?.id??null,mastered:mastered.has(skill.id),remediation:!!remediationAt,practiceReady:!!practice,
+      canPractice:!blocked.length&&!mastered.has(skill.id)&&!live&&!needsReasoning,
+      canCheck:!blocked.length&&!mastered.has(skill.id)&&!!practice&&!live&&!needsReasoning&&(!retryAt||now>=retryAt),
       retryAt:retryAt?.toISOString()??null};
   });
   // Provide direct, scoped remediation links only outside a live assessment.
@@ -94,7 +101,7 @@ export async function learningView(c:PoolClient,goal:string,now:Date){
     SELECT skill_id,id,kind,title FROM (
       SELECT e.skill_id,e.id,e.kind,r.title,row_number() OVER(PARTITION BY e.skill_id,e.kind ORDER BY e.id) AS n
       FROM editorial_entry e JOIN editorial_revision r ON r.entry_id=e.id AND r.state='published'
-      WHERE e.skill_id=ANY($1::uuid[]) AND e.retired_at IS NULL AND e.kind IN ('lesson','open_question')
+      WHERE e.skill_id=ANY($1::uuid[]) AND e.retired_at IS NULL AND e.kind IN ('lesson','open_question') AND e.assessment_purpose='formative'
       AND NOT EXISTS(SELECT 1 FROM essay_theme t WHERE t.entry_id=e.id AND t.revision=r.revision)
     ) ranked WHERE n<=3 ORDER BY skill_id,kind,title`,[live?[]:failures.map(m=>m.skill.id)]);
   const reinforcement=live?[]:failures.map(m=>({
@@ -149,7 +156,15 @@ export async function learningOperation(pool:Pool,user:string,input:Input,now=ne
     if(!(await c.query("SELECT 1 FROM student_goal WHERE id=$1 AND user_id=$2",[input.goal,user])).rowCount)throw new EditorialDenied();
     let a=await active(c,input.goal,now);
     const state=await learningView(c,input.goal,now);
-    if(input.operation==="start"){
+    if(["reasoning","start"].includes(input.operation)&&(await c.query(`SELECT 1 FROM exam_attempt WHERE user_id=$1 AND status='active' AND deadline_at>$2
+      UNION ALL SELECT 1 FROM reasoning_assignment WHERE user_id=$1 AND submitted_at IS NULL AND deadline_at>$2
+      UNION ALL SELECT 1 FROM learning_assessment x JOIN student_goal g ON g.id=x.goal_id WHERE g.user_id=$1 AND x.status='active' AND x.deadline_at>$2`,[user,now])).rowCount)throw new LearningConflict("ASSESSMENT_ALREADY_ACTIVE");
+    if(input.operation==="reasoning"){
+      const m=state.modules.find(m=>m.id===input.skill);
+      if(!m?.canReasoning||!m.checkId)throw new LearningConflict("EVIDENCE_OR_PREREQUISITE_GATE");
+      if((await c.query("SELECT 1 FROM reasoning_assignment WHERE user_id=$1 AND submitted_at IS NULL AND deadline_at>$2",[user,now])).rowCount)throw new LearningConflict("ASSESSMENT_ALREADY_ACTIVE");
+      await reserveReasoning(c,user,input.goal,m.id,m.checkId,now);
+    }else if(input.operation==="start"){
       if(a)throw new LearningConflict("ASSESSMENT_ALREADY_ACTIVE");
       const kind=input.kind!;
       const module=state.modules.find(m=>m.id===input.skill);

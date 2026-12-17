@@ -41,7 +41,7 @@ export async function seedCurriculum(pool:Pool,authorEmail:string) {
    await c.query(`INSERT INTO curriculum_matrix(id,objective,edition,phase,version,source_id) SELECT $1,$2,$3,$4,coalesce(max(version),0)+1,$5 FROM curriculum_matrix WHERE objective=$2 AND edition=$3 AND phase=$4`,[matrixId,matrix.objective,matrix.edition,matrix.phase,saved.id]);
    await c.query('INSERT INTO curriculum_matrix_editorial(matrix_id,author_id,state) VALUES($1,$2,\'draft\')',[matrixId,actor.id]);
    for(const skill of matrix.skills){
-    await c.query(`INSERT INTO curriculum_matrix_skill(matrix_id,skill_id,source_locator,module_label) SELECT $1,id,$3,$4 FROM curriculum_skill WHERE code=$2`,[matrixId,skill.code,skill.locator,seedModuleLabel(skill)]);
+    await c.query(`INSERT INTO curriculum_matrix_skill(matrix_id,skill_id,source_locator,module_label,reasoning_required) SELECT $1,id,$3,$4,true FROM curriculum_skill WHERE code=$2`,[matrixId,skill.code,skill.locator,seedModuleLabel(skill)]);
     for(const prereq of skill.prerequisites)await c.query(`INSERT INTO curriculum_prerequisite(matrix_id,skill_id,prerequisite_id) SELECT $1,s.id,p.id FROM curriculum_skill s CROSS JOIN curriculum_skill p WHERE s.code=$2 AND p.code=$3`,[matrixId,skill.code,prereq]);
    }
    created++;

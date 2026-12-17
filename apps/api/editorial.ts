@@ -39,16 +39,18 @@ function validateBlocks(kind: Kind, blocks: Block[]) {
   }
 }
 
-type Entry = { id: string; kind: Kind; owner_id: string; skill_id: string; family: string | null; retired_at: Date | null };
+type Entry = { id: string; kind: Kind; owner_id: string; skill_id: string; family: string | null; retired_at: Date | null; assessment_purpose:string };
 
 export async function saveEditorial(pool: Pool, actor: Actor, input: {
-  id?: string; kind: Kind; skill: string; family?: string; title: string; blocks: Block[];
+  id?: string; kind: Kind; skill: string; family?: string; purpose?: string; title: string; blocks: Block[];
 }) {
   if (actor.role !== "editor" && actor.role !== "admin") throw new EditorialDenied();
   const title = input.title.trim();
   const family = input.family?.trim() || null;
   if (!title || title.length > 200 || (input.kind === "open_question") !== Boolean(family) ||
       (family && (family.length > 120 || !/^[a-z0-9-]+$/.test(family)))) throw new RangeError("INVALID_EDITORIAL_FIELDS");
+  const purpose=input.purpose??"formative";
+  if(!["formative","independent_reasoning"].includes(purpose)||(purpose!=="formative"&&input.kind!=="open_question"))throw new RangeError("INVALID_PURPOSE");
   validateBlocks(input.kind, input.blocks);
   const client = await pool.connect();
   try {
@@ -57,11 +59,11 @@ export async function saveEditorial(pool: Pool, actor: Actor, input: {
     if (input.id) {
       ({ rows: [entry] } = await client.query<Entry>("SELECT * FROM editorial_entry WHERE id = $1 FOR UPDATE", [input.id]));
       if (!entry || entry.retired_at || (actor.role !== "admin" && entry.owner_id !== actor.id)) throw new EditorialDenied();
-      if (entry.kind !== input.kind || entry.skill_id !== input.skill || entry.family !== family) throw new EditorialConflict("ENTRY_SCOPE_IMMUTABLE");
+      if (entry.kind !== input.kind || entry.skill_id !== input.skill || entry.family !== family || entry.assessment_purpose!==purpose) throw new EditorialConflict("ENTRY_SCOPE_IMMUTABLE");
     } else {
       ({ rows: [entry] } = await client.query<Entry>(`
-        INSERT INTO editorial_entry(owner_id,skill_id,kind,family) VALUES ($1,$2,$3,$4) RETURNING *
-      `, [actor.id, input.skill, input.kind, family]));
+        INSERT INTO editorial_entry(owner_id,skill_id,kind,family,assessment_purpose) VALUES ($1,$2,$3,$4,$5) RETURNING *
+      `, [actor.id, input.skill, input.kind, family,purpose]));
     }
     const { rows: [latest] } = await client.query<{ revision: number; state: string }>(`
       SELECT revision,state FROM editorial_revision WHERE entry_id = $1 ORDER BY revision DESC LIMIT 1
@@ -132,12 +134,12 @@ export async function listEditorial(pool: Pool, kind: Kind, actor?: Actor) {
   if (actor && !isEditor(actor)) throw new EditorialDenied();
   if (!Object.hasOwn(layouts, kind)) throw new RangeError("INVALID_EDITORIAL_KIND");
   const { rows } = await pool.query(`
-    SELECT e.id,e.kind,e.skill_id,e.family,e.retired_at,s.title AS skill,r.revision,r.title,r.state
+    SELECT e.id,e.kind,e.skill_id,e.family,e.assessment_purpose,e.retired_at,s.title AS skill,r.revision,r.title,r.state
     FROM editorial_entry e JOIN curriculum_skill s ON s.id = e.skill_id
     JOIN LATERAL (SELECT revision,title,state FROM editorial_revision WHERE entry_id = e.id
       AND ($2::text IS NOT NULL OR state = 'published') ORDER BY revision DESC LIMIT 1) r ON true
     WHERE e.kind = $1 AND ($2::text IS NOT NULL OR (
-      e.retired_at IS NULL AND NOT EXISTS(SELECT 1 FROM essay_theme WHERE entry_id=e.id AND revision=r.revision)
+      e.retired_at IS NULL AND e.assessment_purpose='formative' AND NOT EXISTS(SELECT 1 FROM essay_theme WHERE entry_id=e.id AND revision=r.revision)
     ))
       AND ($2::text IS DISTINCT FROM 'editor' OR e.owner_id = $3)
     ORDER BY e.created_at DESC,e.id LIMIT 100
@@ -148,14 +150,14 @@ export async function listEditorial(pool: Pool, kind: Kind, actor?: Actor) {
 export async function readEditorial(pool: Pool, entryId: string, actor?: Actor) {
   if (actor && !isEditor(actor)) throw new EditorialDenied();
   const { rows: [entry] } = await pool.query(`
-    SELECT e.id,e.kind,e.skill_id,e.family,e.retired_at,r.revision,r.title,r.state,
+    SELECT e.id,e.kind,e.skill_id,e.family,e.assessment_purpose,e.retired_at,r.revision,r.title,r.state,
       (SELECT jsonb_agg(jsonb_build_object('kind',b.kind,'body',b.body,'url',b.url,'rights',b.rights,'points',b.points)
         ORDER BY b.position) FROM editorial_block b WHERE b.entry_id = e.id AND b.revision = r.revision
         AND ($2::text IS NOT NULL OR b.kind <> 'rubric')) AS blocks
     FROM editorial_entry e
     JOIN LATERAL (SELECT revision,title,state FROM editorial_revision WHERE entry_id = e.id
       AND ($2::text IS NOT NULL OR state = 'published') ORDER BY revision DESC LIMIT 1) r ON true
-    WHERE e.id = $1 AND ($2::text IS NOT NULL OR e.retired_at IS NULL)
+    WHERE e.id = $1 AND ($2::text IS NOT NULL OR (e.retired_at IS NULL AND e.assessment_purpose='formative'))
       AND ($2::text IS DISTINCT FROM 'editor' OR e.owner_id = $3)
   `, [entryId, actor?.role ?? null, actor?.id ?? null]);
   return entry ?? null;

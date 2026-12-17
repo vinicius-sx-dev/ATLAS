@@ -94,6 +94,7 @@ async function compute(c:PoolClient,user:string,goal:string,input:Inputs,now:Dat
   if(skill.passed)continue;
   const module=learning.modules.find(m=>m.id===id)!;
   if(module.blocked.length){gaps.push({skill:skill.title,reason:"Pré-requisito não aprovado"});continue;}
+  if(module.needsReasoning){gaps.push({skill:skill.title,reason:"Avaliação discursiva independente ou revisão humana pendente"});continue;}
   if(module.canCheck){await assessment("module_check",id,"Avaliação: "+skill.title,null);continue;}
   const {rows:lessons}=await c.query<{id:string;revision:number;title:string;words:number}>(`
    SELECT e.id,r.revision,r.title,coalesce(sum(length(b.body)),0)::int AS words FROM editorial_entry e JOIN editorial_revision r ON r.entry_id=e.id AND r.state='published'

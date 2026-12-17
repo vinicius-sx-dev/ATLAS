@@ -1,6 +1,8 @@
 import {createHash} from "node:crypto";
 import {Pool} from "pg";
+import {reasoningMath} from "./seeds/raciocinio-inicial.ts";
 import {initialMath} from "./seeds/matematica-inicial.ts";
+const materials=[...initialMath,...reasoningMath];
 function contentId(slug:string){
  const hex=createHash("sha256").update("atlas-mvp-content-v1:"+slug).digest("hex").slice(0,32);
  return hex.slice(0,8)+"-"+hex.slice(8,12)+"-5"+hex.slice(13,16)+"-a"+hex.slice(17,20)+"-"+hex.slice(20);
@@ -13,18 +15,18 @@ export async function seedContent(pool:Pool,email:string){
   const {rows:[author]}=await c.query("SELECT id FROM atlas_user WHERE email=$1 AND verified_at IS NOT NULL AND role IN('editor','admin')",[email.trim().toLowerCase()]);
   if(!author)throw new Error("Verified editorial author required");
   let created=0;
-  for(const material of initialMath){
+  for(const material of materials){
    const {rows:[skill]}=await c.query("SELECT id FROM curriculum_skill WHERE code=$1",[material.skill]);
    if(!skill)throw new Error("Run official-source curriculum draft seed first");
    const id=contentId(material.slug),family=material.family??null;
-   const {rows:[existing]}=await c.query("SELECT id,skill_id,kind,family FROM editorial_entry WHERE id=$1",[id]);
+   const {rows:[existing]}=await c.query("SELECT id,skill_id,kind,family,assessment_purpose FROM editorial_entry WHERE id=$1",[id]);
    if(existing){
-    if(existing.skill_id!==skill.id||existing.kind!==material.kind||existing.family!==family)throw new Error("Seed entry identity drift");
+    if(existing.skill_id!==skill.id||existing.kind!==material.kind||existing.family!==family||existing.assessment_purpose!==(material.purpose??"formative"))throw new Error("Seed entry identity drift");
     // Do not overwrite real reviewer corrections, retirement, or published versions.
     // The stable identity prevents repeated imports; subsequent edits belong to CMS.
     continue;
    }
-   await c.query("INSERT INTO editorial_entry(id,owner_id,skill_id,kind,family) VALUES($1,$2,$3,$4,$5)",[id,author.id,skill.id,material.kind,family]);
+   await c.query("INSERT INTO editorial_entry(id,owner_id,skill_id,kind,family,assessment_purpose) VALUES($1,$2,$3,$4,$5,$6)",[id,author.id,skill.id,material.kind,family,material.purpose??"formative"]);
    await c.query("INSERT INTO editorial_revision(entry_id,revision,title,author_id) VALUES($1,1,$2,$3)",[id,material.title,author.id]);
    for(const [position,b] of material.blocks.entries()){
     await c.query("INSERT INTO editorial_block(entry_id,revision,position,kind,body,url,rights,points) VALUES($1,1,$2,$3,$4,$5,$6,$7)",[id,position,b.kind,b.body,b.url??null,b.rights??null,b.points??null]);
@@ -32,7 +34,7 @@ export async function seedContent(pool:Pool,email:string){
    created++;
   }
   await c.query("COMMIT");
-  return {created,materials:initialMath.length,publishedBySeed:0};
+  return {created,materials:materials.length,publishedBySeed:0};
  }catch(e){await c.query("ROLLBACK");throw e;}finally{c.release();}
 }
 if(import.meta.main){

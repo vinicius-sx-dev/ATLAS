@@ -79,7 +79,7 @@ function draw(entry) {
     if (entry.state === "draft") actions.append(button("Enviar para revisão", () => void transition("submit")));
     if (entry.state === "published") actions.append(button("Retirar publicação", () => void transition("retire")));
   }
-  if (reviewer && entry.state === "published" && entry.kind === "open_question" &&
+  if (reviewer && entry.state === "published" && entry.kind === "open_question" && entry.assessment_purpose!=="independent_reasoning" &&
       entry.blocks.filter((block) => block.kind === "rubric").length === 5) {
     for(const [bank,policy] of [["ENEM","enem-2025-v1"],["ITA","ita-2027-atlas1"]]) actions.append(button("Disponibilizar como tema "+bank, async () => {
       try {
@@ -184,6 +184,7 @@ function openDraft(entry) {
   draft.elements.skill.disabled = Boolean(entry);
   const isQuestion = kind === "open_question";
   byId("family-field").hidden = !isQuestion;
+  byId("purpose-field").hidden=!isQuestion;draft.elements.purpose.value=entry?.assessment_purpose??"formative";draft.elements.purpose.disabled=Boolean(entry);
   draft.elements.family.required = isQuestion;
   draft.elements.family.value = entry?.family ?? "";
   draft.elements.family.disabled = Boolean(entry);
@@ -227,7 +228,7 @@ draft.addEventListener("submit", async (event) => {
     const fields = new URLSearchParams({
       operation: "save", id: activeDraft?.id ?? "", kind: activeDraft?.kind ?? kinds.value,
       title: draft.elements.title.value, skill: activeDraft?.skill_id ?? draft.elements.skill.value,
-      family: activeDraft?.family ?? draft.elements.family.value, count: groups.length,
+      family: activeDraft?.family ?? draft.elements.family.value, purpose:activeDraft?.assessment_purpose??draft.elements.purpose.value,count: groups.length,
     });
     for (const [index, group] of groups.entries()) {
       fields.set("block." + index + ".kind", group.dataset.kind);
@@ -249,6 +250,7 @@ try {
   byId("matrices-link").hidden = !staff;
   byId("diagnostic-link").hidden = !staff;
   byId("cards-link").hidden = !staff;
+  byId("reasoning-link").hidden = !["reviewer","admin"].includes(actor?.role);
   byId("appeals-link").hidden = actor.role !== "reviewer" && actor.role !== "admin";
   if (editorial) {
     if (!staff) throw Object.assign(new Error("Forbidden"), { status: 403 });

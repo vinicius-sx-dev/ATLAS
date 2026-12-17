@@ -22,6 +22,7 @@ import { allowAuth } from "./auth-rate-limit.ts";
 import { confirmEmail, register } from "./registration.ts";
 import { createNote, listNotes, noteColors, NoteConflict, removeNote, replaceNote, restoreNote } from "./calendar-notes.ts";
 import { CurriculumError } from "../../packages/domain/curriculum.ts";
+import {readReasoning,submitReasoning,reviewReasoning,gradeReasoning,reasoningArtifact} from "./reasoning.ts";
 import {listCards,draftCard,cardAction} from "./flashcard-editorial.ts";
 import { recordReview, ReviewConflict } from "./flashcard-reviews.ts";
 import { EditorialConflict, EditorialDenied, editorialAction, editorialCoverage, listEditorial, readEditorial, saveEditorial } from "./editorial.ts";
@@ -115,6 +116,8 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
         "/privacidade": ["privacy.html", "text/html; charset=utf-8"],
         "/assets/privacy.js": ["privacy.js", "text/javascript; charset=utf-8"],
         "/diagnostico": ["diagnostic.html", "text/html; charset=utf-8"],
+        "/editorial/raciocinio": ["reasoning-review.html", "text/html; charset=utf-8"],
+        "/assets/reasoning-review.js": ["reasoning-review.js", "text/javascript; charset=utf-8"],
         "/editorial/cartoes": ["card-editor.html", "text/html; charset=utf-8"],
         "/assets/card-editor.js": ["card-editor.js", "text/javascript; charset=utf-8"],
         "/simulados": ["exams.html", "text/html; charset=utf-8"],
@@ -246,6 +249,18 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
         const [themes,history,practices] = await Promise.all([essayThemes(pool),essayHistory(pool,account.id),essayPractices(pool,account.id)]);
         json(response,200,{themes,history,practices,policies:essayPolicies,competencies:enemCompetencies,autoGrading:Boolean(grading)});
         return;
+      }
+      if(request.method==="GET"&&url.pathname==="/api/v1/reasoning"){
+        const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);
+        const id=url.searchParams.get("id")??"";if(!uuid.test(id))throw new HttpError(400);
+        json(response,200,await readReasoning(pool,actor.id,id,calendarClock()));return;
+      }
+      if(request.method==="GET"&&url.pathname==="/api/v1/editorial/reasoning"){
+        const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);
+        const id=url.searchParams.get("id")??undefined;if(id&&!uuid.test(id))throw new HttpError(400);
+        if(id&&url.searchParams.get("artifact")==="1"){const file=await reasoningArtifact(pool,actor,id);
+          response.writeHead(200,{"Content-Type":file.mime,"Content-Disposition":"attachment; filename=original."+({"image/jpeg":"jpg","image/png":"png","image/webp":"webp","application/pdf":"pdf"}[file.mime]??"bin"),"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"});response.end(file.payload);return;}
+        json(response,200,await reviewReasoning(pool,actor,id));return;
       }
       if (request.method === "GET" && url.pathname === "/api/v1/editorial/appeals") {
         const actor = await findSession(pool,token);
@@ -483,7 +498,7 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
         const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);
         const f=await readForm(request),goal=f.get("goal")??"",operation=f.get("operation")??"";
         const kind=f.get("kind")??undefined,skill=f.get("skill")??undefined,id=f.get("id")??undefined,task=f.get("task")??undefined,session=f.get("session")??undefined;
-        if(!uuid.test(goal)||![skill,id,task,session].every(v=>v===undefined||uuid.test(v))||!["start","answer","abandon","accept","skip","defer"].includes(operation)
+        if(!uuid.test(goal)||![skill,id,task,session].every(v=>v===undefined||uuid.test(v))||!["start","answer","abandon","accept","skip","defer","reasoning"].includes(operation)
           ||(operation==="start"&&!["practice","module_check","proficiency","retention"].includes(kind??""))
           ||(operation==="answer"&&(!/^[0-3]$/.test(f.get("choice")??"")||!/^\d+$/.test(f.get("position")??""))))throw new HttpError(400);
         json(response,200,await learningOperation(pool,actor.id,{goal,operation,kind:kind as "practice"|"module_check"|"proficiency"|"retention"|undefined,skill,id,task,session,revision:Number(f.get("revision")),position:Number(f.get("position")),choice:Number(f.get("choice"))},calendarClock()));return;
@@ -575,6 +590,22 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
         }
         return;
       }
+      if(url.pathname==="/api/v1/reasoning"){
+        const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);
+        const f=await readForm(request,150000),id=f.get("id")??"",artifact=f.get("artifact")||undefined;
+        if(!uuid.test(id)||(artifact&&!uuid.test(artifact)))throw new HttpError(400);
+        json(response,201,await submitReasoning(pool,actor.id,id,{text:f.get("text")||undefined,artifact},calendarClock()));return;
+      }
+      if(url.pathname==="/api/v1/editorial/reasoning"){
+        const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);
+        const f=await readForm(request,150000),id=f.get("id")??"",count=Number(f.get("count"));
+        if(!uuid.test(id)||!Number.isInteger(count)||count<1||count>30)throw new HttpError(400);
+        const marks=Array.from({length:count},(_,i)=>{
+          const value=(k:string)=>f.get("mark."+i+"."+k);
+          return {criterion:Number(value("criterion")),score:value("score")?.trim()?Number(value("score")):NaN,rationale:value("rationale"),start:value("start")?Number(value("start")):null,end:value("end")?Number(value("end")):null};
+        });
+        json(response,200,await gradeReasoning(pool,actor,id,{marks}));return;
+      }
       if (url.pathname === "/api/v1/editorial/appeals") {
         const actor = await findSession(pool,token);
         if (!actor) throw new HttpError(401);
@@ -629,7 +660,7 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
           const count = Number(field("count"));
           if (!Number.isInteger(count) || count < 1 || count > 150) throw new HttpError(400);
           const skills = Array.from({ length: count }, (_, index) => ({
-            id: field(`skill.${index}.id`), locator: field(`skill.${index}.locator`),moduleLabel: form.get(`skill.${index}.module`)??undefined,
+            id: field(`skill.${index}.id`), locator: field(`skill.${index}.locator`),moduleLabel: form.get(`skill.${index}.module`)??undefined,reasoningRequired:form.get(`skill.${index}.reasoning`)==="true",
             prerequisites: form.getAll(`skill.${index}.prerequisite`),
           }));
           if (skills.some(({id,prerequisites}) => !uuid.test(id) || prerequisites.some((value) => !uuid.test(value)))) throw new HttpError(400);
@@ -668,7 +699,7 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
               rights: value("rights"), points: value("points") ? Number(value("points")) : undefined };
           });
           json(response, 200, await saveEditorial(pool, actor, {
-            id, kind, skill, family: form.get("family") ?? undefined, title: form.get("title") ?? "", blocks,
+            id, kind, skill, family: form.get("family") ?? undefined, purpose: form.get("purpose")||undefined, title: form.get("title") ?? "", blocks,
           }));
           return;
         }

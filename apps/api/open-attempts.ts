@@ -45,7 +45,7 @@ export async function createOpenAttempt(pool: Pool, user: string, entryId: strin
     INSERT INTO open_attempt(owner_id,entry_id,question_revision,artifact_id,transcript,state)
     SELECT $1,e.id,r.revision,$3,$4,CASE WHEN $3::uuid IS NULL THEN 'ready' ELSE 'awaiting_transcription' END
     FROM editorial_entry e JOIN editorial_revision r ON r.entry_id=e.id AND r.state='published'
-    WHERE e.id=$2 AND e.kind='open_question' AND e.retired_at IS NULL
+    WHERE e.id=$2 AND e.kind='open_question' AND e.assessment_purpose='formative' AND e.retired_at IS NULL
       AND NOT EXISTS(SELECT 1 FROM essay_theme WHERE entry_id=e.id AND revision=r.revision) AND
       ($3::uuid IS NULL OR EXISTS (SELECT 1 FROM private_answer_artifact WHERE id=$3 AND owner_id=$1))
     RETURNING id
@@ -56,7 +56,7 @@ export async function createOpenAttempt(pool: Pool, user: string, entryId: strin
 
 export async function getOpenAttempt(pool: Pool, user: string, id: string) {
   const { rows: [item] } = await pool.query(`
-    SELECT a.id,a.entry_id,a.question_revision,a.state,a.transcript,a.candidate,a.score,a.assessment_version,r.title,
+    SELECT a.id,a.entry_id,a.question_revision,a.state,a.transcript,a.candidate,a.score,a.assessment_version,r.title,EXISTS(SELECT 1 FROM reasoning_assignment ra WHERE ra.attempt_id=a.id) AS independent_reasoning,
       (SELECT jsonb_build_object('request',request_note,'response',review_note,'pending',resolved_at IS NULL)
        FROM open_attempt_appeal WHERE attempt_id=a.id ORDER BY assessment_version DESC LIMIT 1) AS appeal,
       (SELECT jsonb_agg(jsonb_build_object('criterion',m.criterion,'score',m.score,'rationale',m.rationale,
@@ -110,7 +110,7 @@ export async function operateAttempt(pool: Pool, user: string, id: string, opera
     artifact_id:string | null; entry_id:string; question_revision:number; transcript:string | null; essay:EssayPolicy|null;
   }>(`
     UPDATE open_attempt SET running_id=$4,running_until=now()+interval '10 minutes'
-    WHERE owner_id=$1 AND id=$2 AND state=$3 AND (running_until IS NULL OR running_until <= now())
+    WHERE owner_id=$1 AND id=$2 AND state=$3 AND ($3<>'ready' OR NOT EXISTS(SELECT 1 FROM reasoning_assignment ra WHERE ra.attempt_id=open_attempt.id)) AND (running_until IS NULL OR running_until <= now())
     RETURNING artifact_id,entry_id,question_revision,transcript,
       (SELECT t.rubric_version FROM essay_attempt e JOIN essay_theme t ON t.entry_id=e.entry_id AND t.revision=e.revision WHERE e.attempt_id=open_attempt.id) AS essay
   `, [user,id,state,run]);

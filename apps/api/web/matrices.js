@@ -56,7 +56,8 @@ function addSkill() {
   locator.required = true;
   locator.maxLength = 300;
   const module=document.createElement("input");module.maxLength=120;module.dataset.field="module";
-  group.append(legend, field("Habilidade", selected), field("Página ou seção", locator),field("Módulo curricular (opcional)",module),
+  const reasoning=document.createElement("input");reasoning.type="checkbox";reasoning.dataset.field="reasoning";
+  group.append(legend,field("Exigir avaliação discursiva independente",reasoning), field("Habilidade", selected), field("Página ou seção", locator),field("Módulo curricular (opcional)",module),
     field("Pré-requisitos", dependencies), button("Remover habilidade", () => group.remove()));
   selected.dataset.field = "id";
   dependencies.dataset.field = "prerequisite";
@@ -84,7 +85,7 @@ async function list() {
     const skills=document.createElement("ul");
     for(const skill of row.skills??[]){
       const line=document.createElement("li");
-      line.textContent=skill.code+" · "+skill.subject+" · "+skill.title+" · "+(skill.module?skill.module+" · ":"")+skill.locator+(skill.prerequisites.length?" · Pré-requisitos propostos: "+skill.prerequisites.join(", "):"");
+      line.textContent=skill.code+" · "+skill.subject+" · "+skill.title+" · "+(skill.module?skill.module+" · ":"")+skill.locator+(skill.reasoningRequired?" · Discursiva obrigatória":"")+(skill.prerequisites.length?" · Pré-requisitos propostos: "+skill.prerequisites.join(", "):"");
       skills.append(line);
     }
     details.append(summary,source,rights,skills);item.append(details);
@@ -122,6 +123,7 @@ form.addEventListener("submit", async (event) => {
     data.set(`skill.${index}.id`, group.querySelector("[data-field=id]").value);
     data.set(`skill.${index}.locator`, group.querySelector("[data-field=locator]").value);
     data.set(`skill.${index}.module`,group.querySelector("[data-field=module]").value);
+    data.set(`skill.${index}.reasoning`,String(group.querySelector("[data-field=reasoning]").checked));
     for (const option of group.querySelector("[data-field=prerequisite]").selectedOptions) {
       data.append(`skill.${index}.prerequisite`, option.value);
     }

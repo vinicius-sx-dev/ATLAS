@@ -8,7 +8,7 @@
 <script type="module" src="/assets/editorial.js"></script>
 </head>
 <body>
-<header><a href="/">Atlas</a><nav><a href="/materiais">Materiais</a> <a href="/editorial" id="editorial-link" hidden>Editorial</a> <a href="/editorial/cartoes" id="cards-link" hidden>Cartões</a> <a href="/editorial/diagnostico" id="diagnostic-link" hidden>Banco de avaliação</a> <a href="/matrizes" id="matrices-link" hidden>Matrizes</a> <a href="/correcoes" id="appeals-link" hidden>Contestações</a></nav></header>
+<header><a href="/">Atlas</a><nav><a href="/materiais">Materiais</a> <a href="/editorial" id="editorial-link" hidden>Editorial</a> <a href="/editorial/cartoes" id="cards-link" hidden>Cartões</a> <a href="/editorial/diagnostico" id="diagnostic-link" hidden>Banco de avaliação</a> <a href="/matrizes" id="matrices-link" hidden>Matrizes</a> <a href="/editorial/raciocinio" id="reasoning-link" hidden>Avaliações discursivas</a> <a href="/correcoes" id="appeals-link" hidden>Contestações</a></nav></header>
 <main>
 <h1 id="heading">Materiais</h1>
 <label for="kind">Seleção</label><select id="kind"><option value="lesson">Lições internas</option><option value="open_question">Questões abertas</option><option value="resource">Obras externas</option></select>
@@ -32,6 +32,7 @@
 <label>Título <input name="title" maxlength="200" required></label>
 <label for="draft-skill">Habilidade</label><select id="draft-skill" name="skill" required></select>
 <label id="family-field" hidden>Família da questão <input name="family" pattern="[a-z0-9\-]+" maxlength="120"></label>
+<label id="purpose-field" hidden>Finalidade da questão<select name="purpose"><option value="formative">Prática formativa</option><option value="independent_reasoning">Avaliação independente reservada</option></select></label>
 <div id="draft-blocks"></div>
 <label>Adicionar seção <select id="block-type"></select></label>
 <button type="button" id="add-block">Adicionar seção</button>

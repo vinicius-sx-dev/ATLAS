@@ -9,7 +9,7 @@ export async function registerEssayTheme(pool: Pool, reviewer: string, entry: st
     INSERT INTO essay_theme(entry_id,revision,rubric_version,registered_by)
     SELECT e.id,r.revision,$4,$3 FROM editorial_entry e
     JOIN editorial_revision r ON r.entry_id=e.id AND r.revision=$2
-    WHERE e.id=$1 AND e.kind='open_question' AND e.retired_at IS NULL AND r.state='published'
+    WHERE e.id=$1 AND e.kind='open_question' AND e.assessment_purpose='formative' AND e.retired_at IS NULL AND r.state='published'
       AND r.author_id IS DISTINCT FROM $3 AND e.owner_id IS DISTINCT FROM $3
       AND (SELECT count(*)=5 AND bool_and(points=20) FROM editorial_block
         WHERE entry_id=e.id AND revision=r.revision AND kind='rubric')

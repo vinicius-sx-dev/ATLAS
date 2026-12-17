@@ -21,7 +21,7 @@ function draw(s){
     const group=s.groups?.find(g=>g.skillIds.includes(m.id));
     if(group&&group.id!==previousGroup&&group.skillIds.length>1){const section=node('section','');section.className='curricular-group';section.append(node('h2',group.subject+' · '+group.title),node('p',group.approvedSkills+' de '+group.skillIds.length+' habilidades aprovadas'));modules.append(section);}previousGroup=group?.id;
     const article=node('article','');article.className='learning-module';
-    article.append(node('h3',m.subject+' · '+m.title),node('p',m.mastered?'Avaliação objetiva aprovada':m.blocked.length?'Bloqueada · pré-requisitos: '+m.blocked.map(title).join(', '):m.remediation?'Reforço necessário · nova prática e avaliação inéditas':m.practiceReady?'Prática aprovada · avaliação disponível quando elegível':'Prática independente necessária'));
+    article.append(node('h3',m.subject+' · '+m.title),node('p',m.mastered?(m.reasoning_required?'Avaliações objetiva e discursiva aprovadas':'Avaliação objetiva aprovada'):m.blocked.length?'Bloqueada · pré-requisitos: '+m.blocked.map(title).join(', '):m.remediation?'Reforço necessário · nova prática e avaliação inéditas':m.practiceReady?'Prática aprovada · avaliação disponível quando elegível':'Prática independente necessária'));
     const recovery=s.reinforcement?.find(x=>x.skill===m.id);
     if(recovery&&!m.mastered){
       const details=node('section','');details.append(node('h4','Plano de reforço'));
@@ -31,6 +31,11 @@ function draw(s){
       article.append(details);
     }
     if(m.retryAt&&!m.mastered)article.append(node('p','Nova avaliação a partir de '+new Date(m.retryAt).toLocaleString('pt-BR')));
+    if(m.needsReasoning||m.reasoning){
+      if(m.needsReasoning)article.append(node('p','Avaliação discursiva independente obrigatória; a correção é humana e não há aprovação automática.'));
+      if(m.canReasoning)article.append(button('Reservar questão discursiva inédita',()=>action('reasoning',{skill:m.id})));
+      if(m.reasoning){const link=node('a',m.reasoning.submittedAt?'Consultar resposta e avaliação':'Abrir questão reservada');link.href='/questao?assignment='+m.reasoning.id;article.append(link);}
+    }
     if(m.canPractice)article.append(button('Iniciar prática',()=>plannedAction('practice',{skill:m.id})));
     if(m.canCheck)article.append(button('Iniciar avaliação',()=>plannedAction('module_check',{skill:m.id})));
     modules.append(article);
@@ -60,7 +65,7 @@ function draw(s){
   }
 }
 async function load(){const goal=el('goal').value;if(goal){const result=await request(endpoint+'?'+new URLSearchParams({goal}));if(el('goal').value===goal){draw(result);const target=document.getElementById(location.hash.slice(1));if(target)target.scrollIntoView({block:'center'});}}}
-async function action(operation,extra={}){if(busy)return;busy=true;el('goal').disabled=true;try{draw(await request(endpoint,{goal:el('goal').value,operation,...extra}));if(operation==='start'&&extra.session){planned.delete('plannedSession');planned.delete('kind');planned.delete('skill');planned.delete('task');history.replaceState(null,'',location.pathname+'?'+planned+location.hash);}status('');}catch(e){const messages={INSUFFICIENT_UNSEEN_ITEMS:'O banco ainda não possui questões inéditas suficientes em todas as dimensões.',EVIDENCE_OR_PREREQUISITE_GATE:'Pré-requisitos, prática ou prazo ainda não atendidos.',MAINTENANCE_NOT_DUE:'A revisão ainda não está devida.',ASSESSMENT_SESSION_UNAVAILABLE:'A sessão planejada já foi utilizada ou foi alterada. Volte ao calendário e recalcule o plano.'};status(messages[e.message]??e.message);await load().catch(()=>{});}finally{busy=false;el('goal').disabled=false;}}
+async function action(operation,extra={}){if(busy)return;busy=true;el('goal').disabled=true;try{draw(await request(endpoint,{goal:el('goal').value,operation,...extra}));if(operation==='start'&&extra.session){planned.delete('plannedSession');planned.delete('kind');planned.delete('skill');planned.delete('task');history.replaceState(null,'',location.pathname+'?'+planned+location.hash);}status('');}catch(e){const messages={INSUFFICIENT_UNSEEN_REASONING:'Não há questão discursiva inédita revisada para esta habilidade.',INSUFFICIENT_UNSEEN_ITEMS:'O banco ainda não possui questões inéditas suficientes em todas as dimensões.',EVIDENCE_OR_PREREQUISITE_GATE:'Pré-requisitos, prática ou prazo ainda não atendidos.',MAINTENANCE_NOT_DUE:'A revisão ainda não está devida.',ASSESSMENT_SESSION_UNAVAILABLE:'A sessão planejada já foi utilizada ou foi alterada. Volte ao calendário e recalcule o plano.'};status(messages[e.message]??e.message);await load().catch(()=>{});}finally{busy=false;el('goal').disabled=false;}}
 el('goal').onchange=()=>load().catch(e=>status(e.message));
 el('final').onclick=()=>plannedAction('proficiency');
 el('answer').onsubmit=e=>{e.preventDefault();const a=state.assessment;action('answer',{id:a.id,revision:a.revision,position:a.current.position,choice:new FormData(e.target).get('choice')});};

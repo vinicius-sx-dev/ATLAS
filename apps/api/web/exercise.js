@@ -1,4 +1,5 @@
 const get = (id) => document.getElementById(id);
+const assignment=new URLSearchParams(location.search).get("assignment");
 const question = new URLSearchParams(location.search).get("id");
 const attemptsEndpoint = "/api/v1/open-attempts";
 const form = get("submission");
@@ -91,11 +92,12 @@ function renderAttempt(attempt, autoGrading) {
   answer.className = "answer-text";
   target.append(answer);
   if (attempt.state === "ready") {
-    if (autoGrading) target.append(action("Solicitar feedback por critério", () => runAttempt(attempt,"grade")));
+    if(attempt.independent_reasoning)target.append(element("p","Aguardando avaliação humana independente."));
+    else if (autoGrading) target.append(action("Solicitar feedback por critério", () => runAttempt(attempt,"grade")));
     else target.append(element("p","Correção automática indisponível. Sua resposta está salva."));
     return;
   }
-  target.append(element("h3","Avaliação formativa: " + attempt.score + "/100"));
+  target.append(element("h3",(attempt.independent_reasoning?"Avaliação discursiva revisada: ":"Avaliação formativa: ") + attempt.score + "/100"));
   for (const mark of attempt.marks ?? []) {
     const criterion = element("section");
     criterion.append(element("h4",mark.label + " · " + mark.score + "/" + mark.max),element("p",mark.rationale));
@@ -116,6 +118,7 @@ function renderAttempt(attempt, autoGrading) {
 }
 
 async function history() {
+  if(assignment)return;
   const {attempts} = await request(attemptsEndpoint + "?" + new URLSearchParams({question}));
   const list = get("attempts");
   list.replaceChildren();
@@ -149,13 +152,22 @@ form.addEventListener("submit",(event) => {
       const saved = await request("/api/v1/answer-artifacts",{method:"POST",headers:{"content-type":file.type},body:file});
       artifact = saved.id;
     }
-    const {id} = await post(attemptsEndpoint,{operation:"create",question,text,artifact});
+    const {id} = assignment?await post("/api/v1/reasoning",{id:assignment,text,artifact}):await post(attemptsEndpoint,{operation:"create",question,text,artifact});
+    if(assignment)form.hidden=true;
     await showAttempt(id);
     await history();
     form.reset();
   },form.querySelector("button[type=submit]"));
 });
 void guarded(async () => {
+  if(assignment){const info=await request("/api/v1/reasoning?"+new URLSearchParams({id:assignment}));
+    get("question-title").textContent=info.title;
+    for(const prompt of info.prompts??[])get("prompt").append(element("p",prompt));
+    if(info.attempt_id){await showAttempt(info.attempt_id);return;}
+    if(!info.prompts){status("Prazo encerrado. Reserve uma nova questão na trilha.");return;}
+    get("prompt").append(element("p","Prazo de envio: "+new Date(info.deadline_at).toLocaleString("pt-BR")+". Avaliação humana independente."));
+    form.hidden=false;return;
+  }
   if (!question) return;
   const {entry} = await request("/api/v1/materials?" + new URLSearchParams({id:question}));
   if (entry.kind !== "open_question") { status("Questão indisponível."); return; }
