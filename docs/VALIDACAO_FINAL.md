@@ -1,6 +1,6 @@
 # Atlas V2.2 — registro de aceite (incompleto, não é release)
 
-**SHA de implementação validado:** `b6c7726cdc1d979a04c68230cf8a3ab2d882f23c`. Branch [feat/atlas-mvp-rebuild](https://github.com/vinicius-sx-dev/ATLAS/tree/feat/atlas-mvp-rebuild), pushes progressivos confirmados por fetch remoto e igualdade de árvores Git. [Execução GitHub Actions vinculada ao SHA](https://github.com/vinicius-sx-dev/ATLAS/actions/runs/50044976398). Não existe tag de release aprovado.
+**SHA de implementação validado anteriormente:** `b6c7726cdc1d979a04c68230cf8a3ab2d882f23c`. Branch [feat/atlas-mvp-rebuild](https://github.com/vinicius-sx-dev/ATLAS/tree/feat/atlas-mvp-rebuild), pushes progressivos confirmados por fetch remoto e igualdade de árvores Git. [Execução GitHub Actions vinculada ao SHA](https://github.com/vinicius-sx-dev/ATLAS/actions/runs/50044976398). Não existe tag de release aprovado.
 
 ## Matriz binária V2.2
 
@@ -9,17 +9,17 @@
 | C01 | REPROVADO | Seed em PostgreSQL novo e replay; goals.test.ts; matriz CMS e API; 3 matrizes candidatas reais (ENEM 120, ITA 49 e 55) | Retificações oficiais e revisão humana das matrizes/blueprints, corpus publicado aprofundado. |
 | C02 | REPROVADO | SMTP real loopback; verificação e expiração; worker e retry; VAPID/RFC8291 TLS verificado e calendário; Chromium Service Worker | Inscrição nativa PushManager não comprovada. CDP não equivale a inscrição/entrega de provedor. |
 | C03 | APROVADO | C03-a: diagnostic.browser.ts, divergência, orçamento 1200 s ativo com expiração, pause/resume; C03-b: evidence.test.ts e diagnóstico desktop/mobile, retificação HTTP pelo CMS + replay e invalidação; C03-c: BKT/FSRS unit, DKT/AKT pipeline CPU, registry, inferência/avaliação, pesquisa consentida, fallback; job knowledge-model | Validação de eficácia, calibração por aluno e promoção neural Atlas não realizadas, conforme limites V2.2. A aprovação refere-se estritamente aos casos de cold start e pipeline técnico, não ao futuro desempenho em população real. |
-| C04 | REPROVADO | Gates de pré-requisito, pools inéditos, prova de proficiência e retenção; agenda de avaliações vinculada à tentativa real, capacidade total; learning.browser.ts | Agrupamento curricular completo, remediação pedagógica aprofundada, discursivas e simulados institucionais integrados. |
+| C04 | REPROVADO | DAG contraído de módulos, gate por conjunto de checks, ciclos rejeitados; pools inéditos, prova de proficiência e retenção; remediação por dimensões observadas e materiais publicados; simulados objetivos parciais com quotas, snapshots e expiração; learning.browser.ts/modules.test.ts/exams.browser.ts | Revisão curricular dos agrupamentos, remediação pedagógica aprofundada, avaliação combinada e discursiva integrada à proficiência, simulados institucionais completos. |
 | C05 | APROVADO | C05-a/b/c: calendar.browser.ts, study-calendar.test.ts, persistência, drag/drop, troca, cancelamento, teclado/toque, estados e 1440/768/390/320 px | Nenhuma falha nos casos próprios C05. Não é certificação de acessibilidade geral. |
-| C06 | REPROVADO | CMS de lições, questões, matrizes, obras, revisão e auditoria; seed 3 lições/9 questões autorais em rascunho | Metas: 800 questões, 100 lições, recursos, outras metas editoriais, revisão humana independente real; content:validate bloqueia. |
+| C06 | REPROVADO | CMS de lições, questões, matrizes, obras, cartões, blueprints de simulados, revisão e auditoria; seed 3 lições/9 questões abertas/12 cartões autorais em rascunho | Metas: 800 questões, 100 lições, recursos, outras metas editoriais, revisão humana independente real; content:validate bloqueia. |
 | C07 | REPROVADO | Pipeline texto/fórmula, PDF real de duas páginas, duas fotos sintéticas de engenharia, regiões, confirmação, nota parcial, método alternativo, contestação e isolamento | Fotos representativas reais e integração curricular completa. Sem alegação de acurácia externa. |
 | C08 | REPROVADO | ENEM e ITA, marcações inline, exercícios de lacuna, reescrita e tema independente; API HTTP local | Rubrica ITA interna qualitativa, conferência da edição oficial e revisão editorial exigidas. |
 | C09 | APROVADO | C09-a: assistant.browser.ts + planner.browser.ts, tool-calling local HTTP real, horas reconciliadas, resumo de lição/fonte, questão e caminhos; C09-b: confirmação, schema, isolamento, recusa de skill fora do escopo; C09-c: resposta errada/correta, FSRS real v2, plano atualizado e histórico preservado/capacidade global | Qualidade do provedor externo não avaliada. Aprovação dos casos locais, não do módulo de simulados. |
-| C10 | REPROVADO | Clone remoto limpo, frozen, 25 migrations/replay, seed, Node, Chromium, CI compose/backup/PyTorch | Seed publicado completo, simulados institucionais e E2E integral da jornada, acessibilidade global. |
+| C10 | REPROVADO | Clone remoto limpo, frozen, 28 migrations/replay, seed, Node, 10 fluxos Chromium, CI compose/backup/PyTorch | Seed publicado completo, simulados institucionais e E2E integral da jornada, acessibilidade global. |
 
 **3/10 critérios aprovados.** A entrega permanece incompleta. A revisão independente de produção é requisito explícito do pacote e exige pessoas responsáveis e documentação reais. Não há autorização para transformar contas de teste em revisão de produção, publicar conteúdo não revisado ou declarar validação externa/calibração que não ocorreu.
 
-## Comandos e resultado no clone remoto
+## Comandos e resultado no clone remoto anterior (b6c7726)
 
 - `git clone --branch feat/atlas-mvp-rebuild --single-branch https://github.com/vinicius-sx-dev/ATLAS.git /tmp/atlas-clean-build`, SHA verificado.
 - `pnpm install --frozen-lockfile --store-dir /tmp/atlas-clean-build-store-final`: 69 pacotes obtidos do lockfile, store novo.
@@ -33,3 +33,45 @@
 Os logs locais sanitizados e screenshots dos casos acima são evidências de engenharia, não de qualidade de um acervo publicado. Consulte também `docs/CHECKPOINTS.md`, `docs/arquitetura-ia.md` e o workflow CI para reexecução.
 
 Evidências locais versionadas: [unit.log.txt](evidencias/b6c7726/unit.log.txt), [seed.log.txt](evidencias/b6c7726/seed.log.txt), [browser.log.txt](evidencias/b6c7726/browser.log.txt), [content.log.json](evidencias/b6c7726/content.log.json), [SHA256SUMS.txt](evidencias/b6c7726/SHA256SUMS.txt). As imagens Chromium correspondentes estão disponíveis no artefato do run GitHub, e o ZIP suplementar preserva as capturas locais.
+
+## Nova execução — SHA `b60ff7aef78daf83b655f3c2cc8f33c2063570c1`
+
+Clone remoto novamente em `/tmp/atlas-clean-build` com store novo de dependências:
+69 pacotes baixados por lockfile congelado, zero erros tsc, PostgreSQL 17.5
+vazio com 28 migrations aplicadas e replay zero. A primeira tentativa de iniciar
+o PostgreSQL novo no port 55436 colidiu com port ocupado; a repetição utilizou
+port livre dinâmico e o mesmo cluster recém-inicializado, ainda sem migrations.
+`pnpm test`: 34 testes, 31 passaram, 3 skips condicionais (backup, seed e Poppler).
+O seed foi executado isoladamente no clone: 1/1 aprovado, 3 matrizes oficiais
+candidatas, 3 lições, 9 questões abertas e 12 cartões em rascunho, zero publicação
+automática, zero duplicação. Backup/restauração e Poppler foram executados no CI.
+
+`pnpm test:browser`: 10/10 fluxos reais Chromium, desktop/mobile, incluindo
+simulados, módulos, nova recuperação FSRS e reforço contextual. O subcaso
+positivo de notificação nativa Web Push continuou NOT RUN (permissão negada);
+não confundir envio TLS para harness nem CDP com inscrição PushManager real.
+As capturas estão no ZIP suplementar e no artefato de navegador da CI.
+`content:validate` no banco de testes sem publicações reais retornou 1.
+O banco de teste isolado de seed também comprovou ausência de publicação.
+
+Logs sanitizados e verificáveis: [build](evidencias/b60ff7a/build.log.txt),
+[migrations](evidencias/b60ff7a/migrations.log.txt),
+[unit](evidencias/b60ff7a/unit.log.txt), [seed](evidencias/b60ff7a/seed.log.txt),
+[browser](evidencias/b60ff7a/browser.log.txt), [gate de conteúdo](evidencias/b60ff7a/content.log.txt),
+[exit](evidencias/b60ff7a/content-exit.txt) e [SHA256](evidencias/b60ff7a/SHA256SUMS.txt).
+
+CI dos commits anteriores desta continuação: 50051843012 (simulados),
+50052739850 (módulos), 50053482657 (cartões), todos concluídos success.
+A CI do SHA b60ff7a é [50054112650](https://github.com/vinicius-sx-dev/ATLAS/actions/runs/50054112650).
+Primeira tentativa Compose: imagem Atlas construída, mas pull PostgreSQL no
+registry externo retornou `toomanyrequests: Rate exceeded`. Job solicitado
+novamente. Os jobs checks e knowledge-model já constam success; Compose ainda em execução no momento do registro. A aprovação de Compose depende do resultado efetivo desse rerun.
+
+A matriz continua **3/10 APROVADO**, C03, C05 e C09. O avanço técnico não
+substitui os requisitos de publicação e validação. O pacote normativo
+`FONTES_E_ACERVO.md` § workflow exige revisão humana independente e proíbe
+publicação automática quando não houver revisor real. Sem um revisor humano
+autorizado, não há como aprovar genuinamente o corpus; não foram criadas
+identidades fictícias de revisão de produção. Outros bloqueios registrados
+incluem a inscrição nativa Web Push, fotos manuscritas representativas,
+rubrica oficial ITA confirmada e jornada integral com axe validada.
