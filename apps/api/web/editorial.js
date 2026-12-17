@@ -5,12 +5,15 @@ const titles = {
   theory: "Explicação", formula: "Fórmula", example: "Exemplo resolvido", figure: "Figura",
   reference: "Referência", prompt: "Enunciado", rubric: "Critério da rubrica",
   description: "Contexto e utilidade", external_link: "Obra externa",
-  resource_author:"Autoria",resource_edition:"Edição e editora",resource_language:"Idioma",resource_level:"Nível",resource_access:"Condições de acesso",resource_checked:"Data de verificação",
+  resource_author:"Autoria",resource_edition:"Edição e editora",resource_language:"Idioma",resource_level:"Nível",resource_access:"Condições de acesso",resource_checked:"Data de verificação",media_license:"Licença ou autorização",media_locator:"Localização exata (figura, páginas ou minutagem)",
 };
+const resourceFields=["description","external_link","resource_author","resource_edition","resource_language","resource_level","resource_access","resource_checked"];
+const mediaFields=[...resourceFields,"media_license","media_locator","reference"];
+const mediaLicenses=["ORIGINAL","PUBLIC_DOMAIN","CC0-1.0","CC-BY-3.0","CC-BY-4.0","CC-BY-SA-3.0","CC-BY-SA-4.0","CC-BY-NC-SA-4.0","CC-BY-NC-SA-3.0","AUTHORIZED"];
 const layouts = {
   lesson: ["theory", "formula", "example", "figure", "reference"],
   open_question: ["prompt", "rubric", "reference"],
-  resource: ["description", "external_link","resource_author","resource_edition","resource_language","resource_level","resource_access","resource_checked"],
+  resource:resourceFields,diagram:mediaFields,video:mediaFields,reading:mediaFields,
 };
 const kinds = byId("kind");
 const draft = byId("draft");
@@ -163,7 +166,10 @@ function addBlock(kind, existing = {}) {
   const group = node("fieldset");
   group.dataset.kind = kind;
   group.append(node("legend", titles[kind]));
-  blockInput(group, "body", "Conteúdo", kind==="resource_checked"?"date":"textarea", existing.body, 8000);
+  if(kind==="media_license"){
+    const label=node("label","Licença");const control=node("select");control.name="body";control.required=true;
+    control.append(makeOption("","Selecione uma licença comprovada"),...mediaLicenses.map(v=>makeOption(v,v)));control.value=existing.body??"";label.append(control);group.append(label);
+  }else blockInput(group, "body", "Conteúdo", kind==="resource_checked"?"date":"textarea", existing.body, 8000);
   if (["figure", "reference", "external_link"].includes(kind)) {
     blockInput(group, "url", "URL da fonte", "url", existing.url, 2048);
     blockInput(group, "rights", "Crédito e licença", "text", existing.rights, 1000);
@@ -192,7 +198,7 @@ function openDraft(entry) {
   draft.elements.family.disabled = Boolean(entry);
   byId("block-type").replaceChildren(...layouts[kind].map((type) => makeOption(type, titles[type])));
   byId("draft-blocks").replaceChildren();
-  for (const block of entry?.blocks ? [...entry.blocks,...(kind==="resource"?layouts[kind].filter(k=>!entry.blocks.some(b=>b.kind===k)).map(kind=>({kind})):[])] : layouts[kind].map((kind) => ({ kind }))) addBlock(block.kind, block);
+  for (const block of entry?.blocks ? [...entry.blocks,...(["resource","diagram","video","reading"].includes(kind)?layouts[kind].filter(k=>!entry.blocks.some(b=>b.kind===k)).map(kind=>({kind})):[])] : layouts[kind].map((kind) => ({ kind }))) addBlock(block.kind, block);
   byId("draft-error").textContent = "";
   dialog.showModal();
 }

@@ -25,7 +25,7 @@ import { CurriculumError } from "../../packages/domain/curriculum.ts";
 import {readReasoning,submitReasoning,reviewReasoning,gradeReasoning,reasoningArtifact} from "./reasoning.ts";
 import {listCards,draftCard,cardAction} from "./flashcard-editorial.ts";
 import { recordReview, ReviewConflict } from "./flashcard-reviews.ts";
-import { EditorialConflict, EditorialDenied, editorialAction, editorialCoverage, listEditorial, readEditorial, saveEditorial } from "./editorial.ts";
+import { EditorialConflict, EditorialDenied, editorialAction, editorialCoverage, isEditorialKind, listEditorial, readEditorial, saveEditorial } from "./editorial.ts";
 import { draftMatrix, listMatrixEditorial, matrixAction } from "./matrix-editorial.ts";
 import { createGoal } from "./goals.ts";
 import { cancelStudyDay, changeStudySession, createStudySession, listStudySessions, studySessionActivities, studySessionOptions, undoStudyChange, updateStudyTimer, StudyCalendarConflict, type SessionChange } from "./study-calendar.ts";
@@ -319,7 +319,7 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
           return;
         }
         const kind = url.searchParams.get("kind");
-        if (kind !== "lesson" && kind !== "open_question" && kind !== "resource") throw new HttpError(400);
+        if (!isEditorialKind(kind)) throw new HttpError(400);
         json(response, 200, await listEditorial(pool, kind, actor,catalogPage(url)));
         return;
       }
@@ -693,7 +693,7 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
         if (operation === "save") {
           const kind = form.get("kind");
           const skill = form.get("skill") ?? "";
-          if (!uuid.test(skill) || (kind !== "lesson" && kind !== "open_question" && kind !== "resource")) {
+          if (!uuid.test(skill) || (!isEditorialKind(kind))) {
             throw new HttpError(400);
           }
           const count = Number(form.get("count"));

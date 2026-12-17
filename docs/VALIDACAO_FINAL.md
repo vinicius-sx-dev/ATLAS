@@ -393,3 +393,22 @@ completos ainda não atingem as especificações. O commit seguinte
 versiona exclusivamente este relatório e as evidências, sem mudanças
 no código funcional testado. Não há release, tag de produção ou
 autorização de publicar conteúdo não revisado.
+
+### Novo lote de mídia editorial (17/12/2026)
+
+Migration 0036: catálogo real de diagramas, vídeos e leituras com
+metadados de autoria, edição, contexto, localização do objeto, licença
+controlada e URL da evidência, revisão independente e retirada. O Atlas
+encaminha para o titular; não distribui material de terceiros. O auditor
+mede mídia revisada com fonte e prova, sem contar fixtures ou duplicatas
+do mesmo ativo/localização. O seed acrescenta seis rascunhos (2 diagramas
+Wikimedia Commons, 2 leituras OpenStax, 2 vídeos MIT OCW), com atribuição
+e links conferidos em 17/12/2026. Nenhum é publicado automaticamente.
+As licenças NC são registradas para navegação por link e não permitem
+redistribuição/comercialização do conteúdo licenciado.
+Teste PostgreSQL 3/3, incluindo primeira publicação independente em
+banco descartável, deduplicação e retirada; navegador Chromium real
+1/1, fluxo editorial e exclusão de mídia fixture da contagem.
+[DB](evidencias/editorial-media/db.log.txt) ·
+[Browser](evidencias/editorial-media/browser.log.txt).
+C06 continua REPROVADO por volume, cobertura e revisão real.

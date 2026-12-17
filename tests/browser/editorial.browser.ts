@@ -126,6 +126,12 @@ test("editor drafts structured lesson, independent reviewer publishes and studen
           ["Contexto e utilidade", "Consulta para tópicos de derivadas."], ["Obra externa", "Fonte externa contextual de teste."],
           ["Autoria","Autor fixture"],["Edição e editora","Edição teste"],["Idioma","Português"],["Nível","Graduação"],["Condições de acesso","Fixture por link"],["Data de verificação","2026-12-01"],
         ] },
+        {kind:"diagram", title:"Diagrama de teste", blocks:[
+          ["Contexto e utilidade","Identificação de inclinação em gráfico."],["Obra externa","Asset de teste local."],
+          ["Autoria","Autor fixture"],["Edição e editora","Edição teste"],["Idioma","Português"],["Nível","Graduação"],
+          ["Condições de acesso","Fixture por link"],["Data de verificação","2026-12-01"],
+          ["Licença ou autorização","CC-BY-4.0"],["Localização exata (figura, páginas ou minutagem)","Figura 1"],["Referência","Prova da licença de teste"]
+        ]},
       ]) {
         await editor.getByLabel("Seleção", { exact: true }).selectOption(item.kind);
         await editor.getByRole("button", { name: "Novo material" }).click();
@@ -137,7 +143,7 @@ test("editor drafts structured lesson, independent reviewer publishes and studen
         }
         for (const [type, text] of item.blocks) {
           const group = editor.getByRole("group", { name: type, exact: true });
-          await group.getByLabel("Conteúdo", { exact: true }).fill(text);
+          if(type==="Licença ou autorização")await group.locator("select[name=body]").selectOption(text);else await group.getByLabel("Conteúdo", { exact: true }).fill(text);
           if (type === "Referência" || type === "Obra externa") {
             await group.getByLabel("URL da fonte").fill("https://example.test/material");
             await group.getByLabel("Crédito e licença").fill("Fixture isolada");
@@ -156,6 +162,9 @@ test("editor drafts structured lesson, independent reviewer publishes and studen
         await student.getByRole("heading", { name: item.title, exact: true }).waitFor();
         assert.equal(await student.getByRole("heading", { name: "Critério da rubrica" }).count(), 0);
       }
+      const mediaAudit=(await (await reviewer.context().request.get(new URL("/api/v1/editorial/coverage",publicUrl).href)).json()).audit;
+      assert.equal(mediaAudit.metrics.find((m:{metric:string})=>m.metric==="licensed_diagrams_verified").actual,0);
+      await student.getByLabel("Seleção").selectOption("resource");
       await student.getByLabel("Buscar materiais").fill("Obra de cálculo");
       await student.getByRole("button",{name:"Buscar",exact:true}).click();
       await student.getByRole("button",{name:/Obra de cálculo/}).waitFor();

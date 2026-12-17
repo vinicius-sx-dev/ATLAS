@@ -77,6 +77,24 @@ export async function contentAudit(pool:Pool){
    AND NOT EXISTS(SELECT 1 FROM editorial_block q WHERE q.entry_id=e.id AND q.revision=r.revision AND q.body ~* '(unknown|desconhecid|fixture|lorem ipsum)')`);
   const reviewedResources=new Set(resources.map(r=>{const u=new URL(r.url);u.hash="";return u.href.replace(/\/$/,"");})).size;
 
+  const {rows:media}=await c.query<{id:string;kind:string;url:string;locator:string;license:string}>(`SELECT e.id,e.kind,asset.url,loc.body AS locator,license.body AS license
+    FROM editorial_entry e JOIN editorial_revision r ON r.entry_id=e.id AND r.state='published'
+    JOIN editorial_block asset ON asset.entry_id=e.id AND asset.revision=r.revision AND asset.kind='external_link'
+    JOIN editorial_block loc ON loc.entry_id=e.id AND loc.revision=r.revision AND loc.kind='media_locator'
+    JOIN editorial_block license ON license.entry_id=e.id AND license.revision=r.revision AND license.kind='media_license'
+    JOIN editorial_block proof ON proof.entry_id=e.id AND proof.revision=r.revision AND proof.kind='reference'
+    WHERE e.kind IN('diagram','video','reading') AND e.retired_at IS NULL
+    AND r.reviewer_id IS NOT NULL AND r.author_id IS NOT NULL AND r.reviewer_id<>r.author_id
+    AND license.body IN ('ORIGINAL','PUBLIC_DOMAIN','CC0-1.0','CC-BY-3.0','CC-BY-4.0','CC-BY-SA-3.0','CC-BY-SA-4.0','CC-BY-NC-SA-4.0','CC-BY-NC-SA-3.0','AUTHORIZED')
+    AND NOT EXISTS(SELECT 1 FROM unnest(ARRAY['description','external_link','resource_author','resource_edition','resource_language','resource_level','resource_access','resource_checked','media_license','media_locator','reference']) field
+      WHERE (SELECT count(*) FROM editorial_block b WHERE b.entry_id=e.id AND b.revision=r.revision AND b.kind=field)<>1)
+    AND NOT EXISTS(SELECT 1 FROM editorial_block b WHERE b.entry_id=e.id AND b.revision=r.revision AND (
+      b.body ~* '(unknown|desconhecid|fixture|lorem ipsum)' OR b.rights ~* '(unknown|desconhecid|fixture|lorem ipsum)'
+      OR b.url ~* '^https://([^/]*\\.)?(example\\.(com|org|net|test)|localhost)([:/]|$)'))`);
+  const mediaCounts=Object.fromEntries(["diagram","video","reading"].map(kind=>[kind,new Set(media.filter(m=>m.kind===kind).map(m=>{
+    const url=new URL(m.url);url.hash="";return url.href.replace(/\/$/,"")+"|"+normalizePrompt(m.locator);
+  })).size]));
+
   const usableLessons=lessons.filter(l=>l.source_ok);
   const perSkill=skills.map(s=>{
    const validGroups=normalized.groups.filter(group=>new Set(group.map(i=>i.purpose??i.format)).size===1);
@@ -99,9 +117,9 @@ export async function contentAudit(pool:Pool){
    {metric:"advanced_military_questions_verified",actual:null,target:100},
    {metric:"civil_service_questions_verified",actual:null,target:100},
    {metric:"reviewed_flashcards_verified",actual:distinctCards,target:100},
-   {metric:"licensed_diagrams_verified",actual:null,target:20},
-   {metric:"licensed_videos_verified",actual:null,target:10},
-   {metric:"licensed_readings_verified",actual:null,target:10},
+   {metric:"licensed_diagrams_verified",actual:mediaCounts.diagram,target:20},
+   {metric:"licensed_videos_verified",actual:mediaCounts.video,target:10},
+   {metric:"licensed_readings_verified",actual:mediaCounts.reading,target:10},
    {metric:"verified_process_families",actual:null,target:20},
    {metric:"verified_exam_blueprints",actual:null,target:12},
    {metric:"authorized_historical_exams",actual:null,target:3},
@@ -112,6 +130,6 @@ export async function contentAudit(pool:Pool){
    crossPoolGroups:normalized.groups.filter(g=>new Set(g.map(i=>i.purpose??i.format)).size>1).map(g=>g.map(i=>i.id)),
    exactDuplicates:normalized.duplicates,possibleNumericVariants:normalized.possibleNumericVariants,
    unverifiedInventory:counts,lessonCandidates:usableLessons.map(l=>({id:l.id,characters:l.characters})),
-   perSkill,matrices,manualReviewRequired:true,releaseApproved:false};
+   perSkill,matrices,mediaCandidates:media,manualReviewRequired:true,releaseApproved:false};
  }catch(error){await c.query("ROLLBACK");throw error;}finally{c.release();}
 }

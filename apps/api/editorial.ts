@@ -4,14 +4,18 @@ import type { Pool } from "pg";
 export class EditorialConflict extends Error {}
 export class EditorialDenied extends Error {}
 type Actor = { id: string; role: string };
-type Kind = "lesson" | "open_question" | "resource";
+export type Kind = "lesson" | "open_question" | "resource" | "diagram" | "video" | "reading";
 type Block = { kind: string; body: string; url?: string; rights?: string; points?: number };
 
+const resourceFields=["description","external_link","resource_author","resource_edition","resource_language","resource_level","resource_access","resource_checked"];
+const mediaFields=[...resourceFields,"media_license","media_locator","reference"];
+export const mediaLicenses=["ORIGINAL","PUBLIC_DOMAIN","CC0-1.0","CC-BY-3.0","CC-BY-4.0","CC-BY-SA-3.0","CC-BY-SA-4.0","CC-BY-NC-SA-4.0","CC-BY-NC-SA-3.0","AUTHORIZED"];
 const layouts: Record<Kind, string[]> = {
   lesson: ["theory", "formula", "example", "figure", "reference"],
   open_question: ["prompt", "rubric", "reference"],
-  resource: ["description", "external_link","resource_author","resource_edition","resource_language","resource_level","resource_access","resource_checked"],
+  resource: resourceFields, diagram:mediaFields,video:mediaFields,reading:mediaFields,
 };
+export function isEditorialKind(kind:unknown):kind is Kind {return typeof kind==="string"&&Object.hasOwn(layouts,kind);}
 const sourceKinds = ["figure", "reference", "external_link"];
 
 export function isEditor(actor: Actor) {
@@ -34,8 +38,9 @@ function validateBlocks(kind: Kind, blocks: Block[]) {
       if (!Number.isInteger(block.points) || block.points! < 1 || block.points! > 100) throw new RangeError("INVALID_RUBRIC_POINTS");
     } else if (block.points !== undefined) throw new RangeError("INVALID_BLOCK_POINTS");
   }
-  if(kind==="resource"){
+  if(["resource","diagram","video","reading"].includes(kind)){
     if(blocks.length!==layout.length||layout.some(k=>blocks.filter(b=>b.kind===k).length!==1))throw new RangeError("RESOURCE_METADATA_REQUIRED");
+    if(kind!=="resource"&&!mediaLicenses.includes(blocks.find(b=>b.kind==="media_license")!.body))throw new RangeError("MEDIA_LICENSE_REQUIRED");
     const checked=blocks.find(b=>b.kind==="resource_checked")!.body;
     const at=new Date(checked+"T00:00:00Z");
     if(!/^\d{4}-\d{2}-\d{2}$/.test(checked)||!Number.isFinite(+at)||at.toISOString().slice(0,10)!==checked||checked>new Date().toISOString().slice(0,10))throw new RangeError("RESOURCE_CHECK_DATE_INVALID");

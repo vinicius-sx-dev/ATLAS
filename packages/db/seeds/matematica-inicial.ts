@@ -4,7 +4,7 @@ const proportion="https://openstax.org/books/elementary-algebra-2e/pages/8-9-use
 const linear="https://openstax.org/books/college-algebra-2e/pages/4-2-modeling-with-linear-functions";
 const statistics="https://openstax.org/books/introductory-statistics-2e/pages/2-formula-review";
 export type SeedBlock={kind:string;body:string;url?:string;rights?:string;points?:number};
-export type SeedMaterial={slug:string;skill:string;kind:"lesson"|"open_question"|"resource";title:string;family?:string;purpose?:"independent_reasoning";blocks:SeedBlock[]};
+export type SeedMaterial={slug:string;skill:string;kind:"lesson"|"open_question"|"resource"|"diagram"|"video"|"reading";title:string;family?:string;purpose?:"independent_reasoning";blocks:SeedBlock[]};
 const ref=(url:string,title:string):SeedBlock=>({kind:"reference",body:title+" — referência conceitual consultada em 16/12/2026. Texto e exercícios do Atlas são autorais.",url,rights:"LINK_ONLY — referência bibliográfica; sem reprodução da obra."});
 const visual=(url:string,body:string):SeedBlock=>({kind:"figure",body,url,rights:"LINK_ONLY — consultar a página do titular, sem armazenar nem reproduzir imagem."});
 const rubric=(body:string,points:number):SeedBlock=>({kind:"rubric",body,points});

@@ -1,3 +1,6 @@
+import {contentAudit} from "./content-audit.ts";
+import {saveEditorial,editorialAction,readEditorial} from "../../apps/api/editorial.ts";
+import {initialMedia} from "./seeds/midias-iniciais.ts";
 import {seedObjectives} from "./seed-objectives.ts";
 import {seedFlashcards} from "./seed-flashcards.ts";
 import {seedContent} from "./seed-content.ts";
@@ -37,10 +40,10 @@ test('official-source curriculum drafts load idempotently with distinct phases a
   const replay=await seedCurriculum(pool,author);
   assert.deepEqual(replay,{created:0,matrices:3,publishedBySeed:0});
   assert.deepEqual((await pool.query(`SELECT m.objective,m.phase,count(ms.skill_id)::int AS skills FROM curriculum_matrix m JOIN curriculum_matrix_skill ms ON ms.matrix_id=m.id GROUP BY m.id ORDER BY m.phase`)).rows,counts.rows);
-  assert.deepEqual(await seedContent(pool,author),{created:27,materials:27,publishedBySeed:0});
-  assert.deepEqual(await seedContent(pool,author),{created:0,materials:27,publishedBySeed:0});
+  assert.deepEqual(await seedContent(pool,author),{created:33,materials:33,publishedBySeed:0});
+  assert.deepEqual(await seedContent(pool,author),{created:0,materials:33,publishedBySeed:0});
   assert.equal((await pool.query("SELECT count(*)::int n FROM editorial_revision WHERE state='published'")).rows[0].n,0);
-  assert.deepEqual((await pool.query("SELECT kind,count(*)::int n FROM editorial_entry GROUP BY kind ORDER BY kind")).rows,[{kind:"lesson",n:3},{kind:"open_question",n:21},{kind:"resource",n:3}]);
+  assert.deepEqual((await pool.query("SELECT kind,count(*)::int n FROM editorial_entry GROUP BY kind ORDER BY kind")).rows,[{kind:"diagram",n:2},{kind:"lesson",n:3},{kind:"open_question",n:21},{kind:"reading",n:2},{kind:"resource",n:3},{kind:"video",n:2}]);
   assert.deepEqual(await seedFlashcards(pool,author),{created:30,cards:30,publishedBySeed:0});
   assert.deepEqual(await seedFlashcards(pool,author),{created:0,cards:30,publishedBySeed:0});
   assert.equal((await pool.query("SELECT count(*)::int n FROM flashcard WHERE published_at IS NOT NULL")).rows[0].n,0);
@@ -53,6 +56,28 @@ test('official-source curriculum drafts load idempotently with distinct phases a
   for(const row of objectiveCounts.rows){assert.equal(row.n,["simulation","diagnostic"].includes(row.purpose)?3:8);assert.equal(row.families,row.n);}
   const rubrics=await pool.query("SELECT b.entry_id,sum(b.points)::int total FROM editorial_block b WHERE b.kind='rubric' GROUP BY b.entry_id");
   assert.equal(rubrics.rowCount,21);assert.ok(rubrics.rows.every(r=>r.total===100));
+  // Only in this disposable test database: exercise the real editorial transition.
+  const {rows:[owner]}=await pool.query("SELECT id,role FROM atlas_user WHERE email=$1",[author]);
+  const {rows:[reviewer]}=await pool.query("INSERT INTO atlas_user(email,password_hash,verified_at,role) VALUES('reviewer@example.test','fixture-only',now(),'reviewer') RETURNING id,role");
+  const {rows:[asset]}=await pool.query("SELECT e.id,e.skill_id,r.title FROM editorial_entry e JOIN editorial_revision r ON e.id=r.entry_id WHERE e.kind='diagram' ORDER BY r.title LIMIT 1");
+  const original=initialMedia.find(m=>m.title===asset.title)!;
+  const draft=await saveEditorial(pool,owner,{kind:"diagram",skill:asset.skill_id,title:asset.title+" — duplicado",blocks:original.blocks});
+  assert.equal(await readEditorial(pool,asset.id),null);
+  await assert.rejects(saveEditorial(pool,owner,{kind:"diagram",skill:asset.skill_id,title:"Sem licença",blocks:original.blocks.filter(b=>b.kind!=="media_license")}),/EDITORIAL_BLOCKS_REQUIRED/);
+  await editorialAction(pool,owner,asset.id,1,"submit");
+  await assert.rejects(editorialAction(pool,owner,asset.id,1,"publish"));
+  await editorialAction(pool,reviewer,asset.id,1,"publish");
+  await editorialAction(pool,owner,draft.id,1,"submit");
+  await editorialAction(pool,reviewer,draft.id,1,"publish");
+  let audited=await contentAudit(pool);
+  assert.equal(audited.metrics.find(m=>m.metric==="licensed_diagrams_verified")?.actual,1);
+  assert.equal(audited.metrics.find(m=>m.metric==="licensed_videos_verified")?.actual,0);
+  assert.ok(await readEditorial(pool,asset.id));
+  await editorialAction(pool,owner,asset.id,1,"retire");
+  await editorialAction(pool,owner,draft.id,1,"retire");
+  audited=await contentAudit(pool);
+  assert.equal(audited.metrics.find(m=>m.metric==="licensed_diagrams_verified")?.actual,0);
+  assert.equal(audited.releaseApproved,false);
   console.log(JSON.stringify({event:'seed_draft_validation',matrixCounts:counts.rows,publications:0,replay:0}));
  } finally {
   await pool?.end();
