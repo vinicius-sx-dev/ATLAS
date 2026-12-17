@@ -1,12 +1,12 @@
 import type { Pool } from "pg";
-import { orderCurriculum } from "../../packages/domain/curriculum.ts";
+import { orderCurriculum,curriculumModules } from "../../packages/domain/curriculum.ts";
 import { EditorialConflict, EditorialDenied, isEditor } from "./editorial.ts";
 
 type Staff = { id: string; role: string };
 type Definition = {
   objective: string; edition: string; phase: string;
   source: { url: string; title: string; publisher: string; edition: string; rights: string };
-  skills: { id: string; locator: string; prerequisites: string[] }[];
+  skills: { id: string; locator: string; prerequisites: string[]; moduleLabel?:string }[];
 };
 
 export async function draftMatrix(pool: Pool, actor: Staff, definition: Definition) {
@@ -14,7 +14,7 @@ export async function draftMatrix(pool: Pool, actor: Staff, definition: Definiti
   const { objective, edition, phase, source, skills } = definition;
   if (![objective, edition, phase, source.title, source.publisher, source.edition, source.rights].every(
     (field) => field.trim() && field.length <= 300,
-  ) || !skills.length || skills.length > 150 || skills.some((value) => !value.locator.trim() || value.locator.length > 300)) {
+  ) || !skills.length || skills.length > 150 || skills.some((value) => !value.locator.trim() || value.locator.length > 300 || (value.moduleLabel?.length??0)>120)) {
     throw new RangeError("INVALID_MATRIX");
   }
   const url = URL.parse(source.url);
@@ -26,8 +26,9 @@ export async function draftMatrix(pool: Pool, actor: Staff, definition: Definiti
   try {
     await client.query("BEGIN");
     await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [JSON.stringify([objective, edition, phase])]);
-    const supplied = await client.query("SELECT id FROM curriculum_skill WHERE id = ANY($1::uuid[])", [skills.map(({ id }) => id)]);
+    const supplied = await client.query<{id:string;subject:string;title:string}>("SELECT id,subject,title FROM curriculum_skill WHERE id = ANY($1::uuid[])", [skills.map(({ id }) => id)]);
     if (supplied.rowCount !== skills.length) throw new EditorialConflict("SKILL_UNAVAILABLE");
+    curriculumModules(skills.map(s=>({...supplied.rows.find(r=>r.id===s.id)!,moduleLabel:s.moduleLabel?.trim()||null,prerequisiteIds:s.prerequisites})));
     await client.query(`
       INSERT INTO curriculum_source(url,title,publisher,consulted_on,edition_label,rights_note)
       VALUES ($1,$2,$3,current_date,$4,$5) ON CONFLICT (url,edition_label) DO NOTHING
@@ -43,7 +44,7 @@ export async function draftMatrix(pool: Pool, actor: Staff, definition: Definiti
     `, [objective, edition, phase, savedSource.id]);
     await client.query("INSERT INTO curriculum_matrix_editorial(matrix_id,author_id) VALUES ($1,$2)", [matrix.id, actor.id]);
     for (const skill of skills) {
-      await client.query("INSERT INTO curriculum_matrix_skill(matrix_id,skill_id,source_locator) VALUES ($1,$2,$3)", [matrix.id, skill.id, skill.locator]);
+      await client.query("INSERT INTO curriculum_matrix_skill(matrix_id,skill_id,source_locator,module_label) VALUES ($1,$2,$3,$4)", [matrix.id, skill.id, skill.locator,skill.moduleLabel?.trim()||null]);
     }
     for (const skill of skills) {
       await client.query(`
@@ -65,7 +66,7 @@ export async function listMatrixEditorial(pool: Pool, actor: Staff) {
     SELECT m.id,m.objective,m.edition,m.phase,m.version,w.state,
       source.url AS source_url,source.title AS source_title,source.edition_label AS source_edition,
       source.rights_note AS rights,
-      (SELECT jsonb_agg(jsonb_build_object('code',s.code,'title',s.title,'subject',s.subject,'locator',ms.source_locator,
+      (SELECT jsonb_agg(jsonb_build_object('code',s.code,'title',s.title,'subject',s.subject,'locator',ms.source_locator,'module',ms.module_label,
         'prerequisites',(SELECT COALESCE(jsonb_agg(p.code ORDER BY p.code),'[]'::jsonb) FROM curriculum_prerequisite e
           JOIN curriculum_skill p ON p.id=e.prerequisite_id WHERE e.matrix_id=m.id AND e.skill_id=s.id)) ORDER BY s.code)
        FROM curriculum_matrix_skill ms JOIN curriculum_skill s ON s.id=ms.skill_id WHERE ms.matrix_id=m.id) AS skills

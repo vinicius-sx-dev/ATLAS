@@ -615,7 +615,7 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
           const count = Number(field("count"));
           if (!Number.isInteger(count) || count < 1 || count > 150) throw new HttpError(400);
           const skills = Array.from({ length: count }, (_, index) => ({
-            id: field(`skill.${index}.id`), locator: field(`skill.${index}.locator`),
+            id: field(`skill.${index}.id`), locator: field(`skill.${index}.locator`),moduleLabel: form.get(`skill.${index}.module`)??undefined,
             prerequisites: form.getAll(`skill.${index}.prerequisite`),
           }));
           if (skills.some(({id,prerequisites}) => !uuid.test(id) || prerequisites.some((value) => !uuid.test(value)))) throw new HttpError(400);

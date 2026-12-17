@@ -1,5 +1,5 @@
 import type {Pool,PoolClient} from "pg";
-import {orderCurriculum} from "../../packages/domain/curriculum.ts";
+import {orderCurriculum,curriculumModules} from "../../packages/domain/curriculum.ts";
 import {EditorialDenied} from "./editorial.ts";
 
 export class LearningConflict extends Error {}
@@ -10,7 +10,7 @@ const threshold=0.8;
 const day=86_400_000;
 export type Kind="practice"|"module_check"|"proficiency"|"retention";
 type Assessment={id:string;goal_id:string;skill_id:string|null;kind:Kind;status:string;revision:number;deadline_at:Date;completed_at:Date|null;created_at:Date};
-type Skill={id:string;title:string;subject:string;prerequisites:string[]};
+type Skill={id:string;title:string;subject:string;module_label:string|null;prerequisites:string[]};
 type Count={skill_id:string;dimension:string;total:number;correct:number;answered:number};
 
 async function counts(c:PoolClient,assessment:string):Promise<Count[]>{
@@ -45,10 +45,11 @@ async function active(c:PoolClient,goal:string,now:Date):Promise<Assessment|unde
   return a;
 }
 export async function learningView(c:PoolClient,goal:string,now:Date){
-  const skills=(await c.query<Skill>(`SELECT s.id,s.title,s.subject,coalesce(array_agg(p.prerequisite_id ORDER BY p.prerequisite_id) FILTER(WHERE p.prerequisite_id IS NOT NULL),'{}') AS prerequisites
-    FROM student_goal_skill gs JOIN curriculum_skill s ON s.id=gs.skill_id LEFT JOIN curriculum_prerequisite p ON p.matrix_id=gs.matrix_id AND p.skill_id=s.id
-    WHERE gs.goal_id=$1 GROUP BY s.id ORDER BY s.subject,s.title,s.id`,[goal])).rows;
-  const order=orderCurriculum(skills.map(s=>({id:s.id,prerequisiteIds:s.prerequisites})),skills.map(s=>s.id));
+  const skills=(await c.query<Skill>(`SELECT s.id,s.title,s.subject,ms.module_label,coalesce(array_agg(p.prerequisite_id ORDER BY p.prerequisite_id) FILTER(WHERE p.prerequisite_id IS NOT NULL),'{}') AS prerequisites
+    FROM student_goal_skill gs JOIN curriculum_skill s ON s.id=gs.skill_id JOIN curriculum_matrix_skill ms ON ms.matrix_id=gs.matrix_id AND ms.skill_id=gs.skill_id LEFT JOIN curriculum_prerequisite p ON p.matrix_id=gs.matrix_id AND p.skill_id=s.id
+    WHERE gs.goal_id=$1 GROUP BY s.id,ms.module_label ORDER BY s.subject,s.title,s.id`,[goal])).rows;
+  const groups=curriculumModules(skills.map(s=>({...s,moduleLabel:s.module_label,prerequisiteIds:s.prerequisites})));
+  const order=groups.flatMap(g=>g.skillIds);
   const history=(await c.query<Assessment>("SELECT * FROM learning_assessment WHERE goal_id=$1 ORDER BY created_at DESC,id DESC",[goal])).rows;
   const mastered=new Set<string>();
   const final=history.find(a=>a.kind==="proficiency"&&a.status==="passed");
@@ -68,7 +69,9 @@ export async function learningView(c:PoolClient,goal:string,now:Date){
   });
   const live=history.find(a=>a.status==="active");
   const moduleView=modules.map(({skill,check,gap})=>{
-    const blocked=skill.prerequisites.filter(id=>!mastered.has(id));
+    const group=groups.find(g=>g.skillIds.includes(skill.id))!;
+    const required=group.prerequisiteIds.flatMap(id=>groups.find(g=>g.id===id)!.skillIds);
+    const blocked=[...new Set([...skill.prerequisites,...required])].filter(id=>!mastered.has(id));
     const remediationAt=gap?finalFailed!.completed_at:check?.status!=="passed"?check?.completed_at:null;
     const practice=history.find(a=>a.skill_id===skill.id&&a.kind==="practice"&&a.status==="passed"&&(!remediationAt||a.completed_at!>remediationAt));
     const retryAt=remediationAt?new Date(remediationAt.getTime()+day):null;
@@ -82,7 +85,7 @@ export async function learningView(c:PoolClient,goal:string,now:Date){
       WHERE ai.assessment_id=$1 AND ai.choice IS NULL ORDER BY ai.position LIMIT 1`,[live.id])).rows[0]??null:null;
   const progress=live?(await c.query("SELECT count(choice)::int AS answered,count(*)::int AS total FROM learning_assessment_item WHERE assessment_id=$1",[live.id])).rows[0]:null;
   const latest=history.find(a=>a.status!=="active");
-  return {policy,threshold,minimum,modules:moduleView,proficient:!!final,
+  return {policy,threshold,minimum,modules:moduleView,groups:groups.map(g=>({...g,mastered:g.skillIds.every(id=>mastered.has(id)),approvedSkills:g.skillIds.filter(id=>mastered.has(id)).length})),proficient:!!final,
     canProficiency:!final&&!live&&moduleView.length>0&&moduleView.every(m=>m.mastered),
     assessment:live?{id:live.id,kind:live.kind,revision:live.revision,deadlineAt:live.deadline_at,progress,current}:null,
     latest:latest?{id:latest.id,kind:latest.kind,status:latest.status,completedAt:latest.completed_at,results:await counts(c,latest.id)}:null,

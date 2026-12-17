@@ -66,3 +66,19 @@ const required:Record<string,string[]>={
   'ITA-QUI-07':['ITA-QUI-05'],'ITA-QUI-09':['ITA-QUI-06'],'ITA-QUI-10':['ITA-QUI-09'],'ITA-QUI-11':['ITA-QUI-09'],'ITA-QUI-12':['ITA-QUI-09'],'ITA-QUI-14':['ITA-QUI-09'],'ITA-QUI-16':['ITA-QUI-15'],'ITA-QUI-17':['ITA-QUI-15']
 };
 for(const matrix of seedMatrices)for(const skill of matrix.skills)skill.prerequisites=required[skill.code]??[];
+
+// Original pedagogical groupings proposed for review, not a claim of official
+// institutional nomenclature. The module graph must remain acyclic.
+export function seedModuleLabel(skill:SeedSkill){
+ const prefix=skill.code.slice(0,skill.code.lastIndexOf("-")),n=Number(skill.code.split("-").at(-1));
+ const ranges:Record<string,[number,string][]>={
+  "ENEM-LC":[[4,"Comunicação e mídias"],[8,"Línguas estrangeiras"],[11,"Práticas corporais"],[14,"Artes"],[20,"Literatura e gêneros"],[24,"Argumentação"],[27,"Variação e norma"],[30,"Tecnologia e linguagem"]],
+  "ENEM-MT":[[5,"Números e operações"],[9,"Geometria"],[14,"Medidas e escalas"],[18,"Variação e proporcionalidade"],[23,"Álgebra e funções"],[30,"Estatística e probabilidade"]],
+  "ENEM-CN":[[7,"Ciências e tecnologia"],[12,"Ambiente e recursos"],[19,"Investigação e vida"],[23,"Física e energia"],[27,"Química e materiais"],[30,"Biologia aplicada"]],
+  "ENEM-CH":[[5,"História e cultura"],[10,"Território e sociedade"],[15,"Instituições e história"],[20,"Trabalho e tecnologia"],[25,"Cidadania e política"],[30,"Ambiente e território"]],
+  "ITA-FIS":[[6,"Mecânica"],[8,"Oscilações e fluidos"],[9,"Termodinâmica"],[12,"Ondas e óptica"],[16,"Eletromagnetismo"],[17,"Física moderna"]],
+  "ITA-MAT":[[2,"Aritmética e sequências"],[6,"Álgebra e funções"],[8,"Contagem e sistemas"],[11,"Geometrias"]],
+  "ITA-QUI":[[5,"Fundamentos e estrutura"],[9,"Transformações e estequiometria"],[12,"Equilíbrio e energia"],[14,"Inorgânica e eletroquímica"],[18,"Orgânica e materiais"]],
+ };
+ return ranges[prefix]?.find(([end])=>n<=end)?.[1]??skill.subject;
+}

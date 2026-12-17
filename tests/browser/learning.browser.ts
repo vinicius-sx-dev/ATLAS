@@ -35,7 +35,7 @@ test("independent practice, prerequisite gates, unseen checks, remediation, fina
   await pool.query(`INSERT INTO curriculum_source(id,url,title,publisher,consulted_on,edition_label,rights_note) VALUES($1,'https://example.test','Fixture','Fixture',current_date,$1::uuid::text,'Test only')`,[source]);
   await pool.query(`INSERT INTO curriculum_matrix(id,objective,edition,phase,version,source_id,published_at) VALUES($1,'Trilha teste',$1::uuid::text,'test',1,$2,now())`,[matrix,source]);
   await pool.query(`INSERT INTO curriculum_skill(id,code,subject,title) SELECT id,id::text,'Matemática',title FROM unnest($1::uuid[],$2::text[]) AS t(id,title)`,[skills,["Fundamento","Desdobramento"]]);
-  await pool.query("INSERT INTO curriculum_matrix_skill(matrix_id,skill_id,source_locator) SELECT $1,id,'fixture' FROM unnest($2::uuid[]) id",[matrix,skills]);
+  await pool.query("INSERT INTO curriculum_matrix_skill(matrix_id,skill_id,source_locator,module_label) SELECT $1,id,'fixture','Fundamentos e desdobramentos' FROM unnest($2::uuid[]) id",[matrix,skills]);
   await pool.query("INSERT INTO curriculum_prerequisite(matrix_id,skill_id,prerequisite_id) VALUES($1,$2,$3)",[matrix,skills[1],skills[0]]);
   const goal=(await pool.query("INSERT INTO student_goal(user_id,matrix_id,target_date) VALUES($1,$2,'2031-01-01') RETURNING id",[user,matrix])).rows[0].id;
   await pool.query("INSERT INTO student_goal_skill(goal_id,matrix_id,skill_id) SELECT $1,$2,id FROM unnest($3::uuid[]) id",[goal,matrix,skills]);
@@ -65,6 +65,8 @@ test("independent practice, prerequisite gates, unseen checks, remediation, fina
    assert.equal((await outsider.request.get(endpoint+"?goal="+goal)).status(),403);
    await desktop.goto(new URL("/trilha",url).href);
    await desktop.getByText("Bloqueada · pré-requisitos: Fundamento").waitFor();
+   await desktop.getByRole("heading",{name:"Matemática · Fundamentos e desdobramentos"}).waitFor();
+   await desktop.getByText("0 de 2 habilidades aprovadas",{exact:true}).waitFor();
    assert.equal((await post({operation:"start",kind:"module_check",skill:skills[0]})).status(),409);
    assert.equal((await post({operation:"start",kind:"practice",skill:skills[1]})).status(),409);
    assert.equal((await post({operation:"start",kind:"proficiency"})).status(),409);
@@ -118,6 +120,7 @@ test("independent practice, prerequisite gates, unseen checks, remediation, fina
    await phone.getByRole("button",{name:"Iniciar prova final"}).click();
    await answerForm(phone,16,true);
    await phone.getByText(/Proficiência objetiva interna aprovada/).waitFor();
+   await phone.getByText("2 de 2 habilidades aprovadas",{exact:true}).waitFor();
    const state=await read();assert.equal(state.proficient,true);assert.equal(state.maintenance.length,4);
    const task=phone.locator("#tasks article").first();
    await task.getByRole("button",{name:"Recusar"}).click();

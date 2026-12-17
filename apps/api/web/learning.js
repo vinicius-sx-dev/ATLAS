@@ -16,7 +16,10 @@ function draw(s){
   state=s;
   const title=id=>s.modules.find(m=>m.id===id)?.title??id;
   const modules=el('modules');modules.replaceChildren();
+  let previousGroup=null;
   for(const m of s.modules){
+    const group=s.groups?.find(g=>g.skillIds.includes(m.id));
+    if(group&&group.id!==previousGroup&&group.skillIds.length>1){const section=node('section','');section.className='curricular-group';section.append(node('h2',group.subject+' · '+group.title),node('p',group.approvedSkills+' de '+group.skillIds.length+' habilidades aprovadas'));modules.append(section);}previousGroup=group?.id;
     const article=node('article','');article.className='learning-module';
     article.append(node('h3',m.subject+' · '+m.title),node('p',m.mastered?'Avaliação objetiva aprovada':m.blocked.length?'Bloqueada · pré-requisitos: '+m.blocked.map(title).join(', '):m.remediation?'Reforço necessário · nova prática e avaliação inéditas':m.practiceReady?'Prática aprovada · avaliação disponível quando elegível':'Prática independente necessária'));
     if(m.retryAt&&!m.mastered)article.append(node('p','Nova avaliação a partir de '+new Date(m.retryAt).toLocaleString('pt-BR')));

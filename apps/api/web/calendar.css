@@ -95,3 +95,6 @@ header a { color: inherit; }
 #workspace #choices input, #flag { width:auto; flex:none; min-height:24px; }
 #quotas fieldset { min-width:0; margin-block:10px; }
 #result meter { width:min(100%,300px); }
+.curricular-group { margin:22px 0 8px; border-bottom:1px solid #b8c8bd; }
+.curricular-group h2 { margin-bottom:3px; }
+.curricular-group p { margin-top:3px; }

@@ -25,3 +25,11 @@ test("rejects cycles and duplicate IDs", () => {
     { id: "a", prerequisiteIds: [] },
   ], ["a"]), { code: "DUPLICATE_TOPIC" });
 });
+
+import {curriculumModules} from "./curriculum.ts";
+test("module graph groups subjects, preserves prerequisites and rejects cycles introduced by grouping",()=>{
+ const t=(id:string,moduleLabel:string,prerequisiteIds:string[]=[])=>({id,title:id,subject:"Matemática",moduleLabel,prerequisiteIds});
+ const groups=curriculumModules([t("b","Aplicação",["a"]),t("a","Base"),t("a2","Base")]);
+ assert.deepEqual(groups.map(g=>[g.title,g.skillIds]),[["Base",["a","a2"]],["Aplicação",["b"]]]);
+ assert.throws(()=>curriculumModules([t("a","Base"),t("b","Aplicação",["a"]),t("a2","Base",["b"])]),/MODULE_CYCLE/);
+});

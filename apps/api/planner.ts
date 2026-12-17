@@ -47,7 +47,7 @@ async function compute(c:PoolClient,user:string,goal:string,input:Inputs,now:Dat
   const m=learning.modules.find(m=>m.id===skill.id);
   if(m){skill.passed=m.mastered;if(m.retryAt)skill.failed_at=new Date(Date.parse(m.retryAt)-86_400_000);}
  }
- const ordered=orderCurriculum(skillRows.map(s=>({id:s.id,prerequisiteIds:s.prereqs})),skillRows.map(s=>s.id));
+ const ordered=learning.groups.flatMap(g=>g.skillIds);
  const retainedIds=retained.map(s=>s.id), replaceIds=replace.map(s=>s.id);
  const {rows:cards}=await c.query<{id:string;skill_id:string;prompt:string;due_at:Date;version:number}>(`
  SELECT f.id,f.skill_id,f.prompt,m.due_at,m.version FROM learner_flashcard_memory m JOIN flashcard f ON f.id=m.flashcard_id
@@ -78,8 +78,8 @@ async function compute(c:PoolClient,user:string,goal:string,input:Inputs,now:Dat
  for(const id of ordered){
   const skill=skillRows.find(s=>s.id===id)!;
   if(skill.passed)continue;
-  if(skill.prereqs.some(p=>!skillRows.find(s=>s.id===p)?.passed)){gaps.push({skill:skill.title,reason:"Pré-requisito não aprovado"});continue;}
   const module=learning.modules.find(m=>m.id===id)!;
+  if(module.blocked.length){gaps.push({skill:skill.title,reason:"Pré-requisito não aprovado"});continue;}
   if(module.canCheck){await assessment("module_check",id,"Avaliação: "+skill.title,null);continue;}
   const {rows:lessons}=await c.query<{id:string;revision:number;title:string;words:number}>(`
    SELECT e.id,r.revision,r.title,coalesce(sum(length(b.body)),0)::int AS words FROM editorial_entry e JOIN editorial_revision r ON r.entry_id=e.id AND r.state='published'

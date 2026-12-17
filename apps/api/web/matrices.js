@@ -18,6 +18,7 @@ async function request(url, fields) {
 function feedback(error) {
   if (error.status === 401) return "Entre no Atlas para continuar.";
   if (error.status === 403) return "Seu perfil não pode executar esta ação.";
+  if (error.message === "MODULE_CYCLE") return "O agrupamento cria um ciclo entre módulos; revise as dependências.";
   if (error.message === "PREREQUISITE_CYCLE") return "Há um ciclo entre os pré-requisitos.";
   if (error.message === "OUTSIDE_MATRIX") return "Inclua os pré-requisitos na própria matriz.";
   if (error.message === "DUPLICATE_TOPIC") return "Selecione cada habilidade uma única vez.";
@@ -54,7 +55,8 @@ function addSkill() {
   const locator = document.createElement("input");
   locator.required = true;
   locator.maxLength = 300;
-  group.append(legend, field("Habilidade", selected), field("Página ou seção", locator),
+  const module=document.createElement("input");module.maxLength=120;module.dataset.field="module";
+  group.append(legend, field("Habilidade", selected), field("Página ou seção", locator),field("Módulo curricular (opcional)",module),
     field("Pré-requisitos", dependencies), button("Remover habilidade", () => group.remove()));
   selected.dataset.field = "id";
   dependencies.dataset.field = "prerequisite";
@@ -82,7 +84,7 @@ async function list() {
     const skills=document.createElement("ul");
     for(const skill of row.skills??[]){
       const line=document.createElement("li");
-      line.textContent=skill.code+" · "+skill.subject+" · "+skill.title+" · "+skill.locator+(skill.prerequisites.length?" · Pré-requisitos propostos: "+skill.prerequisites.join(", "):"");
+      line.textContent=skill.code+" · "+skill.subject+" · "+skill.title+" · "+(skill.module?skill.module+" · ":"")+skill.locator+(skill.prerequisites.length?" · Pré-requisitos propostos: "+skill.prerequisites.join(", "):"");
       skills.append(line);
     }
     details.append(summary,source,rights,skills);item.append(details);
@@ -119,6 +121,7 @@ form.addEventListener("submit", async (event) => {
   for (const [index, group] of [...container.children].entries()) {
     data.set(`skill.${index}.id`, group.querySelector("[data-field=id]").value);
     data.set(`skill.${index}.locator`, group.querySelector("[data-field=locator]").value);
+    data.set(`skill.${index}.module`,group.querySelector("[data-field=module]").value);
     for (const option of group.querySelector("[data-field=prerequisite]").selectedOptions) {
       data.append(`skill.${index}.prerequisite`, option.value);
     }
