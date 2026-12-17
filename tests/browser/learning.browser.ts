@@ -45,7 +45,7 @@ test("independent practice, prerequisite gates, unseen checks, remediation, fina
   for(const [index,skill] of skills.entries())for(const kind of ["practice","module_check","proficiency","retention"]){
    const forms=index===0&&["practice","module_check"].includes(kind)?2:1;
    for(let form=0;form<forms;form++)for(let i=0;i<8;i++){
-    const item=await draftDiagnosticItem(pool,{id:editor,role:"editor"},{skill,purpose:kind,dimension:i<6?"application":"transfer",family:`${skill}-${kind.replaceAll("_","-")}-${form}-${i}`,prompt:`Fixture ${index} ${kind} ${form} ${i}`,options:["Resposta A","Resposta B","Resposta C","Resposta D"],correct:0,difficulty:i<6?i%3+1:3,seconds:60,source:"https://example.test",rights:"Fixture de teste"});
+    const item=await draftDiagnosticItem(pool,{id:editor,role:"editor"},{skill,purpose:kind,dimension:i<6?"application":"transfer",family:`${skill}-${kind.replaceAll("_","-")}-${form}-${i}`,prompt:`Fixture ${index} ${kind} ${form} ${i}`,options:["Resposta A","Resposta B","Resposta C","Resposta D"],correct:0,difficulty:i<6?i%3+1:3,seconds:60,solution:"Fixture de teste: alternativa A é a esperada.",source:"https://example.test",rights:"Fixture de teste"});
     await publishDiagnosticItem(pool,{id:reviewer,role:"reviewer"},item.id);
    }
   }
@@ -245,7 +245,7 @@ test("independent practice, prerequisite gates, unseen checks, remediation, fina
    // An abandoned optional review remains accepted, with its spent form
    // excluded from future selection, instead of falsely counting as complete.
    for(const skill of skills)for(let i=0;i<8;i++){
-    const item=await draftDiagnosticItem(pool,{id:editor,role:"editor"},{skill,purpose:"retention",dimension:i<6?"application":"transfer",family:skill+"-retention-abandon-"+i,prompt:"Fixture retention retry "+i,options:["A","B","C","D"],correct:0,difficulty:i<6?i%3+1:3,seconds:60,source:"https://example.test",rights:"Fixture de teste"});
+    const item=await draftDiagnosticItem(pool,{id:editor,role:"editor"},{skill,purpose:"retention",dimension:i<6?"application":"transfer",family:skill+"-retention-abandon-"+i,prompt:"Fixture retention retry "+i,options:["A","B","C","D"],correct:0,difficulty:i<6?i%3+1:3,seconds:60,solution:"Fixture de teste: alternativa A é a esperada.",source:"https://example.test",rights:"Fixture de teste"});
     await publishDiagnosticItem(pool,{id:reviewer,role:"reviewer"},item.id);
    }
    const started=await (await post({operation:"start",kind:"retention",task:state.maintenance[2].id})).json();

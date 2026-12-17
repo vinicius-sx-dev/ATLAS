@@ -1,0 +1,26 @@
+import {createHash} from "node:crypto";
+import {Pool} from "pg";
+import {objectiveProportion} from "./seeds/objetivas-proporcao.ts";
+const source="https://openstax.org/books/elementary-algebra-2e/pages/8-9-use-direct-and-inverse-variation";
+const rights="LINK_ONLY — referência conceitual; enunciado, alternativas e solução originais Atlas.";
+function stable(key:string){const h=createHash("sha256").update("atlas-objectives-v1:"+key).digest("hex");return h.slice(0,8)+"-"+h.slice(8,12)+"-8"+h.slice(13,16)+"-a"+h.slice(17,20)+"-"+h.slice(20,32);}
+export async function seedObjectives(pool:Pool,email:string){
+ const c=await pool.connect();try{
+  await c.query("BEGIN");await c.query("SELECT pg_advisory_xact_lock(hashtext('atlas-seed-objectives-v1'))");
+  const {rows:[author]}=await c.query("SELECT id FROM atlas_user WHERE email=$1 AND verified_at IS NOT NULL AND role IN('editor','admin')",[email.trim().toLowerCase()]);
+  if(!author)throw new Error("Verified editorial author required");
+  const {rows:[skill]}=await c.query("SELECT id FROM curriculum_skill WHERE code='ENEM-MT-16'");
+  if(!skill)throw new Error("Run curriculum seed first");
+  let created=0;
+  for(const [index,row] of objectiveProportion.entries()){
+   const id=stable(row.slug),family="prop-obj-"+row.slug,options=[...row.distractors];const correct=index%4;options.splice(correct,0,row.answer);
+   if(new Set(options).size!==4||row.solution.length<20)throw new Error("Invalid authored item "+row.slug);
+   const result=await c.query(`INSERT INTO diagnostic_item(id,skill_id,family,prompt,options,correct_index,difficulty,expected_seconds,source_url,rights,author_id,purpose,dimension,solution)
+     VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) ON CONFLICT(id) DO NOTHING`,[id,skill.id,family,row.prompt,options,correct,row.difficulty,row.difficulty===1?60:row.difficulty===2?90:150,source,rights,author.id,row.purpose,row.dimension,row.solution]);
+   if(result.rowCount)created++;
+   else if(!(await c.query("SELECT 1 FROM diagnostic_item WHERE id=$1 AND skill_id=$2 AND family=$3 AND prompt=$4 AND options=$5 AND correct_index=$6 AND purpose=$7 AND solution=$8",[id,skill.id,family,row.prompt,options,correct,row.purpose,row.solution])).rowCount)throw new Error("Seed item drift "+row.slug);
+  }
+  await c.query("COMMIT");return {created,items:objectiveProportion.length,publishedBySeed:0};
+ }catch(e){await c.query("ROLLBACK");throw e;}finally{c.release();}
+}
+if(import.meta.main){const url=process.env.DATABASE_URL,email=process.env.ATLAS_SEED_AUTHOR_EMAIL;if(!url||!email)throw new Error("DATABASE_URL and ATLAS_SEED_AUTHOR_EMAIL required");const p=new Pool({connectionString:url});try{console.log(JSON.stringify(await seedObjectives(p,email)));}finally{await p.end();}}

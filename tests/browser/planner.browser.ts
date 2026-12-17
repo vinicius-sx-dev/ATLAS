@@ -37,7 +37,7 @@ test("deterministic plan reserves due FSRS, prioritizes observed gap, respects c
   await editorialAction(pool,{id:editor,role:"editor"},question.id,question.revision,"submit");await editorialAction(pool,{id:reviewer,role:"reviewer"},question.id,question.revision,"publish");
   await pool.query("INSERT INTO flashcard(id,skill_id,source_id,prompt,answer,published_at) VALUES($1,$2,$3,'Revisão de teste','Resposta',now())",[card,skills[0],source]);
   await recordReview(pool,user,{flashcardId:card,requestId:randomUUID(),rating:"good"});
-  const item=await draftDiagnosticItem(pool,{id:editor,role:"editor"},{skill:skills[0],family:randomUUID(),prompt:"Fixture diagnóstico",options:["A","B","C","D"],correct:0,difficulty:2,seconds:60,source:"https://example.test",rights:"Fixture"});
+  const item=await draftDiagnosticItem(pool,{id:editor,role:"editor"},{skill:skills[0],family:randomUUID(),prompt:"Fixture diagnóstico",options:["A","B","C","D"],correct:0,difficulty:2,seconds:60,solution:"Fixture de teste: alternativa A é a esperada.",source:"https://example.test",rights:"Fixture"});
   await publishDiagnosticItem(pool,{id:reviewer,role:"reviewer"},item.id);
   const diagnosis=await diagnosticOperation(pool,user,{goal,operation:"start"},now);
   await diagnosticOperation(pool,user,{goal,operation:"answer",revision:diagnosis.session!.revision,response:diagnosis.current.id,choice:1},now);
@@ -109,7 +109,7 @@ test("deterministic plan reserves due FSRS, prioritizes observed gap, respects c
    assert.deepEqual(Object.values(exhausted.weeklyCapacity.remainingMinutes),[0]);
    // A real correct diagnostic response in a second skill and a second FSRS
    // review update the next proposal, without rewriting completed history.
-   const secondItem=await draftDiagnosticItem(pool,{id:editor,role:"editor"},{skill:skills[1],family:randomUUID(),prompt:"Fixture diagnóstico correto",options:["A","B","C","D"],correct:0,difficulty:2,seconds:60,source:"https://example.test",rights:"Fixture"});
+   const secondItem=await draftDiagnosticItem(pool,{id:editor,role:"editor"},{skill:skills[1],family:randomUUID(),prompt:"Fixture diagnóstico correto",options:["A","B","C","D"],correct:0,difficulty:2,seconds:60,solution:"Fixture de teste: alternativa A é a esperada.",source:"https://example.test",rights:"Fixture"});
    await publishDiagnosticItem(pool,{id:reviewer,role:"reviewer"},secondItem.id);
    const secondGoal=(await pool.query("INSERT INTO student_goal(user_id,matrix_id,target_date) VALUES($1,$2,'2031-01-01') RETURNING id",[user,matrix])).rows[0].id;
    await pool.query("INSERT INTO student_goal_skill(goal_id,matrix_id,skill_id) VALUES($1,$2,$3)",[secondGoal,matrix,skills[1]]);

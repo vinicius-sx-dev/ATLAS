@@ -36,7 +36,7 @@ test("versioned blueprint, scope, real exam autosave/reload, worker expiry, immu
   await pool.query("INSERT INTO student_goal_skill(goal_id,matrix_id,skill_id) SELECT $1,$2,id FROM unnest($3::uuid[]) id",[goal,matrix,skills.slice(0,2)]);
   await pool.query("INSERT INTO student_goal_skill(goal_id,matrix_id,skill_id) VALUES($1,$2,$3)",[partial,matrix,skills[0]]);
   for(const skill of skills.slice(0,2))for(let i=0;i<2;i++){
-   const item=await draftDiagnosticItem(pool,{id:editor,role:"editor"},{skill,purpose:"simulation",family:skill+"-sim-"+i,prompt:"Questão fixture "+i+" "+skill,options:["Resposta A","Resposta B","Resposta C","Resposta D"],correct:0,difficulty:1,seconds:60,source:"https://example.test",rights:"Fixture exclusiva do teste"});
+   const item=await draftDiagnosticItem(pool,{id:editor,role:"editor"},{skill,purpose:"simulation",family:skill+"-sim-"+i,prompt:"Questão fixture "+i+" "+skill,options:["Resposta A","Resposta B","Resposta C","Resposta D"],correct:0,difficulty:1,seconds:60,solution:"Fixture de teste: alternativa A é a esperada.",source:"https://example.test",rights:"Fixture exclusiva do teste"});
    await publishDiagnosticItem(pool,{id:reviewer,role:"reviewer"},item.id);
   }
   server=createAuthServer(pool,randomBytes(32),url,null,()=>new Date(now));
@@ -79,7 +79,7 @@ test("versioned blueprint, scope, real exam autosave/reload, worker expiry, immu
    const id=new URL(desktop.url()).searchParams.get("id")!;
    const read=async(ctx=uc)=>await (await ctx.request.get(new URL("/api/v1/exams?id="+id,url).href)).json();
    const opened=await read();assert.equal(opened.result,null);assert.equal(opened.attempt.formHash,null);
-   assert.ok(opened.items.every((i:any)=>i.correct_index===null&&i.source_url===null));
+   assert.ok(opened.items.every((i:any)=>i.correct_index===null&&i.source_url===null&&i.solution===null));
    assert.equal((await oc.request.get(new URL("/api/v1/exams?id="+id,url).href)).status(),403);
    await desktop.getByRole("radio",{name:"A. Resposta A",exact:true}).check();
    await desktop.getByText("1 de 2 respondidas",{exact:true}).waitFor().catch(async e=>{console.error(await desktop.locator("main").innerText());throw e;});
@@ -104,6 +104,7 @@ test("versioned blueprint, scope, real exam autosave/reload, worker expiry, immu
    await phone.getByRole("button",{name:"Confirmar entrega definitiva"}).click();
    await phone.getByText("1 acertos de 2 · 0 erros · 1 em branco").waitFor();
    const result=await read();assert.ok(result.attempt.formHash.match(/^[0-9a-f]{64}$/));assert.equal(result.result.correct,1);assert.equal(result.result.blank,1);
+   assert.ok(result.items.every((i:any)=>i.solution?.length>=20));
    assert.equal((await pool.query("SELECT count(*)::int n FROM learning_evidence_event WHERE user_id=$1 AND context='simulation'",[user])).rows[0].n,1);
    await assert.rejects(pool.query("UPDATE exam_attempt_item SET choice=1 WHERE attempt_id=$1 AND position=1",[id]),/immutable/);
    if(process.env.ATLAS_BROWSER_EVIDENCE){await mkdir(process.env.ATLAS_BROWSER_EVIDENCE,{recursive:true});await phone.screenshot({path:join(process.env.ATLAS_BROWSER_EVIDENCE,"simulado-mobile.png"),fullPage:true});}

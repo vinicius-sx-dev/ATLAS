@@ -26,9 +26,9 @@
 <div id="actions" class="toolbar"></div>
 <label id="review-label" hidden>Motivo para devolver <textarea id="review-note" maxlength="2000"></textarea></label>
 </article>
-<dialog id="editor">
+<dialog id="editor" aria-labelledby="editorial-dialog-title">
 <form id="draft">
-<h2>Editar material</h2>
+<h2 id="editorial-dialog-title">Editar material</h2>
 <label>Título <input name="title" maxlength="200" required></label>
 <label for="draft-skill">Habilidade</label><select id="draft-skill" name="skill" required></select>
 <label id="family-field" hidden>Família da questão <input name="family" pattern="[a-z0-9\-]+" maxlength="120"></label>

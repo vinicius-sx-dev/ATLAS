@@ -40,6 +40,7 @@ test('diagnostic editorial review, scope, mobile/desktop response divergence, mi
    await editor.locator('select[name=skill]').selectOption(skill);
    await editor.getByLabel('Família').fill('anchor-'+key);
    await editor.getByLabel('Enunciado').fill('Âncora teste');
+   await editor.getByLabel('Solução explicada e erro dos distratores').fill('Fixture: alternativa A é esperada neste teste.');
    await editor.getByLabel("Dificuldade editorial").selectOption("2");
    const options=['A','B','C','D'];
    for(let i=0;i<4;i++)await editor.locator('input[name=option]').nth(i).fill(options[i]);

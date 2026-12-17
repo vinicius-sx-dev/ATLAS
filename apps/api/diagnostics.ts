@@ -8,20 +8,20 @@ export async function diagnosticItems(pool:Pool,actor:Actor) {
   return (await pool.query(`SELECT d.*,s.title AS skill FROM diagnostic_item d JOIN curriculum_skill s ON s.id=d.skill_id
     WHERE $1::text<>'editor' OR d.author_id=$2 ORDER BY d.published_at NULLS FIRST,d.id LIMIT 200`,[actor.role,actor.id])).rows;
 }
-export async function draftDiagnosticItem(pool:Pool,actor:Actor,input:{skill:string;family:string;prompt:string;options:string[];correct:number;difficulty:number;seconds:number;source:string;rights:string;purpose?:string;dimension?:string}) {
+export async function draftDiagnosticItem(pool:Pool,actor:Actor,input:{skill:string;family:string;prompt:string;options:string[];correct:number;difficulty:number;seconds:number;source:string;rights:string;solution:string;purpose?:string;dimension?:string}) {
   if (!['editor','admin'].includes(actor.role)) throw new EditorialDenied();
   const purpose=input.purpose??"diagnostic",dimension=input.dimension??"application";
   if(!["diagnostic","practice","module_check","proficiency","retention","simulation"].includes(purpose)||!["application","transfer"].includes(dimension))throw new RangeError("INVALID_POOL");
   const url=URL.parse(input.source);
-  if (!url || url.protocol!=='https:' || url.username || url.password || input.source.length>2048 || !input.rights.trim() || input.rights.length>1000 || !/^[a-z0-9-]{1,120}$/.test(input.family) || !input.prompt.trim() || input.prompt.length>8000 || input.options.length!==4 || new Set(input.options.map(x=>x.trim())).size!==4 || input.options.some(x=>!x.trim()||x.length>1500) || !Number.isInteger(input.correct)||input.correct<0||input.correct>3||![1,2,3].includes(input.difficulty)||!Number.isInteger(input.seconds)||input.seconds<30||input.seconds>240) throw new RangeError('INVALID_ITEM');
-  const {rows:[item]}=await pool.query(`INSERT INTO diagnostic_item(skill_id,family,prompt,options,correct_index,difficulty,expected_seconds,source_url,rights,author_id,purpose,dimension)
-    SELECT id,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12 FROM curriculum_skill WHERE id=$1 RETURNING id`,[input.skill,input.family,input.prompt,input.options,input.correct,input.difficulty,input.seconds,url.href,input.rights,actor.id,purpose,dimension]);
+  if (!input.solution?.trim()||input.solution.trim().length<20||input.solution.length>8000||!url || url.protocol!=='https:' || url.username || url.password || input.source.length>2048 || !input.rights.trim() || input.rights.length>1000 || !/^[a-z0-9-]{1,120}$/.test(input.family) || !input.prompt.trim() || input.prompt.length>8000 || input.options.length!==4 || new Set(input.options.map(x=>x.trim())).size!==4 || input.options.some(x=>!x.trim()||x.length>1500) || !Number.isInteger(input.correct)||input.correct<0||input.correct>3||![1,2,3].includes(input.difficulty)||!Number.isInteger(input.seconds)||input.seconds<30||input.seconds>240) throw new RangeError('INVALID_ITEM');
+  const {rows:[item]}=await pool.query(`INSERT INTO diagnostic_item(skill_id,family,prompt,options,correct_index,difficulty,expected_seconds,source_url,rights,author_id,purpose,dimension,solution)
+    SELECT id,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13 FROM curriculum_skill WHERE id=$1 RETURNING id`,[input.skill,input.family,input.prompt,input.options,input.correct,input.difficulty,input.seconds,url.href,input.rights,actor.id,purpose,dimension,input.solution.trim()]);
   if (!item) throw new RangeError('UNKNOWN_SKILL');
   return item;
 }
 export async function publishDiagnosticItem(pool:Pool,actor:Actor,id:string) {
   if (!['reviewer','admin'].includes(actor.role)) throw new EditorialDenied();
-  const result=await pool.query(`UPDATE diagnostic_item SET reviewer_id=$2,published_at=now() WHERE id=$1 AND author_id<>$2 AND published_at IS NULL`,[id,actor.id]);
+  const result=await pool.query(`UPDATE diagnostic_item SET reviewer_id=$2,published_at=now() WHERE id=$1 AND author_id<>$2 AND published_at IS NULL AND solution IS NOT NULL`,[id,actor.id]);
   if (!result.rowCount) throw new DiagnosticConflict('ITEM_UNAVAILABLE_OR_SELF_REVIEW');
 }
 type Session={id:string;goal_id:string;policy:string;status:string;revision:number;budget_seconds:number;consumed_seconds:number;active_since:Date|null};

@@ -14,9 +14,9 @@
 <p id="matrix-status" role="status" aria-live="polite"></p>
 <button id="new-matrix" hidden>Nova versão de matriz</button>
 <ul id="entries"></ul>
-<dialog id="matrix-dialog">
+<dialog id="matrix-dialog" aria-labelledby="matrix-dialog-title">
 <form id="matrix-form">
-<h2>Nova versão de matriz</h2>
+<h2 id="matrix-dialog-title">Nova versão de matriz</h2>
 <label>Objetivo <input name="objective" required maxlength="300"></label>
 <label>Edição <input name="edition" required maxlength="300"></label>
 <label>Fase <input name="phase" required maxlength="300"></label>

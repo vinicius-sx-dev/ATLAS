@@ -40,7 +40,7 @@ function question(){
  el('positions').replaceChildren(...state.items.map((i,k)=>{const b=button(String(i.position)+(i.flagged?' ⚑':i.choice!==null?' ✓':''),()=>{index=k;question();controls();});b.setAttribute('aria-label','Questão '+i.position+(i.flagged?', marcada':i.choice!==null?', respondida':', em branco'));if(k===index)b.setAttribute('aria-current','step');return b;}));
  el('choices').replaceChildren(...item.options.map((option,k)=>{const label=node('label','');const r=document.createElement('input');r.type='radio';r.name='choice';r.value=k;r.checked=item.choice===k;r.disabled=done;r.onchange=()=>save(k,item.flagged);label.append(r,document.createTextNode(String.fromCharCode(65+k)+'. '+option));return label;}));
  el('flag').checked=item.flagged;el('flag-label').hidden=done;el('feedback').hidden=!done;
- if(done)el('feedback').textContent='Gabarito: '+String.fromCharCode(65+item.correct_index)+'. '+(item.choice===null?'Em branco.':item.choice===item.correct_index?'Correta.':'Incorreta.')+' Fonte: '+item.source_url+' · '+item.rights;
+ if(done)el('feedback').textContent='Gabarito: '+String.fromCharCode(65+item.correct_index)+'. '+(item.choice===null?'Em branco.':item.choice===item.correct_index?'Correta.':'Incorreta.')+(item.solution?' Solução: '+item.solution:'')+' Fonte: '+item.source_url+' · '+item.rights;
 }
 function controls(){
  const disabled=busy||!!pending,done=state?.attempt.status!=='active';

@@ -465,7 +465,7 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
           await publishDiagnosticItem(pool,actor,id);json(response,200,{published:true});return;
         }
         const skill=f.get("skill")??"";if(!uuid.test(skill))throw new HttpError(400);
-        json(response,201,await draftDiagnosticItem(pool,actor,{skill,family:f.get("family")??"",prompt:f.get("prompt")??"",options:f.getAll("option"),correct:Number(f.get("correct")),difficulty:Number(f.get("difficulty")),seconds:Number(f.get("seconds")),source:f.get("source")??"",rights:f.get("rights")??"",purpose:f.get("purpose")??undefined,dimension:f.get("dimension")??undefined}));return;
+        json(response,201,await draftDiagnosticItem(pool,actor,{skill,family:f.get("family")??"",prompt:f.get("prompt")??"",options:f.getAll("option"),correct:Number(f.get("correct")),difficulty:Number(f.get("difficulty")),seconds:Number(f.get("seconds")),source:f.get("source")??"",rights:f.get("rights")??"",solution:f.get("solution")??"",purpose:f.get("purpose")??undefined,dimension:f.get("dimension")??undefined}));return;
       }
       if(url.pathname==="/api/v1/review-push"){
         const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);

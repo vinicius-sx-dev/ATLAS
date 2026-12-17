@@ -25,7 +25,7 @@ test("real evidence ledger matches source observations, isolates users and prese
   const requestId=randomUUID();
   await recordReview(pool,user,{flashcardId:card,requestId,rating:"good"});
   await recordReview(pool,user,{flashcardId:card,requestId,rating:"good"});
-  const item=await draftDiagnosticItem(pool,{id:editor,role:"editor"},{skill:skills[0],family:randomUUID(),prompt:"Fixture",options:["A","B","C","D"],correct:0,difficulty:2,seconds:60,source:"https://example.test",rights:"Fixture"});
+  const item=await draftDiagnosticItem(pool,{id:editor,role:"editor"},{skill:skills[0],family:randomUUID(),prompt:"Fixture",options:["A","B","C","D"],correct:0,difficulty:2,seconds:60,solution:"Fixture de teste: alternativa A é a esperada.",source:"https://example.test",rights:"Fixture"});
   await publishDiagnosticItem(pool,{id:reviewer,role:"reviewer"},item.id);
   const now=new Date("2030-01-02T12:00:00Z");
   const session=await diagnosticOperation(pool,user,{goal,operation:"start"},now);
@@ -69,7 +69,7 @@ test("real evidence ledger matches source observations, isolates users and prese
   await authorizeResearch(pool,user,"TEST",new Date(Date.now()+600000));
   // Independent fixture responses, recorded in the source table after consent.
   for(let i=0;i<2;i++){
-    const candidate=await draftDiagnosticItem(pool,{id:editor,role:"editor"},{skill:skills[0],family:randomUUID(),prompt:"Research fixture "+i,options:["A","B","C","D"],correct:0,difficulty:2,seconds:60,source:"https://example.test",rights:"Fixture"});
+    const candidate=await draftDiagnosticItem(pool,{id:editor,role:"editor"},{skill:skills[0],family:randomUUID(),prompt:"Research fixture "+i,options:["A","B","C","D"],correct:0,difficulty:2,seconds:60,solution:"Fixture de teste: alternativa A é a esperada.",source:"https://example.test",rights:"Fixture"});
     await publishDiagnosticItem(pool,{id:reviewer,role:"reviewer"},candidate.id);
     await new Promise(r=>setTimeout(r,1100));
     await pool.query("INSERT INTO diagnostic_response(session_id,item_id,position,selection_reason,status,choice,correct,answered_at) VALUES($1,$2,$3,'fixture','answered',0,true,now())",[session.session!.id,candidate.id,100+i]);

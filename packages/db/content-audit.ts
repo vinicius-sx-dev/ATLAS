@@ -29,7 +29,7 @@ export async function contentAudit(pool:Pool){
   await c.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
   const {rows:items}=await c.query<Item>(`
     SELECT d.id,d.skill_id,d.family,d.prompt,'objective' AS format,d.purpose,d.difficulty,d.dimension,
-      d.reviewer_id IS NOT NULL AND d.reviewer_id<>d.author_id AND
+      d.reviewer_id IS NOT NULL AND d.reviewer_id<>d.author_id AND d.solution IS NOT NULL AND
       d.source_url !~* '^https://([^/]*\\.)?(example\\.(com|org|net|test)|localhost)([:/]|$)' AND
       d.rights !~* '(unknown|desconhecid|fixture|lorem ipsum)' AS source_ok
     FROM diagnostic_item d WHERE d.published_at IS NOT NULL

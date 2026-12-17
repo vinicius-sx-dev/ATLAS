@@ -52,6 +52,7 @@ function draw(s){
   }
   el('result').hidden=!s.latest;
   if(s.latest){el('outcome').textContent=labels[s.latest.kind]+' · '+labels[s.latest.status];el('marks').replaceChildren(...s.latest.results.map(r=>node('li',title(r.skill_id)+' · '+labels[r.dimension]+': '+r.correct+'/'+r.total+' acertos; '+r.answered+' respondidas')));}
+  el('practice-review').replaceChildren();for(const item of s.practiceReview??[]){const detail=node('details','');detail.append(node('summary','Questão '+item.position+' · '+(item.choice===item.correct_index?'Correta':'Incorreta')),node('p',item.prompt),node('p','Sua resposta: '+item.options[item.choice]),node('p','Resposta verificada: '+item.options[item.correct_index]),node('p',item.solution??'Solução editorial indisponível.'));el('practice-review').append(detail);}
   el('maintenance').hidden=!s.maintenance.length;el('tasks').replaceChildren();
   for(const t of s.maintenance){
     const article=node('article','');article.className='learning-module';article.id='review-'+t.id;article.append(node('h3','Revisão de '+new Date(t.due_at).toLocaleDateString('pt-BR')),node('p',labels[t.status]));

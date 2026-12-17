@@ -32,7 +32,7 @@ test("mandatory independent reasoning gate, hidden pool, human-only grade, new f
   const goal=(await pool.query("INSERT INTO student_goal(user_id,matrix_id,target_date) VALUES($1,$2,'2031-01-01') RETURNING id",[user,matrix])).rows[0].id;
   await pool.query("INSERT INTO student_goal_skill(goal_id,matrix_id,skill_id) VALUES($1,$2,$3),($1,$2,$4)",[goal,matrix,skill,dependent]);
   for(const purpose of ["practice","module_check"])for(let i=0;i<8;i++){
-   const item=await draftDiagnosticItem(pool,{id:editor,role:"admin"},{skill,purpose,family:skill+"-"+purpose.replace("_","-")+"-"+i,dimension:i<6?"application":"transfer",difficulty:i<6?i%3+1:3,prompt:"Fixture "+i,options:["A","B","C","D"],correct:0,seconds:60,source:"https://example.test",rights:"Fixture"});
+   const item=await draftDiagnosticItem(pool,{id:editor,role:"admin"},{skill,purpose,family:skill+"-"+purpose.replace("_","-")+"-"+i,dimension:i<6?"application":"transfer",difficulty:i<6?i%3+1:3,prompt:"Fixture "+i,options:["A","B","C","D"],correct:0,seconds:60,solution:"Fixture de teste: alternativa A é a esperada.",source:"https://example.test",rights:"Fixture"});
    await publishDiagnosticItem(pool,{id:reviewer,role:"reviewer"},item.id);
   }
   const questions:string[]=[];

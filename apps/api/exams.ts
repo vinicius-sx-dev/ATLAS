@@ -9,7 +9,7 @@ const hash=(input:unknown)=>createHash("sha256").update(JSON.stringify(input)).d
 const time=(clock:Date|(()=>Date))=>typeof clock==="function"?clock():clock;
 const uuid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 type Blueprint={id:string;matrix_id:string;title:string;version:number;kind:Kind;duration_seconds:number;author_id:string;published_at:Date|null;retired_at:Date|null};
-type Item=ExamCandidate&{prompt:string;options:string[];correct_index:number;source_url:string;rights:string};
+type Item=ExamCandidate&{prompt:string;options:string[];correct_index:number;source_url:string;rights:string;solution:string|null};
 type Attempt={id:string;user_id:string;goal_id:string;blueprint_id:string;status:string;revision:number;started_at:Date;deadline_at:Date;finished_at:Date|null;form_sha256:string};
 async function transaction<T>(pool:Pool,run:(c:PoolClient)=>Promise<T>){
  const c=await pool.connect();try{await c.query("BEGIN");const value=await run(c);await c.query("COMMIT");return value;}catch(e){await c.query("ROLLBACK");throw e;}finally{c.release();}
@@ -18,7 +18,7 @@ async function quotas(c:PoolClient,blueprint:string){
  return (await c.query<Quota>(`SELECT skill_id,difficulty,quantity FROM exam_blueprint_quota WHERE blueprint_id=$1 ORDER BY skill_id,difficulty`,[blueprint])).rows;
 }
 async function candidates(c:PoolClient,b:Blueprint,user:string|null){
- return (await c.query<Item>(`SELECT i.id,i.skill_id,i.family,i.difficulty,i.expected_seconds,i.prompt,i.options,i.correct_index,i.source_url,i.rights
+ return (await c.query<Item>(`SELECT i.id,i.skill_id,i.family,i.difficulty,i.expected_seconds,i.prompt,i.options,i.correct_index,i.source_url,i.rights,i.solution
  FROM diagnostic_item i WHERE purpose='simulation' AND published_at IS NOT NULL
  AND EXISTS(SELECT 1 FROM exam_blueprint_quota q WHERE q.blueprint_id=$1 AND q.skill_id=i.skill_id AND q.difficulty=i.difficulty)
  AND NOT EXISTS(SELECT 1 FROM objective_family_exposure e WHERE e.user_id=$2 AND e.family=i.family)
@@ -98,7 +98,7 @@ async function view(c:PoolClient,user:string,id:string,now:Date){
  const {rows:items}=await c.query(`SELECT position,skill_id,s.title AS skill,difficulty,prompt,options,choice,flagged,expected_seconds,
  CASE WHEN $2 THEN correct_index ELSE NULL END AS correct_index,
  CASE WHEN $2 THEN source_url ELSE NULL END AS source_url,
- CASE WHEN $2 THEN rights ELSE NULL END AS rights
+ CASE WHEN $2 THEN rights ELSE NULL END AS rights,CASE WHEN $2 THEN solution ELSE NULL END AS solution
  FROM exam_attempt_item i JOIN curriculum_skill s ON s.id=i.skill_id WHERE attempt_id=$1 ORDER BY position`,[id,finished]);
  const result=finished?{
   correct:items.filter(i=>i.choice!==null&&i.choice===i.correct_index).length,
@@ -141,7 +141,7 @@ export async function startExam(pool:Pool,user:string,input:{goal:string;bluepri
   if(!b)throw new ExamConflict("BLUEPRINT_OUTSIDE_GOAL_OR_UNAVAILABLE");
   const form=await select(c,b,user,randomUUID());
   const {rows:[a]}=await c.query("INSERT INTO exam_attempt(user_id,goal_id,matrix_id,blueprint_id,start_request,started_at,deadline_at,form_sha256) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id",[user,input.goal,b.matrix_id,b.id,input.request,now,new Date(now.getTime()+b.duration_seconds*1000),hash(form)]);
-  for(const [index,i] of form.entries())await c.query("INSERT INTO exam_attempt_item(attempt_id,position,item_id,skill_id,family,prompt,options,correct_index,difficulty,expected_seconds,source_url,rights) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)",[a.id,index+1,i.id,i.skill_id,i.family,i.prompt,i.options,i.correct_index,i.difficulty,i.expected_seconds,i.source_url,i.rights]);
+  for(const [index,i] of form.entries())await c.query("INSERT INTO exam_attempt_item(attempt_id,position,item_id,skill_id,family,prompt,options,correct_index,difficulty,expected_seconds,source_url,rights,solution) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)",[a.id,index+1,i.id,i.skill_id,i.family,i.prompt,i.options,i.correct_index,i.difficulty,i.expected_seconds,i.source_url,i.rights,i.solution]);
   return view(c,user,a.id,now);
  });
 }

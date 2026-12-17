@@ -114,7 +114,8 @@ export async function learningView(c:PoolClient,goal:string,now:Date){
       WHERE ai.assessment_id=$1 AND ai.choice IS NULL ORDER BY ai.position LIMIT 1`,[live.id])).rows[0]??null:null;
   const progress=live?(await c.query("SELECT count(choice)::int AS answered,count(*)::int AS total FROM learning_assessment_item WHERE assessment_id=$1",[live.id])).rows[0]:null;
   const latest=history.find(a=>a.status!=="active");
-  return {policy,threshold,minimum,reinforcement,modules:moduleView,groups:groups.map(g=>({...g,mastered:g.skillIds.every(id=>mastered.has(id)),approvedSkills:g.skillIds.filter(id=>mastered.has(id)).length})),proficient:!!final,
+  const practiceReview=!live&&latest?.kind==="practice"&&latest.status!=="active"?(await c.query(`SELECT ai.position,i.prompt,i.options,i.correct_index,i.solution,ai.choice FROM learning_assessment_item ai JOIN diagnostic_item i ON i.id=ai.item_id WHERE ai.assessment_id=$1 AND ai.choice IS NOT NULL ORDER BY ai.position`,[latest.id])).rows:[];
+  return {policy,threshold,minimum,reinforcement,practiceReview,modules:moduleView,groups:groups.map(g=>({...g,mastered:g.skillIds.every(id=>mastered.has(id)),approvedSkills:g.skillIds.filter(id=>mastered.has(id)).length})),proficient:!!final,
     canProficiency:!final&&!live&&moduleView.length>0&&moduleView.every(m=>m.mastered),
     assessment:live?{id:live.id,kind:live.kind,revision:live.revision,deadlineAt:live.deadline_at,progress,current}:null,
     latest:latest?{id:latest.id,kind:latest.kind,status:latest.status,completedAt:latest.completed_at,results:await counts(c,latest.id)}:null,

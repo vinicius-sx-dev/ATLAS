@@ -98,3 +98,4 @@ header a { color: inherit; }
 .curricular-group { margin:22px 0 8px; border-bottom:1px solid #b8c8bd; }
 .curricular-group h2 { margin-bottom:3px; }
 .curricular-group p { margin-top:3px; }
+header button:not([type=submit]) { color: #192a26; }
