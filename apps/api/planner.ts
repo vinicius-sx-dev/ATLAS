@@ -91,7 +91,7 @@ async function compute(c:PoolClient,user:string,goal:string,input:Inputs,now:Dat
   if(!lessons.length){if(module.canPractice)await assessment("practice",id,"Prática: "+skill.title,null);else gaps.push({skill:skill.title,reason:"Sem nova lição elegível; consulte prática independente"});continue;}
   const lesson=lessons[0];
   candidates.push({kind:"lesson",id:lesson.id,skill:id,title:lesson.title.slice(0,120),revision:lesson.revision,minutes:Math.max(15,Math.min(45,10+Math.ceil(lesson.words/600)*5)),
-    priority:skill.failed_at?90:skill.attempts?60+Math.round(20*skill.errors/skill.attempts):50,due:null,reason:skill.failed_at?"Reforço após avaliação":skill.attempts?"Prioridade de lacuna observada":"Introdução sem evidência anterior"});
+    priority:skill.failed_at?90:skill.attempts?60+Math.round(20*skill.errors/skill.attempts):50,due:null,reason:skill.failed_at?"Reforço após avaliação":skill.errors?"Prioridade de lacuna observada":skill.attempts?"Continuidade após evidência objetiva":"Introdução sem evidência anterior"});
  }
  // Reserve the whole civil week, across every goal and all existing
  // noncancelled sessions, not merely the windows selected by this proposal.

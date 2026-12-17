@@ -13,8 +13,8 @@ import {draftDiagnosticItem,publishDiagnosticItem,diagnosticOperation} from "../
 const connectionString=process.env.ATLAS_TEST_DATABASE_URL;if(!connectionString)throw new Error("ATLAS_TEST_DATABASE_URL required");
 test("deterministic plan reserves due FSRS, prioritizes observed gap, respects calendar and preserves completed lesson",async()=>{
  const pool=new Pool({connectionString}),url=new URL("http://127.0.0.1"),now=new Date("2030-01-02T12:00:00Z");
- let server:ReturnType<typeof createAuthServer>|undefined,goalId="",lessonId="";let toolResult:any,lessonResult:any,evidenceResult:any;
- const upstream=createServer(async(req,res)=>{const chunks:Buffer[]=[];for await(const chunk of req)chunks.push(chunk);const {input}=JSON.parse(Buffer.concat(chunks).toString("utf8"));const result=input.find((i:any)=>i.type==="function_call_output");let output;if(!result)output=[{type:"function_call",call_id:"plan",name:"propose_study_plan",arguments:JSON.stringify({goalId,from:"2030-01-03",through:"2030-01-03",timezone:"UTC",startLocal:"16:00",endLocal:"17:00",weekdays:"4",weeklyMinutes:"60"})},{type:"function_call",call_id:"lesson",name:"read_published_lesson",arguments:JSON.stringify({entryId:lessonId})},{type:"function_call",call_id:"evidence",name:"get_skill_evidence",arguments:JSON.stringify({skillId:skills[0]})}];else{toolResult=JSON.parse(result.output);lessonResult=JSON.parse(input.find((i:any)=>i.call_id==="lesson"&&i.type==="function_call_output").output);evidenceResult=JSON.parse(input.find((i:any)=>i.call_id==="evidence"&&i.type==="function_call_output").output);output=[{type:"message",content:[{type:"output_text",text:"Confira a prévia antes de confirmar."}]}];}res.setHeader("content-type","application/json");res.end(JSON.stringify({status:"completed",output}));});
+ let server:ReturnType<typeof createAuthServer>|undefined,goalId="",lessonId="";let toolResult:any,lessonResult:any,evidenceResult:any,questionResult:any;
+ const upstream=createServer(async(req,res)=>{const chunks:Buffer[]=[];for await(const chunk of req)chunks.push(chunk);const {input}=JSON.parse(Buffer.concat(chunks).toString("utf8"));const result=input.find((i:any)=>i.type==="function_call_output");let output;if(!result)output=[{type:"function_call",call_id:"plan",name:"propose_study_plan",arguments:JSON.stringify({goalId,from:"2030-01-03",through:"2030-01-03",timezone:"UTC",startLocal:"16:00",endLocal:"17:00",weekdays:"4",weeklyMinutes:"60"})},{type:"function_call",call_id:"lesson",name:"read_published_lesson",arguments:JSON.stringify({entryId:lessonId})},{type:"function_call",call_id:"evidence",name:"get_skill_evidence",arguments:JSON.stringify({skillId:skills[0]})},{type:"function_call",call_id:"question",name:"search_published_content",arguments:JSON.stringify({query:"Questão independente"})}];else{toolResult=JSON.parse(result.output);lessonResult=JSON.parse(input.find((i:any)=>i.call_id==="lesson"&&i.type==="function_call_output").output);evidenceResult=JSON.parse(input.find((i:any)=>i.call_id==="evidence"&&i.type==="function_call_output").output);questionResult=JSON.parse(input.find((i:any)=>i.call_id==="question"&&i.type==="function_call_output").output);output=[{type:"message",content:[{type:"output_text",text:"Confira a prévia antes de confirmar."}]}];}res.setHeader("content-type","application/json");res.end(JSON.stringify({status:"completed",output}));});
  const ids=Array.from({length:4},()=>randomUUID()),[editor,reviewer,user,other]=ids,skills=Array.from({length:3},()=>randomUUID()),source=randomUUID(),matrix=randomUUID(),card=randomUUID(),password="planner fixture password";
  try{
   await pool.query(`INSERT INTO atlas_user(id,email,password_hash,verified_at,role) SELECT id,id::text||'@example.test',$1,now(),role FROM unnest($2::uuid[],$3::text[]) t(id,role)`,[await hashPassword(password),ids,["editor","reviewer","student","student"]]);
@@ -32,6 +32,9 @@ test("deterministic plan reserves due FSRS, prioritizes observed gap, respects c
    if(i===0)lessonId=lesson.id;
    await editorialAction(pool,{id:editor,role:"editor"},lesson.id,lesson.revision,"submit");await editorialAction(pool,{id:reviewer,role:"reviewer"},lesson.id,lesson.revision,"publish");
   }
+  const question=await saveEditorial(pool,{id:editor,role:"editor"},{kind:"open_question",skill:skills[0],family:randomUUID(),title:"Questão independente de teste",blocks:[
+   {kind:"prompt",body:"Explique o raciocínio."},{kind:"rubric",body:"Justifique a resposta.",points:100},{kind:"reference",body:"Fonte",url:"https://example.test",rights:"Fixture"}]});
+  await editorialAction(pool,{id:editor,role:"editor"},question.id,question.revision,"submit");await editorialAction(pool,{id:reviewer,role:"reviewer"},question.id,question.revision,"publish");
   await pool.query("INSERT INTO flashcard(id,skill_id,source_id,prompt,answer,published_at) VALUES($1,$2,$3,'Revisão de teste','Resposta',now())",[card,skills[0],source]);
   await recordReview(pool,user,{flashcardId:card,requestId:randomUUID(),rating:"good"});
   const item=await draftDiagnosticItem(pool,{id:editor,role:"editor"},{skill:skills[0],family:randomUUID(),prompt:"Fixture diagnóstico",options:["A","B","C","D"],correct:0,difficulty:2,seconds:60,source:"https://example.test",rights:"Fixture"});
@@ -91,6 +94,9 @@ test("deterministic plan reserves due FSRS, prioritizes observed gap, respects c
    await page.getByRole("button",{name:"Enviar",exact:true}).click();
    const link=page.getByRole("link",{name:"Conferir prévia do plano"});
    await link.waitFor();assert.equal(toolResult.requires_confirmation,true);assert.equal(toolResult.sessions,1);assert.equal(lessonResult.id,lessonId);assert.ok(lessonResult.blocks.some((b:any)=>b.kind==="reference"&&b.url==="https://example.test"));assert.deepEqual(evidenceResult.diagnostic,{observations:1,correct:0});assert.equal(evidenceResult.mastery,null);assert.deepEqual(evidenceResult.ledger,{objective_events:1,formative_events:0,memory_events:1,independent_families:1});
+   assert.deepEqual(questionResult.map((q:any)=>({id:q.id,path:q.path})),[{id:question.id,path:"/questao?id="+question.id}]);
+   assert.ok(!JSON.stringify(questionResult).includes("Justifique a resposta"));
+   await page.getByRole("link",{name:"Questão independente de teste"}).waitFor();
    await link.click();await page.getByRole("heading",{name:"Lição introdução"}).waitFor();
    assert.equal((await pool.query("SELECT count(*)::int n FROM study_calendar_session WHERE user_id=$1 AND cancelled_at IS NULL",[user])).rows[0].n,2);
    await page.getByRole("button",{name:"Confirmar plano"}).click();await page.getByText("Plano aplicado ao calendário.").waitFor();
@@ -101,6 +107,28 @@ test("deterministic plan reserves due FSRS, prioritizes observed gap, respects c
    assert.equal(exhausted.slots.length,0);
    assert.ok(Object.values(exhausted.weeklyCapacity.reservedMinutes).some(n=>Number(n)>=30));
    assert.deepEqual(Object.values(exhausted.weeklyCapacity.remainingMinutes),[0]);
+   // A real correct diagnostic response in a second skill and a second FSRS
+   // review update the next proposal, without rewriting completed history.
+   const secondItem=await draftDiagnosticItem(pool,{id:editor,role:"editor"},{skill:skills[1],family:randomUUID(),prompt:"Fixture diagnóstico correto",options:["A","B","C","D"],correct:0,difficulty:2,seconds:60,source:"https://example.test",rights:"Fixture"});
+   await publishDiagnosticItem(pool,{id:reviewer,role:"reviewer"},secondItem.id);
+   const secondGoal=(await pool.query("INSERT INTO student_goal(user_id,matrix_id,target_date) VALUES($1,$2,'2031-01-01') RETURNING id",[user,matrix])).rows[0].id;
+   await pool.query("INSERT INTO student_goal_skill(goal_id,matrix_id,skill_id) VALUES($1,$2,$3)",[secondGoal,matrix,skills[1]]);
+   const correctSession=await diagnosticOperation(pool,user,{goal:secondGoal,operation:"start"},now);
+   await diagnosticOperation(pool,user,{goal:secondGoal,operation:"answer",revision:correctSession.session!.revision,response:correctSession.current.id,choice:0},now);
+   const manual=(await pool.query("SELECT id FROM study_calendar_session WHERE user_id=$1 AND title='Manual'",[user])).rows[0].id;
+   const review=await context.request.post(new URL("/api/v1/flashcard-review",url).href,{headers:{origin:url.origin},form:{sessionId:manual,flashcardId:card,requestId:randomUUID(),rating:"good"}});
+   assert.equal(review.status(),200);
+   const newLesson=await saveEditorial(pool,{id:editor,role:"editor"},{kind:"lesson",skill:skills[1],title:"Nova lição de continuidade",blocks:[
+     {kind:"theory",body:"Fixture de continuidade"},{kind:"formula",body:"x+2"},{kind:"example",body:"x=2"},{kind:"figure",body:"Figura fixture",url:"https://example.test/new-figure",rights:"Fixture"},{kind:"reference",body:"Fonte",url:"https://example.test",rights:"Fixture"}]});
+   await editorialAction(pool,{id:editor,role:"editor"},newLesson.id,newLesson.revision,"submit");await editorialAction(pool,{id:reviewer,role:"reviewer"},newLesson.id,newLesson.revision,"publish");
+   const next=await (await request({...form,start:"2030-01-08T16:00:00.000Z",end:"2030-01-08T16:45:00.000Z",weeklyMinutes:"45"})).json();
+   const nextCard=next.slots.find((s:any)=>s.candidate.kind==="review");
+   assert.equal(nextCard.candidate.revision,2);
+   const nextLesson=next.slots.find((s:any)=>s.candidate.id===newLesson.id);
+   assert.equal(nextLesson.candidate.priority,60);assert.equal(nextLesson.candidate.reason,"Continuidade após evidência objetiva");
+   assert.equal((await pool.query("SELECT count(*)::int n FROM study_calendar_activity WHERE session_id=$1 AND review_request_id IS NOT NULL",[manual])).rows[0].n,1);
+   assert.equal((await pool.query("SELECT count(*)::int n FROM study_lesson_activity WHERE user_id=$1 AND completed_at IS NOT NULL",[user])).rows[0].n,1);
+
 
 
   }finally{await browser.close();}

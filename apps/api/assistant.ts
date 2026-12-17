@@ -168,7 +168,7 @@ async function readTool(pool: Pool, user: string, conversation: string, name: To
             WHERE g.user_id=$1 AND gs.skill_id=e.skill_id)
         ORDER BY r.published_at DESC,e.id LIMIT 12
       `,[user,query]);
-      return rows.map((row) => ({...row,path:"/materiais?id=" + row.id}));
+      return rows.map((row) => ({...row,path:(row.kind==="open_question"?"/questao?id=":"/materiais?id=") + row.id}));
     }
   }
 }
