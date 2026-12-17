@@ -87,6 +87,12 @@ async function compute(c:PoolClient,user:string,goal:string,input:Inputs,now:Dat
  }
  if(!learning.assessment){
   if(learning.canProficiency)await assessment("proficiency",null,"Prova de proficiência",null);
+  for(const w of learning.finalReasoning.filter(w=>!w.passed)){
+   if(w.canReasoning&&!scheduled.some(a=>a.kind==="reasoning"&&a.skill_id===w.id)){
+    if(await reasoningCandidate(c,user,w.id))candidates.push({kind:"assessment",assessmentKind:"reasoning",id:"reasoning:"+w.id,skill:w.id,title:"Proficiência discursiva: "+w.title,revision:1,minutes:reasoningMinutes,priority:85,due:null,reason:"Etapa final inédita com avaliação humana obrigatória"});
+    else gaps.push({skill:w.title,reason:"Banco insuficiente para proficiência discursiva"});
+   }
+  }
   for(const task of learning.maintenance)if(task.status==="accepted"&&task.due_at<=new Date(end))await assessment("retention",null,"Prova revisionária",task.due_at.toISOString(),task.id);
  }
 

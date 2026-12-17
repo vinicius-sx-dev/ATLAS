@@ -1,0 +1,12 @@
+{"event":"seed_draft_validation","matrixCounts":[{"objective":"ITA","phase":"Primeira fase","skills":49},{"objective":"ENEM","phase":"Prova objetiva — matriz de referência","skills":120},{"objective":"ITA","phase":"Segunda fase","skills":55}],"publications":0,"replay":0}
+✔ official-source curriculum drafts load idempotently with distinct phases and no automatic publication (735.72243ms)
+{"event":"combined_proficiency","objective":true,"unseenWrittenFamilies":4,"failedWrittenBlocked":true,"maintenanceAfterReview":4}
+✔ mandatory independent reasoning gate, hidden pool, human-only grade, new family after failure and verified evidence (3754.175765ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5072.739058

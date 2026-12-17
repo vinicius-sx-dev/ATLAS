@@ -129,3 +129,30 @@ concluiu success. Logs: [install](evidencias/1e1e1ed/install.log.txt),
 [migrations](evidencias/1e1e1ed/migrations.log.txt), [unit](evidencias/1e1e1ed/unit.log.txt),
 [seed](evidencias/1e1e1ed/seed.log.txt), [browser](evidencias/1e1e1ed/browser.log.txt),
 [SHA256](evidencias/1e1e1ed/SHA256SUMS.txt).
+
+### C04 — proficiência combinada e revisão posterior
+
+A migration 0033 habilita a vinculação de questão discursiva inédita à prova
+objetiva de proficiência concluída, apenas para habilidades cuja matriz exige
+raciocínio independente. A conclusão objetiva não libera a proficiência nem
+as quatro revisões de manutenção até a última correção humana aprovada.
+Cada habilidade tem seu próprio estado discursivo; uma reprovação preserva
+o histórico, apresenta a correção e exige novo item/família após 24 h.
+A agenda oferece a etapa final com duração de 30 min por questão e reserva
+somente ao início. A política de 80/100 e 50% mínimos por critério é um gate
+de engenharia, não uma certificação psicométrica. Seis questões autorais
+adicionais aumentam para 21 abertas (12 de raciocínio independente), todas
+rascunho e sem publicação automática.
+
+Teste Chromium: duas avaliações discursivas modulares, duas finais de
+famílias distintas; falha bloqueia proficiência, nenhum agendamento de
+manutenção antes da aprovação, tentativa precoce recusada, quatro revisões
+após correção aprovada. Verificado também planejamento da etapa final,
+isolamento, histórico e gate editorial. Seed 1/1 com replay. [Browser
+regressão](evidencias/combined-proficiency/browser.log.txt),
+[seed e prova combinada](evidencias/combined-proficiency/seed-final.log.txt).
+CI [50121306717](https://github.com/vinicius-sx-dev/ATLAS/actions/runs/50121306717)
+do SHA a924b43d04522d9b814e27a927ae17a133e9a881 (fotos reais) success.
+
+C04 permanece REPROVADO por simulados institucionais completos e
+cobertura pedagógica dos pools. A pontuação permanece 6/10.

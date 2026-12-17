@@ -31,12 +31,12 @@ test("mandatory independent reasoning gate, hidden pool, human-only grade, new f
   await assert.rejects(pool.query("UPDATE curriculum_matrix_skill SET reasoning_required=false WHERE matrix_id=$1 AND skill_id=$2",[matrix,skill]),/immutable/);
   const goal=(await pool.query("INSERT INTO student_goal(user_id,matrix_id,target_date) VALUES($1,$2,'2031-01-01') RETURNING id",[user,matrix])).rows[0].id;
   await pool.query("INSERT INTO student_goal_skill(goal_id,matrix_id,skill_id) VALUES($1,$2,$3),($1,$2,$4)",[goal,matrix,skill,dependent]);
-  for(const purpose of ["practice","module_check"])for(let i=0;i<8;i++){
-   const item=await draftDiagnosticItem(pool,{id:editor,role:"admin"},{skill,purpose,family:skill+"-"+purpose.replace("_","-")+"-"+i,dimension:i<6?"application":"transfer",difficulty:i<6?i%3+1:3,prompt:"Fixture "+i,options:["A","B","C","D"],correct:0,seconds:60,solution:"Fixture de teste: alternativa A é a esperada.",source:"https://example.test",rights:"Fixture"});
+  for(const selectedSkill of [skill,dependent])for(const purpose of ["practice","module_check","proficiency"])for(let i=0;i<8;i++){
+   const item=await draftDiagnosticItem(pool,{id:editor,role:"admin"},{skill:selectedSkill,purpose,family:selectedSkill+"-"+purpose.replace("_","-")+"-"+i,dimension:i<6?"application":"transfer",difficulty:i<6?i%3+1:3,prompt:"Fixture "+i,options:["A","B","C","D"],correct:0,seconds:60,solution:"Fixture de teste: alternativa A é a esperada.",source:"https://example.test",rights:"Fixture"});
    await publishDiagnosticItem(pool,{id:reviewer,role:"reviewer"},item.id);
   }
   const questions:string[]=[];
-  for(let i=0;i<2;i++){
+  for(let i=0;i<4;i++){
    const entry=await saveEditorial(pool,{id:editor,role:"admin"},{kind:"open_question",purpose:"independent_reasoning",skill,family:"reasoning-fixture-"+i,title:"Raciocínio fixture "+i,blocks:[{kind:"prompt",body:"Justifique o resultado "+i},{kind:"rubric",body:"Critério fixture A",points:60},{kind:"rubric",body:"Critério fixture B",points:40},{kind:"reference",body:"Fonte",url:"https://example.test",rights:"Fixture"}]});
    await editorialAction(pool,{id:editor,role:"admin"},entry.id,entry.revision,"submit");await editorialAction(pool,{id:reviewer,role:"reviewer"},entry.id,entry.revision,"publish");questions.push(entry.id);
   }
@@ -100,6 +100,48 @@ test("mandatory independent reasoning gate, hidden pool, human-only grade, new f
    }
    assert.equal(families.size,2);assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
    const profile=await evidenceProfile(pool,user,goal);const row=profile.skills.find(s=>s.id===skill)!;assert.equal(row.objective,16);assert.equal(row.reasoning,2);assert.equal(row.correct,16);
+   for(const kind of ["practice","module_check"] as const){
+    let state=await learningOperation(pool,user,{goal,operation:"start",skill:dependent,kind},now);
+    for(let i=1;i<=8;i++){const a=state.assessment!;state=await learningOperation(pool,user,{goal,operation:"answer",id:a.id,revision:a.revision,position:i,choice:0},now);}
+    assert.equal(state.latest?.status,"passed");
+   }
+   let final=await learningOperation(pool,user,{goal,operation:"start",kind:"proficiency"},now);
+   for(let i=1;i<=16;i++){const a=final.assessment!;final=await learningOperation(pool,user,{goal,operation:"answer",id:a.id,revision:a.revision,position:i,choice:0},now);}
+   assert.equal(final.finalObjectivePassed,true);assert.equal(final.proficient,false);assert.equal(final.maintenance.length,0);
+   await p.reload();await p.getByText(/Etapa objetiva final aprovada/).waitFor();
+   for(let i=0;i<2;i++){
+    if(!i){
+     const preview=await api(uc,"/api/v1/planner",{operation:"preview",goal,start:"2030-01-02T17:00:00.000Z",end:"2030-01-02T17:30:00.000Z",weeklyMinutes:"60",timezone:"UTC"});
+     assert.equal(preview.status(),200);const plan=await preview.json();assert.equal(plan.slots.length,1);assert.match(plan.slots[0].candidate.title,/Proficiência discursiva/);
+     assert.equal((await api(uc,"/api/v1/planner",{operation:"apply",id:plan.id})).status(),200);
+     const session=(await pool.query("SELECT session_id FROM study_assessment_activity WHERE user_id=$1 AND kind='reasoning' AND reasoning_assignment_id IS NULL",[user])).rows[0].session_id;
+     await p.goto(new URL("/trilha?"+new URLSearchParams({goal,kind:"reasoning",skill,plannedSession:session}),url).href);
+    }
+    await p.getByRole("button",{name:"Reservar questão discursiva final"}).click();
+    const link=p.getByRole("link",{name:"Abrir questão discursiva final"});await link.waitFor();
+    const assignment=new URL((await link.getAttribute("href"))!,url).searchParams.get("assignment")!;
+    families.add((await pool.query("SELECT family FROM reasoning_assignment WHERE id=$1",[assignment])).rows[0].family);
+    await link.click();await p.locator("textarea[name=text]").fill("Minha resposta final de raciocínio");await p.locator("#submission button[type=submit]").click();
+    await p.getByText("Aguardando avaliação humana independente.").waitFor();
+    await r.reload();await r.getByRole("button",{name:/Raciocínio fixture/}).click();
+    const scores=r.getByLabel("Pontos",{exact:true});await scores.nth(0).fill(i?"60":"0");await scores.nth(1).fill(i?"40":"0");
+    for(const t of await r.getByLabel("Justificativa",{exact:true}).all())await t.fill(i?"Demonstração adequada.":"Justificativa insuficiente.");
+    if(i){for(const t of await r.getByLabel("Início do trecho (UTF-16)").all())await t.fill("0");for(const t of await r.getByLabel("Fim exclusivo do trecho (UTF-16)").all())await t.fill("12");}
+    await r.getByRole("button",{name:"Registrar correção humana"}).click();await r.getByText("Correção humana registrada.").waitFor();
+    await p.goto(new URL("/trilha",url).href);
+    final=await learningOperation(pool,user,{goal,operation:"read"},now);
+    assert.equal(final.proficient,!!i);assert.equal(final.maintenance.length,i?4:0);
+    if(!i){
+     await p.getByText(/Reforço necessário: consulte a correção/).waitFor();
+     assert.equal(await p.getByRole("button",{name:"Reservar questão discursiva final"}).count(),0);
+     await assert.rejects(learningOperation(pool,user,{goal,operation:"reasoning",skill},now),/GATE/);
+     now.setUTCDate(now.getUTCDate()+1);
+     await p.reload();
+    }else await p.getByText(/Proficiência interna aprovada/).waitFor();
+   }
+   assert.equal(families.size,4);
+   console.log(JSON.stringify({event:"combined_proficiency",objective:true,unseenWrittenFamilies:4,failedWrittenBlocked:true,maintenanceAfterReview:4}));
+
   }finally{await browser.close();}
  }finally{if(server)await new Promise<void>(r=>server!.close(()=>r()));await pool?.end();await admin.query("DROP DATABASE IF EXISTS "+db);await admin.end();}
 });

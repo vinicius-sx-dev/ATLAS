@@ -28,4 +28,29 @@ export const reasoningMath=[
  ["Calcula E(Y)=1,8×20+32=68 °F.",25],
  ["Mostra Y−E(Y)=1,8(X−E(X)); o deslocamento cancela.",40],
  ["Deriva Var(Y)=1,8²×9=29,16 °F²; não adiciona 32 à variância.",35]],sources.stats)
+,
+ reasoning("raciocinio-prop-escalas","ENEM-MT-16","Escala cartográfica e medida de área","Uma planta de uma praça usa escala linear 1:400. Um desenho ampliado por fotocópia tem todas as distâncias multiplicadas por 1,5. Determine a nova escala linear e a razão entre a área real e a área na cópia. Justifique por que a área não segue a mesma relação linear.",[
+ ["Relaciona comprimento na cópia e comprimento original: c=1,5d; real=400d.",30],
+ ["Obtém razão real/cópia 400/1,5=800/3; escala 3:800 ou 1:(800/3).",35],
+ ["Eleva a razão linear ao quadrado: 640000/9; explica as duas dimensões com unidades compatíveis.",35]],sources.proportion),
+ reasoning("raciocinio-prop-mistura","ENEM-MT-16","Mistura e conservação de soluto","Um recipiente contém 12 L de solução com concentração de soluto de 20 g/L. Acrescenta-se água pura sem retirar solução e supondo volumes aditivos. Determine a quantidade de água para obter 8 g/L e demonstre a relação entre concentração e volume final. Explique por que a concentração não é inversamente proporcional apenas à quantidade de água adicionada.",[
+ ["Conserva a massa de soluto: 240 g.",30],
+ ["Escreve c=240/(12+x), com x≥0; resolve x=18 L.",40],
+ ["Justifica inversa em relação ao volume total e não a x isoladamente, inclusive em x=0.",30]],sources.proportion),
+ reasoning("raciocinio-afim-envelope","ENEM-MT-19","Envelope de dois planos de consumo","Duas assinaturas custam A(q)=30+4q e B(q)=90+q para q≥0 unidades consumidas. Uma pessoa escolhe a mais barata para cada q. Encontre a função custo mínimo por intervalos, mostre que ela é contínua e explique por que não é uma única função afim.",[
+ ["Iguala os planos e obtém q=20, custo130; compara sinais da diferença.",35],
+ ["Descreve A para 0≤q≤20 e B para q≥20, com igualdade na fronteira.",35],
+ ["Demonstra continuidade no ponto e mudança de inclinação 4 para 1, incompatível com uma única reta.",30]],sources.linear),
+ reasoning("raciocinio-afim-triangulo","ENEM-MT-19","Área sob uma reta de interceptos","Uma reta com inclinação negativa corta os eixos positivos formando com eles um triângulo retângulo de área 12. Seu intercepto vertical vale o dobro do horizontal. Determine a equação da reta e explique por que, sem a segunda condição, a área não determinaria uma reta única.",[
+ ["Com interceptos a>0 e b=2a, usa ab/2=12; obtém a=√12=2√3 e b=4√3.",40],
+ ["Obtém inclinação −b/a=−2 e equação y=−2x+4√3.",35],
+ ["Para só área, b=24/a com qualquer a>0, portanto infinitas retas.",25]],sources.linear),
+ reasoning("raciocinio-estat-mediana","ENEM-MT-27","Média e mediana sob valor discrepante","Considere cinco observações ordenadas 2, 3, 4, 5, 6. Substitui-se o último valor por M≥6. Derive média e mediana em função de M, explique qual delas é mais sensível e indique uma situação em que cada medida é informativa sem considerar os valores discrepantes necessariamente inválidos.",[
+ ["Obtém média (14+M)/5 e mediana 4.",35],
+ ["Mostra crescimento linear da média e constância da mediana no domínio.",35],
+ ["Discute média representando total por observação e mediana valor central resistente, com contexto ou exemplo coerente.",30]],sources.stats),
+ reasoning("raciocinio-estat-inversao","ENEM-MT-27","Comparação agregada e por subgrupo","Em uma amostra hipotética, o método A tem 9 acertos em 10 casos simples e 20 em 100 difíceis; B tem 80 em 100 simples e 1 em 10 difíceis. Compare a taxa de acerto por tipo e no total. Explique matematicamente a aparente contradição e indique como comparar os métodos com ponderação comum.",[
+ ["Calcula por tipo A=90% e 20%, B=80% e 10%; A supera B nos dois.",30],
+ ["Calcula totais A=29/110 e B=81/110; B supera A no agregado.",30],
+ ["Explica pesos distintos de casos; propõe mesmos pesos, por exemplo 50% cada, A=55% e B=45%, sem concluir causalidade.",40]],sources.stats)
 ];

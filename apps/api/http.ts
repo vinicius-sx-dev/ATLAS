@@ -604,7 +604,7 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
           const value=(k:string)=>f.get("mark."+i+"."+k);
           return {criterion:Number(value("criterion")),score:value("score")?.trim()?Number(value("score")):NaN,rationale:value("rationale"),start:value("start")?Number(value("start")):null,end:value("end")?Number(value("end")):null};
         });
-        json(response,200,await gradeReasoning(pool,actor,id,{marks}));return;
+        json(response,200,await gradeReasoning(pool,actor,id,{marks},calendarClock()));return;
       }
       if (url.pathname === "/api/v1/editorial/appeals") {
         const actor = await findSession(pool,token);

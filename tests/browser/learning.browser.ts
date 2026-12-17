@@ -126,7 +126,7 @@ test("independent practice, prerequisite gates, unseen checks, remediation, fina
    await answerForm(phone,8,true);
    await phone.getByRole("button",{name:"Iniciar prova final"}).click();
    await answerForm(phone,16,true);
-   await phone.getByText(/Proficiência objetiva interna aprovada/).waitFor();
+   await phone.getByText(/Proficiência interna aprovada/).waitFor();
    await phone.getByText("2 de 2 habilidades aprovadas",{exact:true}).waitFor();
    const state=await read();assert.equal(state.proficient,true);assert.equal(state.maintenance.length,4);
    const task=phone.locator("#tasks article").first();
@@ -212,7 +212,7 @@ test("independent practice, prerequisite gates, unseen checks, remediation, fina
    await desktop.getByRole("button",{name:"Marcar como lido"}).click();
    await desktop.getByRole("button",{name:"Marcar como lido"}).waitFor({state:"hidden"});
    await desktop.getByRole("link",{name:"Abrir trilha"}).click();
-   await desktop.getByText(/Proficiência objetiva interna aprovada/).waitFor();
+   await desktop.getByText(/Proficiência interna aprovada/).waitFor();
 
    await secondTask.getByRole("button",{name:"Iniciar revisão quando devida"}).click();
    await answerForm(phone,16,true);
@@ -257,7 +257,7 @@ test("independent practice, prerequisite gates, unseen checks, remediation, fina
    assert.equal((await read()).proficient,true);
    assert.ok(await phone.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
    assert.deepEqual(errors,[]);
-   if(process.env.ATLAS_BROWSER_EVIDENCE){await mkdir(process.env.ATLAS_BROWSER_EVIDENCE,{recursive:true});await phone.screenshot({path:join(process.env.ATLAS_BROWSER_EVIDENCE,"trilha-mobile.png"),fullPage:true});await desktop.goto(new URL("/trilha",url).href);await desktop.getByText(/Proficiência objetiva interna aprovada/).waitFor();await desktop.screenshot({path:join(process.env.ATLAS_BROWSER_EVIDENCE,"trilha-desktop.png"),fullPage:true});}
+   if(process.env.ATLAS_BROWSER_EVIDENCE){await mkdir(process.env.ATLAS_BROWSER_EVIDENCE,{recursive:true});await phone.screenshot({path:join(process.env.ATLAS_BROWSER_EVIDENCE,"trilha-mobile.png"),fullPage:true});await desktop.goto(new URL("/trilha",url).href);await desktop.getByText(/Proficiência interna aprovada/).waitFor();await desktop.screenshot({path:join(process.env.ATLAS_BROWSER_EVIDENCE,"trilha-desktop.png"),fullPage:true});}
   }finally{await browser.close();}
  }finally{
   if(server.listening)await new Promise<void>(resolve=>server.close(()=>resolve()));

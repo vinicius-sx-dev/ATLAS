@@ -5,13 +5,26 @@ type Actor={id:string;role:string};
 export const reasoningMinutes=30;
 type Assignment={id:string;check_id:string;skill_id:string;attempt_id:string|null;deadline_at:Date;submitted_at:Date|null;state:string|null;score:number|null;human_reviewed:boolean;graded_at:Date|null;criteria_pass:boolean|null};
 export async function reasoningStates(c:PoolClient,goal:string){
- return (await c.query<Assignment>(`SELECT DISTINCT ON(ra.check_id) ra.id,ra.check_id,ra.skill_id,ra.attempt_id,ra.deadline_at,ra.submitted_at,a.state,a.score,
+ return (await c.query<Assignment>(`SELECT DISTINCT ON(ra.check_id,ra.skill_id) ra.id,ra.check_id,ra.skill_id,ra.attempt_id,ra.deadline_at,ra.submitted_at,a.state,a.score,
   v.assessor_id IS NOT NULL human_reviewed,v.created_at graded_at,
   (SELECT bool_and(m.score*2>=b.points) FROM open_attempt_mark m JOIN editorial_block b ON b.entry_id=a.entry_id AND b.revision=a.question_revision AND b.position=m.criterion WHERE m.attempt_id=a.id AND m.version=a.assessment_version) criteria_pass
  FROM reasoning_assignment ra LEFT JOIN open_attempt a ON a.id=ra.attempt_id LEFT JOIN open_attempt_assessment v ON v.attempt_id=a.id AND v.version=a.assessment_version
- WHERE ra.goal_id=$1 ORDER BY ra.check_id,ra.sequence DESC`,[goal])).rows;
+ WHERE ra.goal_id=$1 ORDER BY ra.check_id,ra.skill_id,ra.sequence DESC`,[goal])).rows;
 }
 export function reasoningPassed(a:Assignment|undefined){return !!a&&a.state==="graded"&&a.human_reviewed&&(a.score??0)>=80&&a.criteria_pass===true;}
+
+export async function finalReasoningSkills(c:PoolClient,goal:string){
+ return (await c.query<{id:string;title:string}>(`SELECT gs.skill_id id,s.title FROM student_goal_skill gs JOIN curriculum_matrix_skill ms ON ms.matrix_id=gs.matrix_id AND ms.skill_id=gs.skill_id JOIN curriculum_skill s ON s.id=gs.skill_id WHERE gs.goal_id=$1 AND ms.reasoning_required ORDER BY s.title,s.id`,[goal])).rows;
+}
+export async function activateMaintenance(c:PoolClient,goal:string,check:string,now:Date){
+ const {rows:[a]}=await c.query("SELECT id FROM learning_assessment WHERE id=$1 AND goal_id=$2 AND kind='proficiency' AND status='passed'",[check,goal]);
+ if(!a)return;
+ const required=await finalReasoningSkills(c,goal),states=await reasoningStates(c,goal);
+ if(!required.every(skill=>reasoningPassed(states.find(w=>w.check_id===check&&w.skill_id===skill.id))))return;
+ await c.query(`INSERT INTO learning_maintenance(goal_id,proficiency_id,cadence_days,due_at)
+ SELECT $1,$2,step,$3::timestamptz+step*interval '1 day' FROM unnest(ARRAY[7,30,60,90]) step ON CONFLICT DO NOTHING`,[goal,check,now]);
+}
+
 export async function reasoningCandidate(c:PoolClient,user:string,skill:string){
  const {rows:[candidate]}=await c.query(`SELECT e.id,r.revision,e.family FROM editorial_entry e JOIN editorial_revision r ON r.entry_id=e.id AND r.state='published'
  WHERE e.skill_id=$1 AND e.kind='open_question' AND e.assessment_purpose='independent_reasoning' AND e.retired_at IS NULL
@@ -69,20 +82,22 @@ export async function reviewReasoning(pool:Pool,actor:Actor,id?:string){
  if(id&&!rows.length)throw new AttemptConflict("REASONING_REVIEW_UNAVAILABLE");
  return id?rows[0]:rows.map(({id,title})=>({id,title}));
 }
-export async function gradeReasoning(pool:Pool,actor:Actor,id:string,input:unknown){
+export async function gradeReasoning(pool:Pool,actor:Actor,id:string,input:unknown,now=new Date()){
  reviewer(actor);const c=await pool.connect();try{
   await c.query("BEGIN");
-  const {rows:[a]}=await c.query(`SELECT a.id,a.transcript,a.entry_id,a.question_revision,ra.skill_id FROM reasoning_assignment ra
+  await c.query("SELECT u.id FROM atlas_user u JOIN reasoning_assignment ra ON ra.user_id=u.id WHERE ra.id=$1 FOR UPDATE OF u",[id]);
+  const {rows:[a]}=await c.query(`SELECT a.id,a.transcript,a.entry_id,a.question_revision,ra.skill_id,ra.goal_id,ra.check_id FROM reasoning_assignment ra
    JOIN open_attempt a ON a.id=ra.attempt_id JOIN editorial_revision r ON r.entry_id=a.entry_id AND r.revision=a.question_revision
    WHERE ra.id=$1 AND a.state='ready' AND a.owner_id<>$2 AND r.author_id IS DISTINCT FROM $2 FOR UPDATE OF a`,[id,actor.id]);
   if(!a)throw new AttemptConflict("REASONING_REVIEW_UNAVAILABLE");
   const {rows:rubric}=await c.query<{position:number;body:string;points:number}>("SELECT position,body,points FROM editorial_block WHERE entry_id=$1 AND revision=$2 AND kind='rubric' ORDER BY position",[a.entry_id,a.question_revision]);
   const marks=validateMarks(input,rubric,a.transcript),score=marks.reduce((sum,m)=>sum+m.score,0);
   if(!marks.length||rubric.reduce((sum,m)=>sum+m.points,0)!==100)throw new AttemptConflict("RUBRIC_UNAVAILABLE");
-  await c.query("INSERT INTO open_attempt_assessment(attempt_id,version,assessor_id,score) VALUES($1,1,$2,$3)",[a.id,actor.id,score]);
+  await c.query("INSERT INTO open_attempt_assessment(attempt_id,version,assessor_id,score,created_at) VALUES($1,1,$2,$3,$4)",[a.id,actor.id,score,now]);
   await c.query(`INSERT INTO open_attempt_mark(attempt_id,version,criterion,score,rationale,anchor_start,anchor_end) SELECT $1,1,criterion,score,rationale,start,"end" FROM jsonb_to_recordset($2::jsonb) AS m(criterion int,score int,rationale text,start int,"end" int)`,[a.id,JSON.stringify(marks)]);
   await c.query("INSERT INTO open_attempt_evidence(attempt_id,assessment_version,skill_id) VALUES($1,1,$2)",[a.id,a.skill_id]);
   await c.query("UPDATE open_attempt SET state='graded',score=$2,assessment_version=1 WHERE id=$1",[a.id,score]);
+  await activateMaintenance(c,a.goal_id,a.check_id,now);
   await c.query("COMMIT");return {score};
  }catch(e){await c.query("ROLLBACK");throw e;}finally{c.release();}
 }

@@ -1,5 +1,5 @@
 const el=id=>document.getElementById(id), endpoint='/api/v1/learning';
-const labels={practice:'Prática independente',module_check:'Avaliação de habilidade',proficiency:'Proficiência interna',retention:'Prova de retenção',application:'Aplicação',transfer:'Transferência',passed:'Aprovado',failed:'Não aprovado',abandoned:'Encerrado sem concluir',offered:'Proposta',accepted:'Aceita',skipped:'Recusada',completed:'Concluída'};
+const labels={practice:'Prática independente',module_check:'Avaliação de habilidade',proficiency:'Etapa objetiva da proficiência',retention:'Prova de retenção',application:'Aplicação',transfer:'Transferência',passed:'Aprovado',failed:'Não aprovado',abandoned:'Encerrado sem concluir',offered:'Proposta',accepted:'Aceita',skipped:'Recusada',completed:'Concluída'};
 let state=null,busy=false;
 const status=t=>el('status').textContent=t;
 const node=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n;};
@@ -40,8 +40,17 @@ function draw(s){
     if(m.canCheck)article.append(button('Iniciar avaliação',()=>plannedAction('module_check',{skill:m.id})));
     modules.append(article);
   }
-  el('proficiency').textContent=s.proficient?'Proficiência objetiva interna aprovada. Não é certificação geral de domínio.':s.canProficiency?'Habilidades aprovadas; prova final inédita disponível.':'Bloqueada até aprovação nas habilidades selecionadas.';
+  el('proficiency').textContent=s.proficient?'Proficiência interna aprovada. Não é certificação geral de domínio.':s.finalObjectivePassed?'Etapa objetiva final aprovada; a proficiência depende da avaliação discursiva independente.':s.canProficiency?'Habilidades aprovadas; prova final inédita disponível.':'Bloqueada até aprovação nas habilidades selecionadas.';
   el('final').hidden=!s.canProficiency;
+  el('final-reasoning').replaceChildren();
+  for(const w of s.finalReasoning??[]){
+    const section=node('article','');section.className='learning-module';
+    section.append(node('h3','Proficiência discursiva · '+w.title),node('p',w.passed?'Aprovada':w.reasoning?.state==='graded'?'Reforço necessário: consulte a correção e pratique antes de nova questão.':'Avaliação inédita com correção humana obrigatória.'));
+    if(w.retryAt) section.append(node('p','Nova tentativa a partir de '+new Date(w.retryAt).toLocaleString('pt-BR')));
+    if(w.canReasoning)section.append(button('Reservar questão discursiva final',()=>plannedAction('reasoning',{skill:w.id})));
+    if(w.reasoning){const link=node('a',w.reasoning.submittedAt?'Consultar correção discursiva final':'Abrir questão discursiva final');link.href='/questao?assignment='+w.reasoning.id;section.append(link);}
+    el('final-reasoning').append(section);
+  }
   const a=s.assessment;
   el('assessment').hidden=!a;
   if(a){
