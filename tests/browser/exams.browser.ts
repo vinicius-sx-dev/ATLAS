@@ -58,9 +58,10 @@ test("versioned blueprint, scope, real exam autosave/reload, worker expiry, immu
    await edit.getByLabel("Escopo, limitações e edição").fill("Simulado objetivo autoral parcial exclusivamente de teste.");
    await edit.locator("select[name=skill]").first().selectOption(skills[0]);
    await edit.getByRole("button",{name:"Adicionar quota"}).click();
+   assert.equal(await edit.locator("select[name=skill]").count(),2);
    await edit.locator("select[name=skill]").nth(1).selectOption(skills[1]);
    await edit.getByRole("button",{name:"Salvar nova versão"}).click();
-   await edit.getByText("Nova versão registrada em rascunho.").waitFor();
+   await edit.getByText("Nova versão registrada em rascunho.").waitFor().catch(async e=>{console.error(await edit.locator("#status").innerText());throw e;});
    const blueprint=(await pool.query("SELECT id FROM exam_blueprint WHERE title='Simulado fixture'")).rows[0].id;
    assert.equal((await api(ec,"/api/v1/editorial/exams",{operation:"publish",id:blueprint})).status(),403);
    const forged=new URLSearchParams({operation:"draft",matrix,title:"Fora da matriz",kind:"personalized_objective",minutes:"5",source:"https://example.test",rights:"Fixture de teste",scope:"Escopo de engenharia de teste.",skill:skills[2],difficulty:"1",quantity:"1"});

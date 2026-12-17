@@ -45,6 +45,11 @@ function write(theme,title,prompt,text = "",parent = "") {
   current = {entry:theme.entry_id,revision:theme.revision ?? theme.question_revision,parent};
   get("theme-title").textContent = title;
   get("theme-prompt").textContent = prompt;
+  const official=theme.rubric_version==="ita-2027-atlas2";
+  const enem=theme.rubric_version==="enem-2026-v1";
+  get("theme-guidance").hidden=!official&&!enem;
+  get("theme-guidance").textContent=official?"ITA 2027: inclua título e respeite 25 a 35 linhas na folha oficial. A extensão manuscrita não é verificável neste campo digital; a estimativa formativa não decide desclassificação.":enem?"ENEM 2026: texto dissertativo-argumentativo com até 30 linhas na folha oficial. O campo digital não verifica a extensão manuscrita.":"";
+  if(official||enem){const source=element("a","Consultar orientações oficiais");source.href=overview.policies[theme.rubric_version].sourcePrefix;source.target="_blank";source.rel="noopener noreferrer";get("theme-guidance").append(" ",source);}
   form.elements.text.value = text;
   get("essay-writing").hidden = false;
   form.elements.text.focus();
@@ -132,7 +137,7 @@ async function load() {
     const policy=overview.policies[item.rubric_version];
     if(!series.has(item.rubric_version)){
       const group=element("section");
-      group.append(element("h3",policy.bank+" · evolução de estimativas, escala "+policy.scale));
+      group.append(element("h3",policy.bank+" · evolução de estimativas, escala "+policy.scale+" ("+item.rubric_version+")"));
       const list=element("ol");group.append(list);versions.append(group);series.set(item.rubric_version,list);
     }
     const row = element("li");

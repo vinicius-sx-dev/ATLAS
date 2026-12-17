@@ -14,7 +14,12 @@ export async function registerEssayTheme(pool: Pool, reviewer: string, entry: st
       AND (SELECT count(*)=5 AND bool_and(points=20) FROM editorial_block
         WHERE entry_id=e.id AND revision=r.revision AND kind='rubric')
       AND EXISTS(SELECT 1 FROM editorial_block WHERE entry_id=e.id AND revision=r.revision AND kind='reference'
-        AND ($4='enem-2025-v1' AND url LIKE $5 || '%' OR $4='ita-2027-atlas1' AND url=$5))
+        AND ($4='enem-2025-v1' AND url LIKE $5 || '%' OR $4 IN ('ita-2027-atlas1','ita-2027-atlas2','enem-2026-v1') AND url=$5))
+      AND ($4<>'enem-2026-v1' OR (SELECT array_agg(lower(trim(split_part(body,':',1))) ORDER BY position)=ARRAY['registro formal','tema','argumentação','coesão','intervenção'] FROM editorial_block WHERE entry_id=e.id AND revision=r.revision AND kind='rubric'))
+      AND ($4<>'ita-2027-atlas2' OR (
+        SELECT array_agg(lower(trim(split_part(body,':',1))) ORDER BY position)=ARRAY['tema','tipo textual','coerência','coesão','modalidade']
+        FROM editorial_block WHERE entry_id=e.id AND revision=r.revision AND kind='rubric'
+      ))
     ON CONFLICT DO NOTHING
   `, [entry,revision,reviewer,policy,essayPolicies[policy].sourcePrefix]);
   if (!result.rowCount) throw new AttemptConflict("ESSAY_THEME_NOT_ELIGIBLE");
