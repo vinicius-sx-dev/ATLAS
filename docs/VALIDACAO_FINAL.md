@@ -856,8 +856,8 @@ inventados de alunos, avaliações ou experimentos reais.
   corpus publicado e revisão humana independente. Sem liberação.
 - [Logs e checksums](evidencias/7469ab4/). CI do SHA anterior e dos dois
   commits de implementação da forma mista: success. CI do SHA 7469ab4
-  em execução ao registrar o resultado local; não alegar aprovação
-  externa deste run enquanto não concluir.
+  [50290677982](https://github.com/vinicius-sx-dev/ATLAS/actions/runs/50290677982):
+  conclusão success confirmada pelo GitHub após a execução local.
 
 **Autoavaliação cumulativa permanece 7/10: C01, C04 e C06 REPROVADOS.**
 A segunda fase ITA tem os quatro formatos de sessão e resultado orientativo,
