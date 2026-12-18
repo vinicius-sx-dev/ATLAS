@@ -1,0 +1,33 @@
+2026-12-18T03:36:44.6941747Z ﹣ rasterizes both pages of a PDF fixture using Poppler (0.11501ms) # SKIP
+2026-12-18T03:36:45.8554138Z ﹣ authenticated PostgreSQL archive restores fixture identity, artifacts and migration ledger; rejects tampering and nonempty targets (0.71556ms) # SKIP
+2026-12-18T03:36:47.0498830Z ℹ tests 41
+2026-12-18T03:36:47.0500197Z ℹ pass 31
+2026-12-18T03:36:47.0500454Z ℹ fail 0
+2026-12-18T03:36:47.0501031Z ℹ skipped 10
+2026-12-18T03:36:47.0781043Z grep -Fx 'Schema current. 0 migration(s) applied.' migration-replay.log
+2026-12-18T03:36:47.9075424Z Schema current. 41 migration(s) applied.
+2026-12-18T03:36:48.4420753Z Schema current. 0 migration(s) applied.
+2026-12-18T03:36:48.4736921Z Schema current. 0 migration(s) applied.
+2026-12-18T03:36:56.0588192Z ℹ tests 9
+2026-12-18T03:36:56.0588893Z ℹ pass 9
+2026-12-18T03:36:56.0589176Z ℹ fail 0
+2026-12-18T03:36:56.0589726Z ℹ skipped 0
+2026-12-18T03:37:02.5138722Z ✔ authenticated PostgreSQL archive restores fixture identity, artifacts and migration ledger; rejects tampering and nonempty targets (3102.692151ms)
+2026-12-18T03:37:06.5786331Z ℹ tests 2
+2026-12-18T03:37:06.5786997Z ℹ pass 2
+2026-12-18T03:37:06.5787288Z ℹ fail 0
+2026-12-18T03:37:06.5787840Z ℹ skipped 0
+2026-12-18T03:37:35.5192792Z ✔ rasterizes both pages of a PDF fixture using Poppler (46.196534ms)
+2026-12-18T03:37:35.5311190Z ℹ tests 2
+2026-12-18T03:37:35.5312015Z ℹ pass 2
+2026-12-18T03:37:35.5312462Z ℹ fail 0
+2026-12-18T03:37:35.5313299Z ℹ skipped 0
+2026-12-18T03:38:29.7914681Z {"event":"objective_retirement","fixtureDatabase":true,"studentDenied":true,"appendOnly":true,"publishedBlueprintNoLongerCounted":true,"newFormBlocked":true,"activeSnapshotPreserved":true}
+2026-12-18T03:38:30.8964360Z {"event":"authored_enem_browser","fixtureDatabase":true,"questions":90,"sections":[{"subject":"Ciências da Natureza","total":45,"correct":1,"blank":44},{"subject":"Matemática","total":45,"correct":1,"blank":44}],"blank":88,"productionPublications":0}
+2026-12-18T03:39:00.7645126Z {"event":"single_learner_journey","steps":["01-verification","02-empty-profile","02-diagnostic","03-planned","04-lesson","05-photo","06-essay","07-exam","08-proficiency","09-review","10-assistant","11-profile"],"ledger":[{"source_kind":"diagnostic","n":1},{"source_kind":"essay","n":1},{"source_kind":"fsrs","n":1},{"source_kind":"objective","n":25},{"source_kind":"open","n":1}],"errors":0,"unexpectedHttp":0,"axe":"zero detected WCAG A/AA"}
+2026-12-18T03:39:21.7950977Z ✔ native Firefox PushManager opt-in, encrypted Web Push through loopback protocol, notification and revocation (4283.006343ms)
+2026-12-18T03:39:28.4218992Z ℹ tests 19
+2026-12-18T03:39:28.4219641Z ℹ pass 19
+2026-12-18T03:39:28.4219911Z ℹ fail 0
+2026-12-18T03:39:28.4220478Z ℹ skipped 0
+2026-12-18T03:39:31.1304056Z  2026-12-18 03:38:29.767 UTC [331] CONTEXT:  PL/pgSQL function guard_objective_retirement() line 4 at RAISE

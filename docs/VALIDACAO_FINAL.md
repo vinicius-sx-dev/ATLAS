@@ -701,3 +701,42 @@ prova ativa preservada, nova prova impedida quando a cota perde
 uma questão e gate recalculado. [Seed](evidencias/objective-retirement/seed.log.txt)
 e [navegador](evidencias/objective-retirement/browser.log.txt).
 Ainda não é conclusão de C06 nem revisão independente do acervo real.
+
+## Autoavaliação — implementação 7d3f3e1 (não release)
+
+SHA de implementação `7d3f3e12dbf2c12f84b403995b3587c8e35d343c`.
+Clonado do GitHub para `/tmp/atlas-clean-build`, instalação congelada
+72 dependências, TypeScript OK, DB PostgreSQL 17.5 novo com 41
+migrations e replay zero. Node local 38/41, sem falhas, três skips
+condicionais; integração do seed 1/1 separadamente; Chromium real
+18/19, sem falhas, um skip Firefox. Segundo banco limpo seed CLI
+duas vezes: 6 matrizes, 106 materiais, 328 objetivas, 100 cartões,
+2 blueprints e 3 registros históricos; zero criações no replay
+e zero publicações. Gate v3 retorna 1 e releaseApproved=false.
+
+CI remoto do SHA, [50218378422](https://github.com/vinicius-sx-dev/ATLAS/actions/runs/50218378422):
+três jobs success (checks 154879630699, Compose 154879630779,
+PyTorch 154879630387), incluindo restore criptografado, Poppler
+e navegador Chromium/Firefox 19/19 sem skips. 
+[Logs](evidencias/7d3f3e1/), [CI](evidencias/7d3f3e1/ci-checks-excerpt.log.txt).
+
+| ID | Resultado | Evidência/limitação |
+|---|---|---|
+| C01 | REPROVADO | Matriz estrita e seeds idempotentes; corpus, matrizes e cobertura editorial incompletos. |
+| C02 | APROVADO | Verificação SMTP local, expiração e worker; push Firefox nativo e jornada do CI. |
+| C03 | APROVADO | BKT/FSRS e pipeline PyTorch no CI, cold start documentado; não calibrado na população Atlas. |
+| C04 | REPROVADO | DAG e gate reais; forma objetiva ENEM e ITA; política de correção segunda fase implementada somente no domínio; falta fluxo institucional discursivo/misto, banco e cobertura de retentativas. |
+| C05 | APROVADO | Calendário persistente, mouse/toque/teclado, status e API no navegador. |
+| C06 | REPROVADO | CMS versionado, retirada objetiva auditável, acervo inicial e gate v3; insuficiência quantitativa, cobertura, direitos e revisão independente. |
+| C07 | APROVADO | Fotos reais, PDF e pipeline multimodal com confirmação, parcial e isolamento no CI; harness local. |
+| C08 | APROVADO | Rubricas de redação, reescrita e integração HTTP local; sem alegar calibração externa. |
+| C09 | APROVADO | Tool-calling, replanejamento e ledger reais no teste integrado. |
+| C10 | APROVADO | Clone remoto, migrations/replay, testes Node, seed, navegador e CI 19/19 com restore; nenhum mock de produção. |
+
+**7/10. ENTREGA INCOMPLETA.** Existem 357 candidatos de questões
+(328 objetivas + 29 discursivas), 7 lições, 6 rascunhos de matrizes
+em dois processos, 2 formas objetivas, 100 cartões e os demais
+rascunhos de mídia/recursos. A revisão pedagógica independente real
+não pode ser substituída por fixtures; ainda restam também
+implementações técnicas e elaboração de acervo. Não publicar release
+ou afirmar que resta apenas teste humano.
