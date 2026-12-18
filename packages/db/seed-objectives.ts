@@ -3,10 +3,12 @@ import {Pool} from "pg";
 import {objectiveProportion} from "./seeds/objetivas-proporcao.ts";
 import {objectiveLinear} from "./seeds/objetivas-afim.ts";
 import {objectiveStatistics} from "./seeds/objetivas-estatistica.ts";
+import {objectiveDynamics} from "./seeds/objetivas-dinamica.ts";
 const banks=[
  {code:"ENEM-MT-16",prefix:"prop-obj-",stablePrefix:"",source:"https://openstax.org/books/elementary-algebra-2e/pages/8-9-use-direct-and-inverse-variation",rows:objectiveProportion},
  {code:"ENEM-MT-19",prefix:"afim-obj-",stablePrefix:"linear:",source:"https://openstax.org/books/college-algebra-2e/pages/4-2-modeling-with-linear-functions",rows:objectiveLinear},
- {code:"ENEM-MT-27",prefix:"estat-obj-",stablePrefix:"statistics:",source:"https://openstax.org/books/introductory-statistics-2e/pages/2-formula-review",rows:objectiveStatistics}
+ {code:"ENEM-MT-27",prefix:"estat-obj-",stablePrefix:"statistics:",source:"https://openstax.org/books/introductory-statistics-2e/pages/2-formula-review",rows:objectiveStatistics},
+ {code:"ITA-FIS-04",prefix:"dinamica-obj-",stablePrefix:"dynamics:",source:"https://openstax.org/books/university-physics-volume-1/pages/5-summary",rows:objectiveDynamics}
 ];
 const rights="LINK_ONLY — referência conceitual; enunciado, alternativas e solução originais Atlas.";
 function stable(key:string){const h=createHash("sha256").update("atlas-objectives-v1:"+key).digest("hex");return h.slice(0,8)+"-"+h.slice(8,12)+"-8"+h.slice(13,16)+"-a"+h.slice(17,20)+"-"+h.slice(20,32);}
@@ -22,8 +24,8 @@ export async function seedObjectives(pool:Pool,email:string){
   for(const [index,row] of bank.rows.entries()){
    const id=stable(bank.stablePrefix+row.slug),family=bank.prefix+row.slug,options=[...row.distractors];const correct=index%4;options.splice(correct,0,row.answer);
    if(new Set(options).size!==4||row.solution.length<20)throw new Error("Invalid authored item "+row.slug);
-   const result=await c.query(`INSERT INTO diagnostic_item(id,skill_id,family,prompt,options,correct_index,difficulty,expected_seconds,source_url,rights,author_id,purpose,dimension,solution)
-     VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) ON CONFLICT(id) DO NOTHING`,[id,skill.id,family,row.prompt,options,correct,row.difficulty,row.difficulty===1?60:row.difficulty===2?90:150,bank.source,rights,author.id,row.purpose,row.dimension,row.solution]);
+   const result=await c.query(`INSERT INTO diagnostic_item(id,skill_id,family,prompt,options,correct_index,difficulty,expected_seconds,source_url,rights,author_id,purpose,dimension,solution,academic_level,level_reason)
+     VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) ON CONFLICT(id) DO NOTHING`,[id,skill.id,family,row.prompt,options,correct,row.difficulty,row.difficulty===1?60:row.difficulty===2?90:150,row.source??bank.source,rights,author.id,row.purpose,row.dimension,row.solution,row.level??"unclassified",row.levelReason??""]);
    if(result.rowCount)created++;
    else if(!(await c.query("SELECT 1 FROM diagnostic_item WHERE id=$1 AND skill_id=$2 AND family=$3 AND prompt=$4 AND options=$5 AND correct_index=$6 AND purpose=$7 AND solution=$8",[id,skill.id,family,row.prompt,options,correct,row.purpose,row.solution])).rowCount)throw new Error("Seed item drift "+row.slug);
   }

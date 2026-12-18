@@ -80,7 +80,7 @@ test("editor drafts structured lesson, independent reviewer publishes and studen
       assert.equal(audit.metrics.find((m:{metric:string;actual:number|null})=>m.metric==="reviewed_lesson_candidates").actual,0);
       assert.equal((await student.context().request.get(new URL("/api/v1/editorial/coverage",publicUrl).href)).status(),403);
       await reviewer.locator("#coverage summary").click();
-      await reviewer.getByText(/Questões nível superior: Não verificável/).waitFor();
+      await reviewer.getByText(/Questões nível superior: 0 \/ 100/).waitFor();
 
       await student.goto(new URL("/materiais", publicUrl).href);
       await student.getByRole("button", { name: /Derivada de uma potência/ }).click();
@@ -139,6 +139,8 @@ test("editor drafts structured lesson, independent reviewer publishes and studen
         await editor.getByLabel("Habilidade", { exact: true }).selectOption(skill);
         if (item.kind === "open_question") {
           await editor.getByLabel("Família da questão").fill("potencia-uma-variavel");
+          await editor.locator("select[name=level]").selectOption("higher_education");
+          await editor.locator("textarea[name=levelReason]").fill("Cálculo diferencial de função polinomial.");
           await editor.getByLabel("Pontos", { exact: true }).fill("100");
         }
         for (const [type, text] of item.blocks) {

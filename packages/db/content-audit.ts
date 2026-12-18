@@ -2,7 +2,7 @@ import type {Pool} from "pg";
 
 // This is an engineering audit, never an assertion of scientific accuracy or
 // independent human review. No question text or key is returned in the report.
-type Item={id:string;skill_id:string;family:string;prompt:string;format:string;purpose:string|null;difficulty:number|null;dimension:string|null;source_ok:boolean};
+type Item={id:string;skill_id:string;family:string;prompt:string;format:string;purpose:string|null;difficulty:number|null;dimension:string|null;source_ok:boolean;academic_level?:string;level_reason?:string};
 export function normalizePrompt(text:string){
  return text.normalize("NFKC").toLocaleLowerCase("pt-BR").replace(/\s+/g," ").trim();
 }
@@ -28,7 +28,7 @@ export async function contentAudit(pool:Pool){
  try{
   await c.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
   const {rows:items}=await c.query<Item>(`
-    SELECT d.id,d.skill_id,d.family,d.prompt,'objective' AS format,d.purpose,d.difficulty,d.dimension,
+    SELECT d.id,d.skill_id,d.family,d.prompt,'objective' AS format,d.purpose,d.difficulty,d.dimension,d.academic_level,d.level_reason,
       d.reviewer_id IS NOT NULL AND d.reviewer_id<>d.author_id AND d.solution IS NOT NULL AND
       d.source_url !~* '^https://([^/]*\\.)?(example\\.(com|org|net|test)|localhost)([:/]|$)' AND
       d.rights !~* '(unknown|desconhecid|fixture|lorem ipsum)' AS source_ok
@@ -36,7 +36,7 @@ export async function contentAudit(pool:Pool){
     UNION ALL
     SELECT e.id,e.skill_id,e.family,
       (SELECT string_agg(b.body,' ' ORDER BY b.position) FROM editorial_block b WHERE b.entry_id=e.id AND b.revision=r.revision AND b.kind='prompt'),
-      'open',NULL,NULL,NULL,
+      'open',NULL,NULL,NULL,r.academic_level,r.level_reason,
       r.reviewer_id IS NOT NULL AND r.author_id IS NOT NULL AND r.reviewer_id<>r.author_id
       AND EXISTS(SELECT 1 FROM editorial_block b WHERE b.entry_id=e.id AND b.revision=r.revision AND b.kind='reference'
         AND b.url !~* '^https://([^/]*\\.)?(example\\.(com|org|net|test)|localhost)([:/]|$)' AND b.rights !~* '(unknown|desconhecid|fixture|lorem ipsum)')
@@ -46,6 +46,11 @@ export async function contentAudit(pool:Pool){
     ORDER BY id`);
   const eligible=items.filter(i=>i.source_ok&&i.prompt?.trim()&&!/lorem ipsum/i.test(i.prompt));
   const normalized=distinctGroups(eligible);
+  // One independent problem family cannot inflate a category by changing
+  // labels across copies. A disagreement requires editorial resolution.
+  const levelCounts=Object.fromEntries(["higher_education","military_advanced","civil_service"].map(level=>[level,
+    normalized.groups.filter(group=>group.every(i=>i.academic_level===level&&i.level_reason&&i.level_reason.trim().length>=20&&!/unknown|desconhecid|fixture|lorem ipsum/i.test(i.level_reason))).length]));
+
   const {rows:lessons}=await c.query<{id:string;skill_id:string;characters:number;source_ok:boolean}>(`
     SELECT e.id,e.skill_id,coalesce(sum(length(b.body)) FILTER(WHERE b.kind IN('theory','example')),0)::int characters,
       r.reviewer_id IS NOT NULL AND r.author_id IS NOT NULL AND r.reviewer_id<>r.author_id
@@ -113,9 +118,9 @@ export async function contentAudit(pool:Pool){
    {metric:"published_canonical_skills",actual:skills.length,target:150},
    {metric:"reviewed_lesson_candidates",actual:usableLessons.length,target:100},
    {metric:"question_groups_after_exact_dedupe",actual:normalized.groups.length,target:800},
-   {metric:"higher_education_questions_verified",actual:null,target:100},
-   {metric:"advanced_military_questions_verified",actual:null,target:100},
-   {metric:"civil_service_questions_verified",actual:null,target:100},
+   {metric:"higher_education_questions_verified",actual:levelCounts.higher_education,target:100},
+   {metric:"advanced_military_questions_verified",actual:levelCounts.military_advanced,target:100},
+   {metric:"civil_service_questions_verified",actual:levelCounts.civil_service,target:100},
    {metric:"reviewed_flashcards_verified",actual:distinctCards,target:100},
    {metric:"licensed_diagrams_verified",actual:mediaCounts.diagram,target:20},
    {metric:"licensed_videos_verified",actual:mediaCounts.video,target:10},

@@ -412,3 +412,21 @@ banco descartável, deduplicação e retirada; navegador Chromium real
 [DB](evidencias/editorial-media/db.log.txt) ·
 [Browser](evidencias/editorial-media/browser.log.txt).
 C06 continua REPROVADO por volume, cobertura e revisão real.
+
+### Classificação editorial e lote de dinâmica (17/12/2026)
+
+O commit dd2b520838bf8254c669b18687abe9a544a1edb2 passou no workflow Atlas
+[50131253857](https://github.com/vinicius-sx-dev/ATLAS/actions/runs/50131253857).
+A migration 0037 acrescenta classificação de nível e justificativa editorial
+para questões abertas e objetivas. O auditor exige publicação independente,
+fonte elegível, justificativa e consenso dentro da família deduplicada.
+Itens anteriores permanecem não classificados, sem crédito retroativo.
+O novo lote inclui 38 questões objetivas autorais de dinâmica newtoniana,
+duas aulas e quatro questões abertas com rubricas, todas em rascunho.
+As classificações são propostas editoriais, não certificações oficiais;
+a auditoria não concede crédito pelo simples carregamento do seed.
+Total de rascunhos sem publicação automática: 152 questões objetivas,
+39 materiais editoriais, 30 cartões e três matrizes.
+TypeScript validado localmente; execução de regressão PostgreSQL/navegador
+do novo lote delegada ao workflow remoto, ainda sem resultado no momento
+deste registro. C01, C04 e C06 não aprovados.

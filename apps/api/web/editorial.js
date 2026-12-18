@@ -54,6 +54,7 @@ function draw(entry) {
   byId("preview").hidden = false;
   const content = byId("blocks");
   content.replaceChildren();
+  if(editorial&&entry.kind==="open_question")content.append(node("p","Nível: "+entry.academic_level+" · "+(entry.level_reason??"")));
   for (const block of entry.blocks ?? []) {
     const group = node("section");
     group.append(node("h3", titles[block.kind]));
@@ -167,7 +168,7 @@ function addBlock(kind, existing = {}) {
   group.dataset.kind = kind;
   group.append(node("legend", titles[kind]));
   if(kind==="media_license"){
-    const label=node("label","Licença");const control=node("select");control.name="body";control.required=true;
+    const label=node("label","Licença");const control=node("select");control.name="body";control.required=true;control.setAttribute("aria-label","Licença");
     control.append(makeOption("","Selecione uma licença comprovada"),...mediaLicenses.map(v=>makeOption(v,v)));control.value=existing.body??"";label.append(control);group.append(label);
   }else blockInput(group, "body", "Conteúdo", kind==="resource_checked"?"date":"textarea", existing.body, 8000);
   if (["figure", "reference", "external_link"].includes(kind)) {
@@ -191,6 +192,7 @@ function openDraft(entry) {
   if (entry) draft.elements.skill.value = entry.skill_id;
   draft.elements.skill.disabled = Boolean(entry);
   const isQuestion = kind === "open_question";
+  byId("question-level-field").hidden=!isQuestion;draft.elements.level.value=entry?.academic_level??"unclassified";draft.elements.levelReason.value=entry?.level_reason??"";
   byId("family-field").hidden = !isQuestion;
   byId("purpose-field").hidden=!isQuestion;draft.elements.purpose.value=entry?.assessment_purpose??"formative";draft.elements.purpose.disabled=Boolean(entry);
   draft.elements.family.required = isQuestion;
@@ -239,7 +241,7 @@ draft.addEventListener("submit", async (event) => {
     const fields = new URLSearchParams({
       operation: "save", id: activeDraft?.id ?? "", kind: activeDraft?.kind ?? kinds.value,
       title: draft.elements.title.value, skill: activeDraft?.skill_id ?? draft.elements.skill.value,
-      family: activeDraft?.family ?? draft.elements.family.value, purpose:activeDraft?.assessment_purpose??draft.elements.purpose.value,count: groups.length,
+      family: activeDraft?.family ?? draft.elements.family.value, purpose:activeDraft?.assessment_purpose??draft.elements.purpose.value,count: groups.length,level:draft.elements.level.value,levelReason:draft.elements.levelReason.value,
     });
     for (const [index, group] of groups.entries()) {
       fields.set("block." + index + ".kind", group.dataset.kind);

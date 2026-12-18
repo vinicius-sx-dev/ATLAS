@@ -33,7 +33,7 @@
 <label for="draft-skill">Habilidade</label><select id="draft-skill" name="skill" required></select>
 <label id="family-field" hidden>Família da questão <input name="family" pattern="[a-z0-9\-]+" maxlength="120"></label>
 <label id="purpose-field" hidden>Finalidade da questão<select name="purpose"><option value="formative">Prática formativa</option><option value="independent_reasoning">Avaliação independente reservada</option></select></label>
-<div id="draft-blocks"></div>
+<fieldset id="question-level-field" hidden><legend>Classificação acadêmica</legend><label>Nível acadêmico<select name="level"><option value="unclassified">Não classificado</option><option value="secondary">Ensino médio</option><option value="higher_education">Graduação</option><option value="military_advanced">Avançado/militar</option><option value="civil_service">Concurso</option></select></label><label>Justificativa do nível<textarea name="levelReason" maxlength="1000"></textarea></label></fieldset><div id="draft-blocks"></div>
 <label>Adicionar seção <select id="block-type"></select></label>
 <button type="button" id="add-block">Adicionar seção</button>
 <p id="draft-error" role="alert"></p>
