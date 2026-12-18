@@ -36,3 +36,15 @@ mesmo simulado, entrega e 88 itens em branco quando dois foram
 respondidos. Não é revisão pedagógica independente. Evidências:
 [evidencias/enem-day2/seed.log.txt](evidencias/enem-day2/seed.log.txt) e
 [evidencias/enem-day2/browser.log.txt](evidencias/enem-day2/browser.log.txt).
+
+## Chance e probabilidade — ENEM H28
+
+38 questões de quatro opções, famílias distintas e soluções, em seis
+pools separados (3 diagnóstico, 8 prática, 8 check, 8 proficiência, 8
+retenção e 3 simulado); duas lições com exemplos, fórmulas, limites do
+modelo, atividades visuais e referência OpenStax Introductory Statistics
+2e capítulo 3; quatro questões discursivas independentes, cada uma com
+rubrica de 100 pontos. Todas as situações numéricas são experimentos
+matemáticos explicitamente hipotéticos. Não há alegação de calibração.
+O seed não publica nenhum item. Teste PostgreSQL em banco descartável:
+[seed e transições editoriais](evidencias/probability-bank/seed.log.txt).

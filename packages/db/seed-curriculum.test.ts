@@ -46,19 +46,19 @@ test('official-source curriculum drafts load idempotently with distinct phases a
   const replay=await seedCurriculum(pool,author);
   assert.deepEqual(replay,{created:0,matrices:6,publishedBySeed:0});
   assert.deepEqual((await pool.query(`SELECT m.objective,m.phase,count(ms.skill_id)::int AS skills FROM curriculum_matrix m JOIN curriculum_matrix_skill ms ON ms.matrix_id=m.id GROUP BY m.id ORDER BY m.phase`)).rows,counts.rows);
-  assert.deepEqual(await seedContent(pool,author),{created:100,materials:100,publishedBySeed:0});
-  assert.deepEqual(await seedContent(pool,author),{created:0,materials:100,publishedBySeed:0});
+  assert.deepEqual(await seedContent(pool,author),{created:106,materials:106,publishedBySeed:0});
+  assert.deepEqual(await seedContent(pool,author),{created:0,materials:106,publishedBySeed:0});
   assert.equal((await pool.query("SELECT count(*)::int n FROM editorial_revision WHERE state='published'")).rows[0].n,0);
-  assert.deepEqual((await pool.query("SELECT kind,count(*)::int n FROM editorial_entry GROUP BY kind ORDER BY kind")).rows,[{kind:"diagram",n:20},{kind:"lesson",n:5},{kind:"open_question",n:25},{kind:"reading",n:10},{kind:"resource",n:30},{kind:"video",n:10}]);
+  assert.deepEqual((await pool.query("SELECT kind,count(*)::int n FROM editorial_entry GROUP BY kind ORDER BY kind")).rows,[{kind:"diagram",n:20},{kind:"lesson",n:7},{kind:"open_question",n:29},{kind:"reading",n:10},{kind:"resource",n:30},{kind:"video",n:10}]);
   assert.deepEqual(await seedFlashcards(pool,author),{created:100,cards:100,publishedBySeed:0});
   assert.deepEqual(await seedFlashcards(pool,author),{created:0,cards:100,publishedBySeed:0});
   assert.equal((await pool.query("SELECT count(*)::int n FROM flashcard WHERE published_at IS NOT NULL")).rows[0].n,0);
-  assert.equal((await pool.query("SELECT count(*)::int n FROM editorial_entry WHERE assessment_purpose='independent_reasoning'")).rows[0].n,16);
-  assert.deepEqual(await seedObjectives(pool,author),{created:290,items:290,publishedBySeed:0});
-  assert.deepEqual(await seedObjectives(pool,author),{created:0,items:290,publishedBySeed:0});
+  assert.equal((await pool.query("SELECT count(*)::int n FROM editorial_entry WHERE assessment_purpose='independent_reasoning'")).rows[0].n,20);
+  assert.deepEqual(await seedObjectives(pool,author),{created:328,items:328,publishedBySeed:0});
+  assert.deepEqual(await seedObjectives(pool,author),{created:0,items:328,publishedBySeed:0});
   assert.equal((await pool.query("SELECT count(*)::int n FROM diagnostic_item WHERE published_at IS NOT NULL")).rows[0].n,0);
   const objectiveCounts=await pool.query("SELECT s.code,i.purpose,count(*)::int n,count(DISTINCT i.family)::int families FROM diagnostic_item i JOIN curriculum_skill s ON s.id=i.skill_id WHERE cardinality(i.options)=4 GROUP BY s.code,i.purpose ORDER BY s.code,i.purpose");
-  assert.equal(objectiveCounts.rowCount,24);
+  assert.equal(objectiveCounts.rowCount,30);
   for(const row of objectiveCounts.rows){assert.equal(row.n,["simulation","diagnostic"].includes(row.purpose)?3:8);assert.equal(row.families,row.n);}
   const full=await pool.query("SELECT s.subject,count(*)::int n,count(DISTINCT i.family)::int families FROM diagnostic_item i JOIN curriculum_skill s ON s.id=i.skill_id WHERE i.purpose='simulation' AND cardinality(i.options)=5 GROUP BY s.subject ORDER BY s.subject");
   assert.equal(full.rowCount,5);for(const row of full.rows){const expected=row.subject==="Matemática"?57:row.subject==="Ciências da Natureza"?45:12;assert.equal(row.n,expected);assert.equal(row.families,expected);}
@@ -70,10 +70,17 @@ test('official-source curriculum drafts load idempotently with distinct phases a
   assert.deepEqual(await seedHistorical(pool,author),{created:0,records:3,publishedBySeed:0});
   assert.equal((await pool.query("SELECT count(*)::int n FROM historical_exam WHERE published_at IS NOT NULL")).rows[0].n,0);
   const rubrics=await pool.query("SELECT b.entry_id,sum(b.points)::int total FROM editorial_block b WHERE b.kind='rubric' GROUP BY b.entry_id");
-  assert.equal(rubrics.rowCount,25);assert.ok(rubrics.rows.every(r=>r.total===100));
+  assert.equal(rubrics.rowCount,29);assert.ok(rubrics.rows.every(r=>r.total===100));
   // Only in this disposable test database: exercise the real editorial transition.
   const {rows:[owner]}=await pool.query("SELECT id,role FROM atlas_user WHERE email=$1",[author]);
   const {rows:[reviewer]}=await pool.query("INSERT INTO atlas_user(email,password_hash,verified_at,role) VALUES('reviewer@example.test','fixture-only',now(),'reviewer') RETURNING id,role");
+  // Review dedicated chance bank solely in this disposable database, including full lesson layout.
+  const {rows:probabilityMaterials}=await pool.query("SELECT e.id,e.kind FROM editorial_entry e JOIN curriculum_skill s ON s.id=e.skill_id WHERE s.code='ENEM-MT-28'");
+  assert.equal(probabilityMaterials.length,6);
+  for(const material of probabilityMaterials){await editorialAction(pool,owner,material.id,1,"submit");await editorialAction(pool,reviewer,material.id,1,"publish");if(material.kind==="lesson")assert.ok(await readEditorial(pool,material.id));await editorialAction(pool,owner,material.id,1,"retire");}
+  const {rows:probabilityItems}=await pool.query("SELECT id FROM diagnostic_item WHERE family LIKE 'prob-obj-%'");
+  assert.equal(probabilityItems.length,38);
+  console.log(JSON.stringify({event:"probability_seed_inventory",fixtureDatabase:true,objectiveDrafts:38,lessons:2,independentOpen:4,productionPublications:0}));
   // The 30 external links have complete independent-review metadata and
   // remain invisible until explicit publication. Publish only in this disposable DB.
   const {rows:resources}=await pool.query("SELECT id FROM editorial_entry WHERE kind='resource' ORDER BY id");

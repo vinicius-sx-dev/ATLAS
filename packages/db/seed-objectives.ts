@@ -6,11 +6,13 @@ import {objectiveStatistics} from "./seeds/objetivas-estatistica.ts";
 import {objectiveDynamics} from "./seeds/objetivas-dinamica.ts";
 import {itaPhase1Drafts} from "./seeds/objetivas-ita-fase1.ts";
 import {enemDay2Drafts} from "./seeds/objetivas-enem-dia2.ts";
+import {objectiveProbability} from "./seeds/objetivas-probabilidade.ts";
 const banks=[
  {code:"ENEM-MT-16",prefix:"prop-obj-",stablePrefix:"",source:"https://openstax.org/books/elementary-algebra-2e/pages/8-9-use-direct-and-inverse-variation",rows:objectiveProportion},
  {code:"ENEM-MT-19",prefix:"afim-obj-",stablePrefix:"linear:",source:"https://openstax.org/books/college-algebra-2e/pages/4-2-modeling-with-linear-functions",rows:objectiveLinear},
  {code:"ENEM-MT-27",prefix:"estat-obj-",stablePrefix:"statistics:",source:"https://openstax.org/books/introductory-statistics-2e/pages/2-formula-review",rows:objectiveStatistics},
  {code:"ITA-FIS-04",prefix:"dinamica-obj-",stablePrefix:"dynamics:",source:"https://openstax.org/books/university-physics-volume-1/pages/5-summary",rows:objectiveDynamics},
+ {code:"ENEM-MT-28",prefix:"prob-obj-",stablePrefix:"probability:",source:"https://openstax.org/books/introductory-statistics-2e/pages/3-formula-review",rows:objectiveProbability},
  ...[...new Set(itaPhase1Drafts.map(r=>r.skill))].map(code=>({code,prefix:"ita-phase1-",stablePrefix:"ita2027-phase1:",source:"https://www.vestibular.ita.br/instrucoes/edital_2027.pdf",rows:itaPhase1Drafts.filter(r=>r.skill===code)})),
  ...[...new Set(enemDay2Drafts.map(r=>r.skill))].map(code=>({code,prefix:"enem-day2-",stablePrefix:"enem2026-day2:",source:"https://download.inep.gov.br/download/enem/matriz_referencia.pdf",rows:enemDay2Drafts.filter(r=>r.skill===code)}))
 ];

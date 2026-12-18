@@ -634,3 +634,15 @@ C01/C04/C06 continuam reprovados; nem o volume, nem cobertura integral,
 nem as formas discursivas institucionais foram concluídos. 7/10 é a
 última avaliação global comprovada, sujeita a nova regressão integral
 deste código.
+
+### Expansão de cobertura — ENEM H28
+
+Adicionadas 38 objetivas originais para diagnóstico, prática, checks,
+proficiência, retenção e simulação; duas lições e quatro discursivas
+com rubricas analíticas. Inventário de rascunhos: 328 objetivas, 29
+abertas (357 candidatos), sete lições. PostgreSQL 17.5 em DB limpo:
+seed idempotente e transições de publicação/retirada das seis peças
+editoriais em banco isolado; [log](evidencias/probability-bank/seed.log.txt).
+Não equivale a aprovação independente. Ainda faltam 443 candidatos
+para a meta numérica de 800 mesmo antes de deduplicação e revisão e 93
+lições para a meta de 100; lacunas de escopo e formatos permanecem.
