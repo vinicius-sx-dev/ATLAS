@@ -109,17 +109,17 @@ A publicação em banco descartável verifica a estrutura e a cobertura
 destes dois tipos; não equivale à revisão pedagógica independente.
 Ainda faltam pools objetivos operacionais por habilidade.
 
-### Banco operacional Português ITA: morfologia, sintaxe e semântica
+### Banco operacional Português ITA: seis habilidades
 
-`objetivas-portugues.ts` acrescenta 114 itens distintos (38 por skill,
-ITA-POR-01/02/03); cada um tem enunciado e quatro alternativas originais,
+`objetivas-portugues.ts` acrescenta 228 itens distintos (38 por skill,
+ITA-POR-01 a 06); cada um tem enunciado e quatro alternativas originais,
 justificativa, finalidade, dimensão e dificuldade proposta. Por skill:
 3 diagnósticos, 8 práticas, 8 avaliações de módulo, 8 de proficiência,
 8 de retenção e 3 simulados parciais. Os 15 itens da prova mista ITA
 permanecem em famílias distintas e não entram nesses pools. A referência
 curricular é o Anexo D do edital ITA 2027, não uma reprodução de provas.
-O teste PostgreSQL publica somente em banco descartável, valida os
-96 slots reais de quatro formulários, sem famílias reutilizadas,
+Os itens sobre obras nomeadas registram links bibliográficos da ABL e da Biblioteca Nacional. O teste PostgreSQL publica somente em banco descartável, valida os
+192 slots reais de quatro formulários, sem famílias reutilizadas,
 e verifica ausência de duplicatas/cross-pool no inventário publicado.
 A auditoria v6 aplica a mesma política de distribuição de dificuldade
 e dimensão do seletor real de avaliações. Oito itens quaisquer não

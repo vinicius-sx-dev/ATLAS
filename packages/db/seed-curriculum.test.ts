@@ -57,8 +57,8 @@ test('official-source curriculum drafts load idempotently with distinct phases a
   assert.deepEqual(await seedFlashcards(pool,author),{created:0,cards:100,publishedBySeed:0});
   assert.equal((await pool.query("SELECT count(*)::int n FROM flashcard WHERE published_at IS NOT NULL")).rows[0].n,0);
   assert.equal((await pool.query("SELECT count(*)::int n FROM editorial_entry WHERE assessment_purpose='independent_reasoning'")).rows[0].n,38);
-  assert.deepEqual(await seedObjectives(pool,author),{created:457,items:457,publishedBySeed:0});
-  assert.deepEqual(await seedObjectives(pool,author),{created:0,items:457,publishedBySeed:0});
+  assert.deepEqual(await seedObjectives(pool,author),{created:571,items:571,publishedBySeed:0});
+  assert.deepEqual(await seedObjectives(pool,author),{created:0,items:571,publishedBySeed:0});
   assert.equal((await pool.query("SELECT count(*)::int n FROM diagnostic_item WHERE published_at IS NOT NULL")).rows[0].n,0);
   assert.deepEqual(await seedWrittenExams(pool,author),{created:4,blueprints:4,publishedBySeed:0});
   assert.deepEqual(await seedWrittenExams(pool,author),{created:0,blueprints:4,publishedBySeed:0});
@@ -71,10 +71,10 @@ test('official-source curriculum drafts load idempotently with distinct phases a
   const {rows:[overlap]}=await pool.query("SELECT id,prompt,options,correct_index,solution FROM diagnostic_item WHERE family='prob-obj-pelo-menos-uma'");
   const oldOptions=["3/8","1/8","3/4"];oldOptions.splice(overlap.correct_index,0,"7/8");
   await pool.query("UPDATE diagnostic_item SET prompt=$2,options=$3,solution=$4 WHERE id=$1",[overlap.id,"Uma moeda justa é lançada três vezes independentemente. Qual a chance de pelo menos uma cara?",oldOptions,"O complemento é nenhuma cara, probabilidade (1/2)³=1/8; então 7/8."]);
-  assert.deepEqual(await seedObjectives(pool,author),{created:0,items:457,publishedBySeed:0});
+  assert.deepEqual(await seedObjectives(pool,author),{created:0,items:571,publishedBySeed:0});
   assert.deepEqual((await pool.query("SELECT id,prompt,options,correct_index,solution FROM diagnostic_item WHERE id=$1",[overlap.id])).rows[0],overlap);
   const objectiveCounts=await pool.query("SELECT s.code,i.purpose,count(*)::int n,count(DISTINCT i.family)::int families FROM diagnostic_item i JOIN curriculum_skill s ON s.id=i.skill_id WHERE cardinality(i.options)=4 GROUP BY s.code,i.purpose ORDER BY s.code,i.purpose");
-  assert.equal(objectiveCounts.rowCount,48);
+  assert.equal(objectiveCounts.rowCount,66);
   for(const row of objectiveCounts.rows){assert.equal(row.n,["simulation","diagnostic"].includes(row.purpose)?3:8);assert.equal(row.families,row.n);}
   const full=await pool.query("SELECT s.subject,count(*)::int n,count(DISTINCT i.family)::int families FROM diagnostic_item i JOIN curriculum_skill s ON s.id=i.skill_id WHERE i.purpose='simulation' AND cardinality(i.options)=5 GROUP BY s.subject ORDER BY s.subject");
   assert.equal(full.rowCount,5);for(const row of full.rows){const expected=row.subject==="Matemática"?57:row.subject==="Ciências da Natureza"?45:12;assert.equal(row.n,expected);assert.equal(row.families,expected);}
@@ -201,11 +201,11 @@ test('official-source curriculum drafts load idempotently with distinct phases a
   const porCoverage=(await contentAudit(pool)).perSkill.filter(s=>s.code.startsWith("ITA-POR-")||s.code.startsWith("ITA-RED-"));
   assert.equal(porCoverage.length,9);assert.ok(porCoverage.every(s=>s.lessons===1&&s.questionPools.independent_reasoning===2));
   const {rows:operationalPortuguese}=await pool.query("SELECT id FROM diagnostic_item WHERE family LIKE 'por-operational-%'");
-  assert.equal(operationalPortuguese.length,114);
+  assert.equal(operationalPortuguese.length,228);
   for(const item of operationalPortuguese)await publishDiagnosticItem(pool,reviewer,item.id);
   const operationalAudit=await contentAudit(pool);
-  const completedPortuguese=operationalAudit.perSkill.filter(s=>["ITA-POR-01","ITA-POR-02","ITA-POR-03"].includes(s.code));
-  assert.equal(completedPortuguese.length,3);
+  const completedPortuguese=operationalAudit.perSkill.filter(s=>s.code.startsWith("ITA-POR-"));
+  assert.equal(completedPortuguese.length,6);
   assert.ok(completedPortuguese.every(s=>s.lessons===1&&s.deficits.length===0&&s.questionPools.independent_reasoning===2&&s.questionPools.diagnostic===3&&s.questionPools.practice===8&&s.questionPools.module_check===8&&s.questionPools.proficiency===8&&s.questionPools.retention===8));
   const selector=await pool.connect();
   try{
@@ -213,15 +213,15 @@ test('official-source curriculum drafts load idempotently with distinct phases a
    const reserved=new Set<string>();
    for(const kind of ["practice","module_check","proficiency","retention"] as const){
     const form=await selectAssessmentItems(selector,student.id,kind,completedPortuguese.map(s=>s.id));
-    assert.equal(form.length,24);
+    assert.equal(form.length,48);
     for(const item of form){assert.ok(!reserved.has(item.family));reserved.add(item.family);}
    }
-   assert.equal(reserved.size,96);
+   assert.equal(reserved.size,192);
    await selector.query("ROLLBACK");
   }finally{selector.release();}
   assert.equal(operationalAudit.exactDuplicates.length,0);
   assert.equal(operationalAudit.crossPoolGroups.length,0);
-  console.log(JSON.stringify({event:"portuguese_operational_pool_validation",fixtureDatabase:true,questions:114,skills:completedPortuguese.map(s=>({code:s.code,pools:s.questionPools,deficits:s.deficits})),productionPublications:0}));
+  console.log(JSON.stringify({event:"portuguese_operational_pool_validation",fixtureDatabase:true,questions:228,skills:completedPortuguese.map(s=>({code:s.code,pools:s.questionPools,deficits:s.deficits})),productionPublications:0}));
   const {rows:writtenItems}=await pool.query("SELECT id FROM editorial_entry WHERE assessment_purpose='institutional_written'");
   for(const item of writtenItems){await editorialAction(pool,owner,item.id,1,"submit");await editorialAction(pool,reviewer,item.id,1,"publish");}
   const {rows:[writtenGoal]}=await pool.query("INSERT INTO student_goal(user_id,matrix_id,target_date) VALUES($1,$2,current_date+30) RETURNING id",[student.id,secondPhase.id]);
