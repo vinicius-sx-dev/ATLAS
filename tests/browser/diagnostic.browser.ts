@@ -52,7 +52,10 @@ test('diagnostic editorial review, scope, mobile/desktop response divergence, mi
    const denied=await editor.context().request.post(new URL('/api/v1/editorial/diagnostic',publicUrl).href,{headers:{origin:publicUrl.origin},form:{operation:'publish',id:row.id}});
    assert.equal(denied.status(),403);
    await reviewer.goto(new URL('/editorial/diagnostico',publicUrl).href);
-   await reviewer.getByRole('button',{name:'Publicar após revisão'}).click();
+   await reviewer.getByLabel('Buscar itens').fill('anchor-'+key);
+   await reviewer.getByRole('button',{name:'Buscar',exact:true}).click();
+   await reviewer.getByText('Âncora teste',{exact:true}).waitFor();
+   await reviewer.locator('#items article').filter({hasText:'anchor-'+key}).getByRole('button',{name:'Publicar após revisão'}).click();
    await reviewer.getByText('Publicado',{exact:true}).waitFor();
    // Other reviewed test questions: equal duration, different difficulty, and outside scope.
    for(const [target,difficulty,prompt] of [[skill,1,'Fundamento teste'],[skill,3,'Transferência teste'],[other,2,'Fora teste']] as const){

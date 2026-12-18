@@ -97,3 +97,14 @@ do objetivo da segunda fase e a última tentativa ITA 2027 da primeira
 fase da mesma conta. Uma tentativa ativa ou correção pendente não é
 substituída por uma anterior nem tratada como zero. A média só existe
 quando as quatro sessões e a primeira fase estiverem resolvidas.
+
+### Teoria e raciocínio independente de Português e Redação
+`portugues-licoes.ts` acrescenta 9 lições autorais — uma por habilidade
+ITA-POR-01–06 e ITA-RED-01–03 — e 18 problemas abertos (duas famílias
+inéditas por habilidade), separados do simulado institucional. Incluem
+objetivos, pré-requisitos, explicações, exemplos, recuperação e rubricas de
+100 pontos, com fonte oficial curricular e referências bibliográficas
+complementares. O acervo não reproduz questões de provas ou livros.
+A publicação em banco descartável verifica a estrutura e a cobertura
+destes dois tipos; não equivale à revisão pedagógica independente.
+Ainda faltam pools objetivos operacionais por habilidade.
