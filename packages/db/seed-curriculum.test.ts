@@ -46,10 +46,10 @@ test('official-source curriculum drafts load idempotently with distinct phases a
   const replay=await seedCurriculum(pool,author);
   assert.deepEqual(replay,{created:0,matrices:6,publishedBySeed:0});
   assert.deepEqual((await pool.query(`SELECT m.objective,m.phase,count(ms.skill_id)::int AS skills FROM curriculum_matrix m JOIN curriculum_matrix_skill ms ON ms.matrix_id=m.id GROUP BY m.id ORDER BY m.phase`)).rows,counts.rows);
-  assert.deepEqual(await seedContent(pool,author),{created:39,materials:39,publishedBySeed:0});
-  assert.deepEqual(await seedContent(pool,author),{created:0,materials:39,publishedBySeed:0});
+  assert.deepEqual(await seedContent(pool,author),{created:66,materials:66,publishedBySeed:0});
+  assert.deepEqual(await seedContent(pool,author),{created:0,materials:66,publishedBySeed:0});
   assert.equal((await pool.query("SELECT count(*)::int n FROM editorial_revision WHERE state='published'")).rows[0].n,0);
-  assert.deepEqual((await pool.query("SELECT kind,count(*)::int n FROM editorial_entry GROUP BY kind ORDER BY kind")).rows,[{kind:"diagram",n:2},{kind:"lesson",n:5},{kind:"open_question",n:25},{kind:"reading",n:2},{kind:"resource",n:3},{kind:"video",n:2}]);
+  assert.deepEqual((await pool.query("SELECT kind,count(*)::int n FROM editorial_entry GROUP BY kind ORDER BY kind")).rows,[{kind:"diagram",n:2},{kind:"lesson",n:5},{kind:"open_question",n:25},{kind:"reading",n:2},{kind:"resource",n:30},{kind:"video",n:2}]);
   assert.deepEqual(await seedFlashcards(pool,author),{created:100,cards:100,publishedBySeed:0});
   assert.deepEqual(await seedFlashcards(pool,author),{created:0,cards:100,publishedBySeed:0});
   assert.equal((await pool.query("SELECT count(*)::int n FROM flashcard WHERE published_at IS NOT NULL")).rows[0].n,0);
@@ -74,6 +74,21 @@ test('official-source curriculum drafts load idempotently with distinct phases a
   // Only in this disposable test database: exercise the real editorial transition.
   const {rows:[owner]}=await pool.query("SELECT id,role FROM atlas_user WHERE email=$1",[author]);
   const {rows:[reviewer]}=await pool.query("INSERT INTO atlas_user(email,password_hash,verified_at,role) VALUES('reviewer@example.test','fixture-only',now(),'reviewer') RETURNING id,role");
+  // The 30 external links have complete independent-review metadata and
+  // remain invisible until explicit publication. Publish only in this disposable DB.
+  const {rows:resources}=await pool.query("SELECT id FROM editorial_entry WHERE kind='resource' ORDER BY id");
+  assert.equal(resources.length,30);
+  assert.equal((await contentAudit(pool)).metrics.find(m=>m.metric==="reviewed_external_resources_verified")?.actual,0);
+  for(const r of resources){
+   assert.equal(await readEditorial(pool,r.id),null);
+   await editorialAction(pool,owner,r.id,1,"submit");
+   await editorialAction(pool,reviewer,r.id,1,"publish");
+   assert.ok(await readEditorial(pool,r.id));
+  }
+  assert.equal((await contentAudit(pool)).metrics.find(m=>m.metric==="reviewed_external_resources_verified")?.actual,30);
+  for(const r of resources)await editorialAction(pool,owner,r.id,1,"retire");
+  assert.equal((await contentAudit(pool)).metrics.find(m=>m.metric==="reviewed_external_resources_verified")?.actual,0);
+  console.log(JSON.stringify({event:"external_resource_inventory",drafts:30,distinctReviewedFixture:30,productionPublications:0,retiredFixture:30}));
   const {rows:[asset]}=await pool.query("SELECT e.id,e.skill_id,r.title FROM editorial_entry e JOIN editorial_revision r ON e.id=r.entry_id WHERE e.kind='diagram' ORDER BY r.title LIMIT 1");
   const original=initialMedia.find(m=>m.title===asset.title)!;
   const draft=await saveEditorial(pool,owner,{kind:"diagram",skill:asset.skill_id,title:asset.title+" — duplicado",blocks:original.blocks});

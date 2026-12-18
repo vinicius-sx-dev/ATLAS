@@ -509,3 +509,26 @@ retry e fallback ao Docker Hub oficial, sem mudar as versões dos serviços.
 Não se atribui sucesso ao run falho.
 C01/C04/C06 permanecem reprovados; C10 requer nova confirmação de CI e
 clone limpo para o SHA posterior. Não houve aprovação editorial real.
+
+### Curadoria bibliográfica — 30 candidatos externos
+
+27 recursos novos, total de 30 títulos/volumes distintos em rascunho,
+cada um com autoria, edição/data, idioma, nível, acesso, URL oficial,
+data de consulta e orientação contextual própria. Os prefácios da
+[OpenStax](https://openstax.org/) confirmam os metadados; são links, não
+cópias dos livros. A licença não comercial e restrições de uso de conteúdo
+em IA não são interpretadas como autorização de redistribuição ou ingestão
+para treinamento. Obras introdutórias em inglês são complementos, não
+substitutos de fontes brasileiras nem de aulas internas; devem passar
+por revisão de adequação curricular. Alguns percursos alternativos
+sobrepõem assuntos e estão identificados como alternativas.
+
+PostgreSQL limpo 3/3: 30 recursos em rascunho e zero publicados; execução
+isolada do workflow de todos os 30 com autores/revisores de teste, auditor
+conta 30 links distintos após publicação e volta a zero após retirada.
+Reexecução de seed não duplica registros. Chromium real 1/1: workflow
+editorial estruturado. [Log DB](evidencias/resource-30/db.log.txt) ·
+[Log navegador](evidencias/resource-30/browser.log.txt). A primeira
+tentativa após término da sessão PostgreSQL falhou por conexão recusada;
+o teste foi reexecutado integralmente com servidor ativo. Nenhuma
+publicação de produção ou confirmação humana real foi criada.
