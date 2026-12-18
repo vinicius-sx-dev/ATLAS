@@ -572,3 +572,49 @@ C01/C04/C06 mantêm REPROVADO por cobertura das habilidades, escassez
 de lições e questões, formatos mistos, matrizes e revisão independente.
 C02/C03/C05/C07/C08/C09/C10 possuem validação técnica nos SHAs acima;
 não é release. O SHA de execução mais recente deve ser revalidado.
+
+## Autoavaliação atualizada — implementação 89f2d96 (não release)
+
+SHA de código: `89f2d96269d70a2bf7ad0387ff385c9d645b59eb`.
+Clone novamente em `/tmp/atlas-clean-build`, a partir do remoto, 72
+dependências instaladas com lockfile congelado em store novo, TypeScript
+sem erro, banco novo com 40 migrations, replay zero. Testes Node: 37,
+34 pass, 0 fail, 3 skips condicionais (seed, backup e Poppler); seed
+reexecutado explicitamente, 1/1. Chromium real: 18, 17 pass, 0 fail,
+1 skip de Firefox nativo; jornada real desktop/mobile, zero erros de
+console e requisições inesperadas nos casos instrumentados. Direito de
+reprodução das provas históricas não inferido. CI da implementação:
+[50210980347](https://github.com/vinicius-sx-dev/ATLAS/actions/runs/50210980347) confirmado success nos três jobs: checks 154855147587, Compose 154855147699, PyTorch 154855147285. No CI: Chromium/Firefox 18/18, zero skips, restore autenticado e Poppler confirmados. [Extrato do log remoto](evidencias/89f2d96/ci-checks-excerpt.log.txt).
+
+| Critério | Estado | Evidência e limitação atual |
+|---|---|---|
+| C01 | REPROVADO | Seed real idempotente, seis candidatos de matriz ENEM/ITA, API/DB de escopo; faltam revisão real, retificações, profundidade e cobertura integral. |
+| C02 | APROVADO | SMTP loopback, tokens, scheduler e push nativo no CI deste SHA; credenciais externas não são necessárias para aceite local. |
+| C03 | APROVADO | BKT/FSRS e PyTorch DKT/AKT testados, priors e cold start documentados; não calibrado para população Atlas. |
+| C04 | REPROVADO | DAG, gate, pools, reforço, prova inédita, retenção/opt-out e formatos completos objetivamente verificados; faltam composição mista/discursiva e cobertura suficiente. |
+| C05 | APROVADO | Calendário persistente e responsivo, PC/toque/teclado, estados; navegador real e API. |
+| C06 | REPROVADO | CMS, revisão, direitos, catálogo e gate vinculados ao digest; metas pedagógicas e revisão humana independente não concluídas. |
+| C07 | APROVADO | Rubrica parcial, fotos reais autorizadas, PDF/texto/fórmula, confirmação e isolamento; harness local. |
+| C08 | APROVADO | Rubricas e reescrita longitudinal, adaptador HTTP local; sem validação de qualidade de provedor externo. |
+| C09 | APROVADO | Tools reais, escopo, confronto com ledger, planejamento determinístico, FSRS e lacunas. |
+| C10 | APROVADO | Clone 89f2d96, replay/seed, testes Chromium; restauração, Poppler, Firefox e Compose no CI vinculados ao SHA, todos success. |
+
+**7/10 aprovados no escopo técnico comprovado, 3 reprovados.** Não
+significa que resta somente um teste humano. O volume mínimo ainda não
+foi atingido: 200 objetivas + 25 abertas autorais (225 candidatos, não
+800 grupos publicados), cinco lições (meta 100); seis rascunhos de
+matrizes em dois processos (meta 20), um blueprint candidato (meta 12);
+100 cartões, 30 obras externas, 20 diagramas, 10 vídeos e 10 leituras
+em rascunho; três links de provas antigas sem autorização de reprodução.
+Nenhuma publicação de produção criada por seed. A execução separada
+do seed limpo duas vezes retornou criação de zero na segunda passagem.
+`content:validate` encerrou com código 1, todos os mínimos de conteúdo
+publicado ainda em zero e cobertura central bloqueada. O gate está
+corretamente fechado; não forjar decisão humana nem permissão autoral.
+
+Evidências: [rebuild](evidencias/89f2d96/rebuild.log.txt),
+[seeds e gate](evidencias/89f2d96/seed-and-gate.log.txt),
+[JSON do gate](evidencias/89f2d96/content-gate.json),
+[hashes](evidencias/89f2d96/SHA256SUMS.txt). As capturas locais são de
+bancos efêmeros com fixtures: apenas evidência de funcionamento do
+software, não qualidade do acervo de produção.

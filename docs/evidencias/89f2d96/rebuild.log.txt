@@ -1,0 +1,134 @@
+89f2d96269d70a2bf7ad0387ff385c9d645b59eb
+Scope: all 5 workspace projects
+✓ Lockfile passes supply-chain policies (verified 6m ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+Packages: +72
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+Progress: resolved 72, reused 0, downloaded 0, added 0
+Progress: resolved 72, reused 0, downloaded 1, added 0
+Packages are hard linked from the content-addressable store to the virtual store.
+  Content-addressable store is at: /tmp/atlas-clean-build-store-89f2d96/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 72, reused 0, downloaded 72, added 72, done
+
+devDependencies:
++ @types/node 24.10.1
++ @types/pg 8.15.6
++ @types/smtp-server 3.5.13
++ @types/ws 8.18.1
++ axe-core 4.10.3
++ pg 8.16.3
++ playwright-core 1.58.2
++ smtp-server 3.18.1
++ typescript 5.9.3
++ ws 8.18.3
+
+Done in 6.8s using pnpm v11.25.0
+$ tsc --noEmit
+pg_ctl: no server running
+pg_ctl: another server might be running; trying to start server anyway
+waiting for server to start.... done
+server started
+$ node migrate.ts
+Schema current. 40 migration(s) applied.
+$ node migrate.ts
+Schema current. 0 migration(s) applied.
+$ node --test --test-concurrency=1
+✔ real HTTP harness exercises vision, embedding, tool calls and bounded retry (155.104117ms)
+✔ disabled integration and rejected production HTTP configuration (0.335154ms)
+✔ real evidence ledger matches source observations, isolates users and preserves unknowns (2327.972701ms)
+✔ rejects cross-matrix skills atomically and enrolls in prerequisites in order (111.84884ms)
+✔ verification GET preserves token, POST enables login and logout revokes session (1790.326999ms)
+✔ hashes credentials with an independent salt and verifies without storing the password (801.514241ms)
+✔ issues independent 256-bit tokens with deterministic storage digests (0.657448ms)
+✔ cross-module gate requires all selected skills of prerequisite module (372.051737ms)
+✔ partial rubric scores retain correct work and enforce anchor bounds (1.561908ms)
+﹣ rasterizes both pages of a PDF fixture using Poppler (0.160932ms) # SKIP
+✔ calendar status follows review evidence and the learner civil day (12.911285ms)
+✔ delivers multipart email to a real loopback SMTP listener (369.36322ms)
+✔ fails closed for insecure production SMTP (0.295664ms)
+✔ registration to SMTP delivery and atomic verification (381.507734ms)
+✔ Web Push adapter sends VAPID-authenticated RFC8291 encrypted payload over verified TLS (84.984101ms)
+✔ review push outbox uses real TLS provider, retry, dedupe and subscription revocation (165.412325ms)
+﹣ authenticated PostgreSQL archive restores fixture identity, artifacts and migration ledger; rejects tampering and nonempty targets (0.565601ms) # SKIP
+✔ cross-format exact duplicate and shared family are counted once, numerical variants flagged (1.253414ms)
+✔ coverage audit reads actual PostgreSQL and does not mistake empty/incomplete corpus for release (24.362075ms)
+✔ the 18 distinct authored diagrams are present with reproducible hashes and assigned skills (8.558814ms)
+﹣ official-source curriculum drafts load idempotently with distinct phases and no automatic publication (0.534974ms) # SKIP
+✔ conditions on the first observation before applying learning (0.721804ms)
+✔ uses the current estimate when one exists, including zero (0.163876ms)
+✔ rejects invalid priors and impossible observations (0.329215ms)
+✔ content review only available after objective minimums, core coverage, provenance and family checks (1.744331ms)
+✔ adds each prerequisite before its dependents exactly once (1.077069ms)
+✔ rejects selection and dependencies outside the supplied matrix (0.441153ms)
+✔ rejects cycles and duplicate IDs (0.128693ms)
+✔ module graph groups subjects, preserves prerequisites and rejects cycles introduced by grouping (0.397828ms)
+✔ diagnostic: missing skills remain unassessed and divergent observations select different difficulty (6.730586ms)
+✔ BKT information is nonnegative and balances fields under equal candidate utility (0.213111ms)
+✔ quota composition reassigns shared families and rejects insufficient independent pools (1.264981ms)
+✔ official objective structures enforce edition, duration and exact section counts (0.9182ms)
+✔ matches the pinned FSRS-6 initial Good reference vector (1.933436ms)
+✔ replays deterministically and reacts differently to retention outcomes (1.355207ms)
+✔ planner prioritizes due reviews, never crosses occupied windows, and is deterministic (8.552334ms)
+✔ global weekly budget is shared across disjoint days, without leaking to another week (0.290327ms)
+ℹ tests 37
+ℹ suites 0
+ℹ pass 34
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 3
+ℹ todo 0
+ℹ duration_ms 9284.140977
+{"event":"external_resource_inventory","drafts":30,"distinctReviewedFixture":30,"productionPublications":0,"retiredFixture":30}
+{"event":"media_inventory","fixture":true,"diagrams":20,"videos":10,"readings":10,"remainingReviewedDiagrams":19,"productionPublications":0}
+{"event":"corpus_gate_incomplete","blocked":true,"staleDigestRejected":true,"approvalRows":0}
+{"event":"authored_ita_seed_form","fixtureDatabase":true,"questions":48,"blank":48,"productionPublications":0}
+{"event":"seed_draft_validation","matrixCounts":[{"objective":"ITA","phase":"Primeira fase","skills":49},{"objective":"ITA","phase":"Primeira fase","skills":49},{"objective":"ENEM","phase":"Prova objetiva — matriz de referência","skills":120},{"objective":"ENEM","phase":"Prova objetiva — matriz de referência","skills":120},{"objective":"ITA","phase":"Segunda fase","skills":55},{"objective":"ITA","phase":"Segunda fase","skills":55}],"seedPublications":0,"replay":0}
+✔ official-source curriculum drafts load idempotently with distinct phases and no automatic publication (1501.80464ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1658.937176
+$ node --test --test-concurrency=1 tests/browser/*.browser.ts
+✔ WCAG automated checks of authenticated student/editorial routes at desktop and mobile widths (26417.58501ms)
+✔ assistant uses actual owner-scoped tools and refuses an injected user ID (821.062483ms)
+✔ verification link works through browser and local SMTP on desktop and mobile (2281.466152ms)
+✔ calendar notes persist across sessions and support drag, keyboard and touch (4389.012947ms)
+✔ independent card versions, first retrieval and FSRS history on desktop and mobile (1822.188073ms)
+✔ diagnostic editorial review, scope, mobile/desktop response divergence, missing evidence and expiry (2659.20543ms)
+{"event":"authored_diagrams_rendered","count":18,"viewports":[1440,320]}
+✔ all authored vector diagrams decode in Chromium at desktop and mobile with accessible titles (647.471651ms)
+✔ editor drafts structured lesson, independent reviewer publishes and student reads (3538.775128ms)
+{"event":"five_option_exam","n":5,"choice":4,"correct_index":4,"duration":19800}
+✔ versioned blueprint, scope, real exam autosave/reload, worker expiry, immutable form and evidence (2558.585614ms)
+✔ photo transcription confirmation and formative partial credit use the real provider protocol (4635.080701ms)
+{"event":"historical_catalog","fixtureDatabase":true,"officialLink":true,"linked":1,"authorized":0,"retired":true}
+✔ historical catalog independent review, official full links, mobile display and distinct rights counts (1329.131586ms)
+{"event":"institutional_format_e2e","fixture":true,"questions":48,"sections":[{"subject":"Matemática","total":12,"correct":1,"blank":11},{"subject":"Física","total":12,"correct":0,"blank":12},{"subject":"Química","total":12,"correct":0,"blank":12},{"subject":"Inglês","total":12,"correct":1,"blank":11}],"mean":0.2777777777777778,"blank":46}
+✔ complete ITA objective format: source, independent review, strict 48-item quotas and mobile result (2023.261794ms)
+Journey encrypted archive restore NOT RUN locally (enable ATLAS_JOURNEY_RESTORE=1 with pg_dump and pg_restore).
+{"event":"journey_privacy","exportRows":98,"artifactReconciled":true,"deleted":true,"sessionRevoked":true}
+{"event":"single_learner_journey","steps":["01-verification","02-empty-profile","02-diagnostic","03-planned","04-lesson","05-photo","06-essay","07-exam","08-proficiency","09-review","10-assistant","11-profile"],"ledger":[{"source_kind":"diagnostic","n":1},{"source_kind":"essay","n":1},{"source_kind":"fsrs","n":1},{"source_kind":"objective","n":25},{"source_kind":"open","n":1}],"errors":0,"unexpectedHttp":0,"axe":"zero detected WCAG A/AA"}
+✔ one real browser learner journey from verified signup to assistant and reconciled ledger (11527.432592ms)
+Web Push native notification unsupported in this Chromium: permission=denied; positive display case NOT RUN.
+✔ independent practice, prerequisite gates, unseen checks, remediation, final and optional maintenance (10735.317952ms)
+✔ deterministic plan reserves due FSRS, prioritizes observed gap, respects calendar and preserves completed lesson (1638.621116ms)
+﹣ native Firefox PushManager opt-in, encrypted Web Push through loopback protocol, notification and revocation (0.613052ms) # SKIP
+{"event":"real_notebook_photo","name":"notebook-legible.jpg","sha":"ab80ab034bd89cd5a8455f3ae90c336fb4abd60c6a2a839f999508163b3c0ca5","viewport":"desktop","uncertain":false,"confirmed":true,"evidence":true}
+{"event":"real_notebook_photo","name":"notebook-occluded.jpg","sha":"3fb5f2ef5c7999ca9d6aa0833eefda360ed34287bf42a091619819129fc280ca","viewport":"mobile","uncertain":true,"confirmed":true,"evidence":true}
+✔ real licensed notebook photographs: bytes preserved, uncertainty confirmation and evidence (1493.352627ms)
+{"event":"combined_proficiency","objective":true,"unseenWrittenFamilies":4,"failedWrittenBlocked":true,"maintenanceAfterReview":4}
+✔ mandatory independent reasoning gate, hidden pool, human-only grade, new family after failure and verified evidence (3287.910375ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 17
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 90136.395829
