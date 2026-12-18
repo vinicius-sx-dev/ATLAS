@@ -33,7 +33,7 @@ async function skills(){
       const label=node('label',''),input=document.createElement('input');
       input.type='checkbox';input.name='skillId';input.value=s.id;label.prepend(input);
       const coverage=node('small',s.coverage.minimumAvailable?'Acervo mínimo publicado':'Lacunas: '+s.coverage.deficits.map(d=>labels[d]??d).join(', '));
-      const content=node('span','');content.className='skill-coverage-label';content.append(node('span',s.subject+' · '+s.title),coverage);label.append(content);fragment.append(label);
+      const row=node('div','');row.className='skill-coverage-label';coverage.id='skill-coverage-'+s.id;input.setAttribute('aria-describedby',coverage.id);label.append(node('span',s.subject+' · '+s.title));row.append(label,coverage);fragment.append(row);
     }
     container.replaceChildren(fragment);button.disabled=false;
   }catch(error){if(generation===skillsGeneration){el('curriculum-coverage').textContent='Não foi possível verificar a cobertura.';throw error;}}

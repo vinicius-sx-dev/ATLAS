@@ -101,4 +101,4 @@ header a { color: inherit; }
 header button:not([type=submit]) { color: #192a26; }
 
 #skills .skill-coverage-label { min-width: 0; overflow-wrap: anywhere; }
-#skills .skill-coverage-label small { display: block; font-weight: 400; margin-top: 3px; }
+#skills .skill-coverage-label small { display: block; font-weight: 400; margin: -3px 0 8px 36px; }
