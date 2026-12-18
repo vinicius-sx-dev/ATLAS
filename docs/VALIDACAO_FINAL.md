@@ -15,7 +15,7 @@
 | C07 | APROVADO | PDF, texto, fórmulas, duas fotos autênticas licenciadas, nota parcial e confirmação; integração local, sem validação externa. |
 | C08 | APROVADO | Rubricas e reescrita longitudinal, integração local comprovada. |
 | C09 | APROVADO | Tools reais, dados conciliados, replanejamento determinístico. |
-| C10 | APROVADO | Clone a27e596 em diretório limpo, 15/15 browser local e CI, restore da jornada real e Compose/PyTorch success. Regressão Firefox corrigida e reexecutada. |
+| C10 | APROVADO | Clone limpo b6df067, 21/22 browser local (1 skip Firefox), zero falhas, três jobs CI aprovados; restore e Firefox já comprovados em rodadas anteriores. Gate editorial permanece bloqueado. |
 
 **7/10 critérios aprovados no escopo técnico já demonstrado.** Não é liberação final nem estado em que reste somente teste humano. A matriz histórica abaixo registra o estado anterior, não substitui esta atualização. A revisão humana real e a expansão técnica/editorial ainda são necessárias.
 
@@ -988,4 +988,4 @@ Não se presume validação externa de SMTP, IA ou visão. O gate editorial
 `content:validate` retornou código 1, como esperado para conteúdo ainda
 não publicado. [Logs e checksums](evidencias/b6df067/).
 [CI do commit corretivo](https://github.com/vinicius-sx-dev/ATLAS/actions/runs/50371193648)
-em execução no momento desta coleta.
+concluído com sucesso após a coleta: jobs `checks`, `knowledge-model` e `compose-smoke` aprovados.
