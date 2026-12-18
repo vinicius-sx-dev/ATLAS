@@ -2,16 +2,16 @@
 
 **SHA de implementação validado anteriormente:** `b6c7726cdc1d979a04c68230cf8a3ab2d882f23c`. Branch [feat/atlas-mvp-rebuild](https://github.com/vinicius-sx-dev/ATLAS/tree/feat/atlas-mvp-rebuild), pushes progressivos confirmados por fetch remoto e igualdade de árvores Git. [Execução GitHub Actions vinculada ao SHA](https://github.com/vinicius-sx-dev/ATLAS/actions/runs/50044976398). Não existe tag de release aprovado.
 
-## Estado atualizado — implementação até 7469ab4
+## Estado atualizado — implementação até 2282a10
 
 | ID | Estado | Evidência e pendência |
 |---|---|---|
 | C01 | REPROVADO | Matrizes candidatas oficiais e proteção de escopo testadas; cobertura e acervo publicado insuficientes, revisão das fontes/retificações pendente. |
 | C02 | APROVADO | SMTP e scheduler real, inscrição Web Push nativa Firefox local e revogação; não alegada entrega externa. |
 | C03 | APROVADO | BKT/FSRS, DKT/AKT, diagnóstico, retificação e registry testados; sem promoção neural não calibrada. |
-| C04 | REPROVADO | DAG, provas inéditas, revisão, reforço e proficiência combinada implementados/testados; quatro sessões ITA segunda fase e duas formas objetivas completas implementadas; faltam os demais formatos e cobertura curricular. |
+| C04 | REPROVADO | DAG, provas inéditas, revisão, reforço e proficiência combinada implementados/testados; quatro sessões ITA segunda fase e duas formas objetivas completas implementadas; 10 habilidades ITA adicionais com pools iniciais completos testados; faltam os demais formatos e cobertura curricular. |
 | C05 | APROVADO | Calendário persistente, estados, mouse/toque/teclado e responsividade. |
-| C06 | REPROVADO | CMS e recursos estruturados; corpus de rascunhos insuficiente (343 objetivas, 78 abertas, 16 lições, 100 cartões, 30 recursos), metas de outros formatos e revisão independente real pendentes. |
+| C06 | REPROVADO | CMS e recursos estruturados; corpus de rascunhos insuficiente (723 objetivas, 82 abertas, 18 lições, 100 cartões, 30 recursos), metas de outros formatos e revisão independente real pendentes. |
 | C07 | APROVADO | PDF, texto, fórmulas, duas fotos autênticas licenciadas, nota parcial e confirmação; integração local, sem validação externa. |
 | C08 | APROVADO | Rubricas e reescrita longitudinal, integração local comprovada. |
 | C09 | APROVADO | Tools reais, dados conciliados, replanejamento determinístico. |
@@ -869,3 +869,48 @@ e revisão das licenças de provas históricas (0 cópias autorizadas; 3 links).
 Esses bloqueios não são exclusivamente testes humanos. A revisão real é
 obrigatória e não pode ser substituída por log de publicação fixture.
 Sem release aprovado, sem nota científica calibrada fictícia.
+
+## Continuação — bancos operacionais ITA, 2282a10
+
+Commits remotos, em ordem, com árvores verificadas localmente:
+- `ee45fe5d83d9e8a43216fdc520b802f56de4f044`: 114 questões das três primeiras habilidades de Português; auditoria v6 compartilha a política de dificuldade e dimensão com o seletor. [CI](https://github.com/vinicius-sx-dev/ATLAS/actions/runs/50294071066) success.
+- `002dd7034e38b818e01f18bcb1e99fa42c986c24`: outras 114 questões, seis habilidades de Português. [CI](https://github.com/vinicius-sx-dev/ATLAS/actions/runs/50295204022) success.
+- `ed4dcb894561b96cf9a5b6db31f50d5d8ef1a5da`: navegador real na jornada de Português, 32 famílias objetivas e duas escritas inéditas em desktop/mobile com conteúdo autoral. [CI](https://github.com/vinicius-sx-dev/ATLAS/actions/runs/50295512382) success.
+- `7fc9f181ecbc8d652a469d1445f0eb4c21cd3e4f`: 114 microtarefas de Redação (não substituem redação discursiva). Nove habilidades com 288 slots reais de prática/avaliações inicializados sem reutilizar famílias. [CI](https://github.com/vinicius-sx-dev/ATLAS/actions/runs/50296662762) success.
+- `2282a107c826e5258388bae222287ec3c1107bc8`: 38 questões, duas lições aprofundadas e quatro problemas de raciocínio independente para ITA-MAT-01. Teste de integração passou sem déficits de pool inicial dessa habilidade. [CI](https://github.com/vinicius-sx-dev/ATLAS/actions/runs/50297593043).
+
+O inventário soma 805 candidatos brutos (723 objetivos + 82 abertos, incluindo a proposta de redação), 18 lições, 100 cartões, 20 diagramas, 10 leituras, 10 vídeos e 30 recursos catalogados. Não se afirma que 805 candidatos equivalham a 800 famílias revisadas e publicadas; nenhuma publicação de produção foi realizada. Os 380 novos itens objetivos e os quatro novos abertos desta continuação foram elaborados individualmente e não são lotes gerados por substituição numérica. Os níveis são classificações editoriais propostas.
+
+Permanece **7/10**. C01/C04/C06 ainda exigem cobertura curricular integral,
+82 lições adicionais no mínimo, pools iniciais nas demais habilidades,
+quantidades/níveis de questões exigidas, 20 processos, 12 simulados
+institucionais completos, licenças de provas históricas e revisão humana
+independente. Os testes em banco descartável não são aprovação humana real,
+nem atestam calibração científica. Não há release.
+
+### Rebuild remoto 2282a10 (18/12/2026)
+
+Clone efetivo em `/tmp/atlas-clean-build`, SHA `2282a107c826e5258388bae222287ec3c1107bc8`.
+Instalação congelada pnpm 11.25.0 com store novo e TypeScript aprovado.
+PostgreSQL limpo: 43 migrations e replay zero; sete seeds executados
+duas vezes (segundas execuções criam zero registros). Nenhuma publicação
+pelos seeds. Testes Node: 39 pass, zero fail, 3 skips locais (Poppler,
+backup/restauração por falta de binários, seed reexecutado separadamente
+com 1/1 aprovado). Chromium real: 21 pass, zero fail, 1 skip Firefox
+nativo, desktop e mobile; o subcaso de restauração criptografada da
+jornada não foi executado localmente. As quatro CIs anteriores deste
+lote terminaram success; a CI deste SHA estava em andamento na coleta.
+
+Auditoria complementar somente dos registros candidatos do autor
+fixture no banco reconstruído: 805 grupos distintos pelo algoritmo
+de família/prompt normalizado, zero duplicata exata, zero candidato
+a variante numérica pelo filtro atual e zero grupo cross-pool.
+Isso não elimina a possibilidade de semelhanças semânticas nem prova
+correção, adequação de nível ou revisão independente. Há 77 grupos
+classificados como militar avançado, nenhum superior ou concurso
+classificado; classificações ainda não revisadas. O gate real
+`content:validate` retornou 1 corretamente (nenhum corpus publicado).
+O mínimo bruto de 800 é alcançado em candidatos, não em produção.
+
+[Evidências e SHA256](evidencias/2282a10/). Nenhuma aprovação adicional
+da matriz é reivindicada.
