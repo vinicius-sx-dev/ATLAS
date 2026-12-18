@@ -2,16 +2,16 @@
 
 **SHA de implementação validado anteriormente:** `b6c7726cdc1d979a04c68230cf8a3ab2d882f23c`. Branch [feat/atlas-mvp-rebuild](https://github.com/vinicius-sx-dev/ATLAS/tree/feat/atlas-mvp-rebuild), pushes progressivos confirmados por fetch remoto e igualdade de árvores Git. [Execução GitHub Actions vinculada ao SHA](https://github.com/vinicius-sx-dev/ATLAS/actions/runs/50044976398). Não existe tag de release aprovado.
 
-## Estado atualizado — implementação até 2282a10
+## Estado atualizado — implementação até b6df067
 
 | ID | Estado | Evidência e pendência |
 |---|---|---|
-| C01 | REPROVADO | Matrizes candidatas oficiais e proteção de escopo testadas; cobertura e acervo publicado insuficientes, revisão das fontes/retificações pendente. |
+| C01 | REPROVADO | Quatro famílias candidatas (ENEM, ITA, MIT 18.01SC histórico, CPNU 2024 Bloco 8), proteção de escopo e lacunas no onboarding testadas; cobertura e publicação insuficientes, revisão independente de fontes/retificações pendente. |
 | C02 | APROVADO | SMTP e scheduler real, inscrição Web Push nativa Firefox local e revogação; não alegada entrega externa. |
 | C03 | APROVADO | BKT/FSRS, DKT/AKT, diagnóstico, retificação e registry testados; sem promoção neural não calibrada. |
-| C04 | REPROVADO | DAG, provas inéditas, revisão, reforço e proficiência combinada implementados/testados; quatro sessões ITA segunda fase e duas formas objetivas completas implementadas; 10 habilidades ITA adicionais com pools iniciais completos testados; faltam os demais formatos e cobertura curricular. |
+| C04 | REPROVADO | DAG, provas inéditas, revisão, reforço e proficiência combinada implementados/testados; quatro sessões ITA segunda fase e duas formas objetivas completas implementadas; 12 habilidades ITA adicionais e duas de graduação/concurso com pools iniciais completos testados; faltam os demais formatos e cobertura curricular. |
 | C05 | APROVADO | Calendário persistente, estados, mouse/toque/teclado e responsividade. |
-| C06 | REPROVADO | CMS e recursos estruturados; corpus de rascunhos insuficiente (723 objetivas, 82 abertas, 18 lições, 100 cartões, 30 recursos), metas de outros formatos e revisão independente real pendentes. |
+| C06 | REPROVADO | CMS e recursos estruturados; corpus de rascunhos insuficiente (875 objetivas, 98 abertas, 27 lições, 100 cartões, 30 recursos), metas de outros formatos e revisão independente real pendentes. |
 | C07 | APROVADO | PDF, texto, fórmulas, duas fotos autênticas licenciadas, nota parcial e confirmação; integração local, sem validação externa. |
 | C08 | APROVADO | Rubricas e reescrita longitudinal, integração local comprovada. |
 | C09 | APROVADO | Tools reais, dados conciliados, replanejamento determinístico. |
@@ -915,3 +915,77 @@ O mínimo bruto de 800 é alcançado em candidatos, não em produção.
 
 [Evidências e SHA256](evidencias/2282a10/). Nenhuma aprovação adicional
 da matriz é reivindicada.
+
+## Continuação — graduação, concurso e cobertura no onboarding (18/12/2026)
+
+Commits enviados e verificados por igualdade das árvores Git e fetch remoto:
+
+- `33425d13f384165d9119937e8270f5ad11012e19`: 76 objetivas e oito
+  discursivas originais, quatro lições, habilidades ITA-MAT-02 e
+  ITA-MAT-05, 64 slots selecionados sem reutilização. O teste passa a
+  auditar todos os candidatos por família/prompt, incluindo quantidade
+  de questões militares avançadas. [CI 50367517566](https://github.com/vinicius-sx-dev/ATLAS/actions/runs/50367517566): success.
+- `41ea4b2ceda67ac4add8ca67a755953a4219d856`: matriz candidata de
+  13 habilidades, curso histórico de graduação MIT 18.01SC Fall 2010,
+  e pack de limites/derivação (38 objetivas, quatro abertas, três
+  lições). Migration 0044 valida nível também na inserção de revisão.
+  [CI 50368668272](https://github.com/vinicius-sx-dev/ATLAS/actions/runs/50368668272): success.
+- `e56197fdbac6979256e977dd280202492d49caf3`: CPNU Bloco 8, edital
+  08/2024 retificado em novembro de 2024, 49 habilidades candidatas,
+  pack numérico (38 objetivas, quatro discursivas, duas lições).
+  Trata-se de preparação histórica e não de concurso vigente.
+  [CI 50369850217](https://github.com/vinicius-sx-dev/ATLAS/actions/runs/50369850217): success.
+- `56c3e42dc20323136d75a418aa96d9f140133174`: onboarding mostra
+  cobertura publicada, incluindo lacunas por habilidade. Computação
+  compartilhada com auditoria editorial, sem material reservado na
+  resposta da API. Navegador desktop/mobile comprovou 1/55 habilidades
+  com cobertura mínima; após aposentar um item de retenção, 0/55.
+  [CI 50370584385](https://github.com/vinicius-sx-dev/ATLAS/actions/runs/50370584385): failure; a regressão local reproduziu colisão de nome acessível no seletor Matriz.
+- `b6df06794030b87677f325f635800090377df6e0`: correção da regressão, mantendo descrição do acervo associada via aria-describedby sem contaminar o nome do checkbox. Teste de diagnóstico isolado 1/1 aprovado. [CI 50371193648](https://github.com/vinicius-sx-dev/ATLAS/actions/runs/50371193648).
+
+Inventário de candidatos: 875 objetivas, 98 abertas, 27 lições (973
+grupos de questões no filtro atual; classificações propostas: 103
+militares avançadas, 42 de nível superior e 42 de concurso), 100
+cartões, 20 diagramas, 10 vídeos, 10 leituras e 30 recursos. O teste
+PostgreSQL confirma zero duplicata exata, zero candidato a variante
+numérica pela heurística atual e zero grupo cross-pool. Não é prova
+de ausência de similaridade semântica ou revisão pedagógica. Nenhum
+registro publicado automaticamente, nenhuma identidade fictícia de
+produção. As duas matrizes recém-incluídas têm só uma habilidade cada
+com cobertura operacional, restantes 12 e 48 explicitamente descobertas.
+A composição de prova CPNU não foi implementada como simulado integral.
+
+Autoavaliação cumulativa: 7/10, C01/C04/C06 reprovados. O mínimo bruto
+de candidatos e de classificação militar avançada existe, mas não
+publicado/revisado. Faltam pelo menos 73 lições, 58 questões de nível
+superior e 58 de concurso, cobertura ENEM/ITA, outros processos
+(4/20 famílias candidatas), formatos institucionais (2/12 templates
+objetivos integrais), direitos e revisão editorial real. As demais
+aprovações anteriores não equivalem a certificação geral ou eficácia
+científica empiricamente calibrada.
+
+### Reconstruções limpas e regressão de acessibilidade
+
+A reconstrução de `56c3e42` obteve 44 migrations/replay zero, sete
+seeds/replay zero, 39 testes Node aprovados e 3 skips condicionais;
+o teste de seed separado passou. A primeira suite Chromium teve uma
+falha: a descrição textual das lacunas integrou o nome acessível do
+checkbox, fazendo o seletor da matriz coincidir com três controles.
+A falha está preservada em [evidências 56c3e42](evidencias/56c3e42/),
+e foi reproduzida em banco isolado. O commit corretivo `b6df067`
+separa nome e descrição, mantendo a informação disponível ao leitor
+de tela. O teste de diagnóstico isolado então passou.
+
+A reconstrução limpa do remoto `b6df06794030b87677f325f635800090377df6e0`
+em `/tmp/atlas-clean-build` usou dependências congeladas, PostgreSQL
+novo, 44 migrations com replay zero, sete seeds executados duas vezes,
+39 testes Node aprovados (3 skips condicionais), teste de seed 1/1,
+Chromium real 21/22 (zero falhas, 1 skip Firefox). As jornadas desktop
+e mobile e o teste de diagnóstico anteriormente falho passaram.
+A exibição nativa Web Push foi explicitamente NOT RUN nesse Chromium;
+o caso Firefox e a restauração não foram executados nesta rodada local.
+Não se presume validação externa de SMTP, IA ou visão. O gate editorial
+`content:validate` retornou código 1, como esperado para conteúdo ainda
+não publicado. [Logs e checksums](evidencias/b6df067/).
+[CI do commit corretivo](https://github.com/vinicius-sx-dev/ATLAS/actions/runs/50371193648)
+em execução no momento desta coleta.

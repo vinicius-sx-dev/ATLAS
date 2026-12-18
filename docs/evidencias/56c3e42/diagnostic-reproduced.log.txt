@@ -1,0 +1,23 @@
+✖ diagnostic editorial review, scope, mobile/desktop response divergence, missing evidence and expiry (1679.402891ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2154.889775
+
+✖ failing tests:
+
+test at tests/browser/diagnostic.browser.ts:13:1
+✖ diagnostic editorial review, scope, mobile/desktop response divergence, missing evidence and expiry (1679.402891ms)
+  locator.selectOption: Error: strict mode violation: getByLabel('Matriz') resolved to 3 elements:
+      1) <select id="matrix" required="" name="matrixId">…</select> aka getByLabel('MatrizDiagnóstico teste ·')
+      2) <input name="skillId" type="checkbox" value="4c2a6987-fa01-44b0-9e81-76d34243eb63"/> aka getByRole('checkbox', { name: 'Teste · Sem itens Lacunas:' })
+      3) <input name="skillId" type="checkbox" value="5cdd5f6d-55ac-4413-930c-fd5ad54fa2dd"/> aka getByRole('checkbox', { name: 'Teste · Álgebra teste Lacunas' })
+  
+  Call log:
+  [2m  - waiting for getByLabel('Matriz')[22m
+  
+      at TestContext.<anonymous> (/workspace/scratch/032f176dfdc5/atlas-continuacao/tests/browser/diagnostic.browser.ts:78:37)

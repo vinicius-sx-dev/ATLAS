@@ -1,0 +1,23 @@
+{"event":"draft_inventory_distinctness","notEditorialApproval":true,"questions":973,"groups":973,"advancedMilitaryCandidates":103,"higherEducationCandidates":42,"civilServiceCandidates":42,"possibleNumericVariants":0,"exactDuplicates":0,"crossPoolGroups":0}
+{"event":"probability_seed_inventory","fixtureDatabase":true,"objectiveDrafts":38,"lessons":2,"independentOpen":4,"productionPublications":0}
+{"event":"external_resource_inventory","drafts":30,"distinctReviewedFixture":30,"productionPublications":0,"retiredFixture":30}
+{"event":"media_inventory","fixture":true,"diagrams":20,"videos":10,"readings":10,"remainingReviewedDiagrams":19,"productionPublications":0}
+{"event":"authored_enem_day2_seed_form","fixtureDatabase":true,"questions":90,"blank":90,"productionPublications":0}
+{"event":"portuguese_operational_pool_validation","fixtureDatabase":true,"questions":342,"skills":[{"code":"ITA-POR-01","pools":{"diagnostic":3,"practice":8,"module_check":8,"proficiency":8,"retention":8,"independent_reasoning":2},"deficits":[]},{"code":"ITA-POR-02","pools":{"diagnostic":3,"practice":8,"module_check":8,"proficiency":8,"retention":8,"independent_reasoning":2},"deficits":[]},{"code":"ITA-POR-03","pools":{"diagnostic":3,"practice":8,"module_check":8,"proficiency":8,"retention":8,"independent_reasoning":2},"deficits":[]},{"code":"ITA-POR-04","pools":{"diagnostic":3,"practice":8,"module_check":8,"proficiency":8,"retention":8,"independent_reasoning":2},"deficits":[]},{"code":"ITA-POR-05","pools":{"diagnostic":3,"practice":8,"module_check":8,"proficiency":8,"retention":8,"independent_reasoning":2},"deficits":[]},{"code":"ITA-POR-06","pools":{"diagnostic":3,"practice":8,"module_check":8,"proficiency":8,"retention":8,"independent_reasoning":2},"deficits":[]},{"code":"ITA-RED-01","pools":{"diagnostic":3,"practice":8,"module_check":8,"proficiency":8,"retention":8,"independent_reasoning":2},"deficits":[]},{"code":"ITA-RED-02","pools":{"diagnostic":3,"practice":8,"module_check":8,"proficiency":8,"retention":8,"independent_reasoning":2},"deficits":[]},{"code":"ITA-RED-03","pools":{"diagnostic":3,"practice":8,"module_check":8,"proficiency":8,"retention":8,"independent_reasoning":2},"deficits":[]}],"productionPublications":0}
+{"event":"ita_arithmetic_pool_validation","fixtureDatabase":true,"questions":38,"lessons":2,"independentWritten":4,"deficits":[],"productionPublications":0}
+{"event":"ita_sequences_complex_pool_validation","fixtureDatabase":true,"questions":76,"lessons":4,"independentWritten":8,"assessmentSlots":64,"skills":[{"code":"ITA-MAT-02","pools":{"diagnostic":3,"practice":8,"module_check":8,"proficiency":8,"retention":8,"independent_reasoning":4},"deficits":[]},{"code":"ITA-MAT-05","pools":{"diagnostic":3,"practice":8,"module_check":8,"proficiency":8,"retention":8,"independent_reasoning":4},"deficits":[]}],"productionPublications":0}
+{"event":"mit1801_candidate_curriculum","fixtureDatabase":true,"skills":13,"covered":1,"questions":42,"lessons":3,"productionPublications":0}
+{"event":"cpnu8_candidate_curriculum","fixtureDatabase":true,"skills":49,"covered":1,"questions":42,"lessons":2,"productionPublications":0}
+{"event":"authored_ita_written_seed_forms","fixtureDatabase":true,"sessions":4,"questions":46,"productionPublications":0,"verifiedBeforeRetire":3,"verifiedAfterRetire":2}
+{"event":"corpus_gate_incomplete","blocked":true,"staleDigestRejected":true,"approvalRows":0}
+{"event":"authored_ita_seed_form","fixtureDatabase":true,"questions":48,"blank":48,"productionPublications":0}
+{"event":"seed_draft_validation","matrixCounts":[{"objective":"Graduação — MIT 18.01SC","phase":"Cálculo de uma variável — estudo independente","skills":13},{"objective":"CPNU — Bloco 8","phase":"Primeira etapa — provas objetiva e redação","skills":49},{"objective":"ITA","phase":"Primeira fase","skills":49},{"objective":"ITA","phase":"Primeira fase","skills":49},{"objective":"ENEM","phase":"Prova objetiva — matriz de referência","skills":120},{"objective":"ENEM","phase":"Prova objetiva — matriz de referência","skills":120},{"objective":"ITA","phase":"Segunda fase","skills":55},{"objective":"ITA","phase":"Segunda fase","skills":55}],"seedPublications":0,"replay":0}
+✔ official-source curriculum drafts load idempotently with distinct phases and no automatic publication (5729.662091ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 5929.968922
