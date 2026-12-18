@@ -786,3 +786,14 @@ para o revisor, diagnóstico concorrente, nota e evidências. O axe-core
 abrange as três telas novas em 1440 e 320 px: execução local aprovada,
 sem violação automatizada nem overflow detectado. Isso não equivale a
 auditoria humana integral de acessibilidade.
+
+Clone limpo repetido do SHA `a6cea8f2b47b76e0e82eebfbbe1686141442da25`.
+Dependências frozen, TypeScript aprovado, banco isolado com 42 migrations
+e replay zero, sete seeds com replay idempotente (zero publicações).
+Cinco testes direcionados passaram, zero falhas e zero skips, incluindo
+navegador real desktop/mobile e WCAG automatizado. Logs e hashes:
+[`docs/evidencias/a6cea8f/`](evidencias/a6cea8f/). A execução ampla do
+[CI 50285068555](https://github.com/vinicius-sx-dev/ATLAS/actions/runs/50285068555)
+do commit anterior terminou com sucesso; a automação
+[50285619359](https://github.com/vinicius-sx-dev/ATLAS/actions/runs/50285619359)
+corresponde ao SHA deste clone. O aceite do projeto não foi declarado.
