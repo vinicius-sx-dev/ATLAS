@@ -48,3 +48,12 @@ rubrica de 100 pontos. Todas as situações numéricas são experimentos
 matemáticos explicitamente hipotéticos. Não há alegação de calibração.
 O seed não publica nenhum item. Teste PostgreSQL em banco descartável:
 [seed e transições editoriais](evidencias/probability-bank/seed.log.txt).
+
+Revisão de sobreposição: o item de complemento com três lançamentos de
+moeda no pool de prática foi substituído por uma questão de amostragem
+sem reposição, porque o primeiro contexto também aparecia na forma
+ENEM. O seed permite apenas reparar a versão anterior exata, ainda
+não publicada e do próprio autor; não sobrescreve correções editoriais
+ou publicações. A regressão simula a versão anterior e comprova que
+o replay preserva ID, corrige o rascunho e continua sem publicar.
+[Log](evidencias/probability-bank/seed-correction.log.txt).

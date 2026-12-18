@@ -33,6 +33,16 @@ export async function seedObjectives(pool:Pool,email:string){
    const result=await c.query(`INSERT INTO diagnostic_item(id,skill_id,family,prompt,options,correct_index,difficulty,expected_seconds,source_url,rights,author_id,purpose,dimension,solution,academic_level,level_reason)
      VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) ON CONFLICT(id) DO NOTHING`,[id,skill.id,family,row.prompt,options,correct,row.difficulty,row.difficulty===1?60:row.difficulty===2?90:150,row.source??bank.source,rights,author.id,row.purpose,row.dimension,row.solution,row.level??"unclassified",row.levelReason??""]);
    if(result.rowCount)created++;
+   // Correct a known overlap with the full ENEM form before editorial publication.
+   // Only the exact, untouched previous seed draft may be changed.
+   else if(bank.stablePrefix==="probability:"&&row.slug==="pelo-menos-uma"&&(await c.query(
+    `UPDATE diagnostic_item SET prompt=$2,options=$3,correct_index=$4,solution=$5
+      WHERE id=$1 AND author_id=$6 AND published_at IS NULL AND reviewer_id IS NULL AND family=$7 AND skill_id=$8
+      AND prompt=$9 AND options=$10 AND correct_index=$11 AND solution=$12 AND purpose='practice' AND difficulty=2 AND dimension='transfer'`,
+    [id,row.prompt,options,correct,row.solution,author.id,family,skill.id,
+     "Uma moeda justa é lançada três vezes independentemente. Qual a chance de pelo menos uma cara?",
+     (()=>{const old=["3/8","1/8","3/4"];old.splice(correct,0,"7/8");return old;})(),correct,
+     "O complemento é nenhuma cara, probabilidade (1/2)³=1/8; então 7/8."])).rowCount)continue;
    else if(!(await c.query("SELECT 1 FROM diagnostic_item WHERE id=$1 AND skill_id=$2 AND family=$3 AND prompt=$4 AND options=$5 AND correct_index=$6 AND purpose=$7 AND solution=$8",[id,skill.id,family,row.prompt,options,correct,row.purpose,row.solution])).rowCount)throw new Error("Seed item drift "+row.slug);
   }
   }
