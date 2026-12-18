@@ -2,6 +2,7 @@ import {Pool} from "pg";
 import {contentId} from "./seed-content.ts";
 import {itaWrittenDrafts} from "./seeds/ita-discursivas.ts";
 import {itaWrittenFormat} from "../domain/ita-written-format.ts";
+import {itaEssayDraft,itaPortugueseDrafts} from "./seeds/ita-portugues.ts";
 export async function seedWrittenExams(pool:Pool,email:string){
  const c=await pool.connect();
  try{
@@ -22,7 +23,21 @@ export async function seedWrittenExams(pool:Pool,email:string){
    for(const [i,item] of items.entries())await c.query("INSERT INTO written_exam_blueprint_item(blueprint_id,position,entry_id,question_revision) VALUES($1,$2,$3,1)",[id,i+1,contentId(item.slug)]);
    created++;
   }
-  await c.query("COMMIT");return {created,blueprints:3,publishedBySeed:0};
+  const mixedId=contentId("blueprint-ita-mixed-2027-portugues"),subject="Português",title="ITA 2027 — Português e Redação, forma autoral Atlas";
+  const existing=(await c.query("SELECT matrix_id,subject FROM written_exam_blueprint WHERE id=$1",[mixedId])).rows[0];
+  if(existing){if(existing.matrix_id!==matrix.id||existing.subject!==subject)throw new Error("Seed mixed blueprint identity drift");}
+  else{
+   if(itaPortugueseDrafts.length!==15)throw new Error("Fifteen Portuguese items required");
+   await c.query("INSERT INTO written_exam_blueprint(id,matrix_id,subject,title,version,author_id) SELECT $1,$2,$3,$4,coalesce(max(version),0)+1,$5 FROM written_exam_blueprint WHERE matrix_id=$2 AND subject=$3 AND title=$4",[mixedId,matrix.id,subject,title,author.id]);
+   await c.query("INSERT INTO written_exam_blueprint_item(blueprint_id,position,entry_id,question_revision) VALUES($1,1,$2,1)",[mixedId,contentId(itaEssayDraft.slug)]);
+   for(const [index,item] of itaPortugueseDrafts.entries()){
+    const {rows}=await c.query("SELECT id FROM diagnostic_item WHERE family=$1 AND purpose='institutional_mixed'",["ita-mixed-2027-"+item.slug]);
+    if(rows.length!==1)throw new Error("Run objectives seed first; expected one mixed objective "+item.slug);
+    await c.query("INSERT INTO written_exam_objective_blueprint(blueprint_id,position,item_id) VALUES($1,$2,$3)",[mixedId,index+2,rows[0].id]);
+   }
+   created++;
+  }
+  await c.query("COMMIT");return {created,blueprints:4,publishedBySeed:0};
  }catch(e){await c.query("ROLLBACK");throw e;}finally{c.release();}
 }
 if(import.meta.main){

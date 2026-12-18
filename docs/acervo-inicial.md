@@ -38,7 +38,7 @@ blueprint. O banco e o serviço rejeitam publicação incompleta.
 A seed é idempotente e não sobrescreve correções publicadas.
 
 ## Segunda fase do ITA 2027 — sessões discursivas
-Após `seed:curriculum` e `seed:content`, execute
+Após `seed:curriculum`, `seed:content` e `seed:objectives`, execute
 `pnpm --filter @atlas/db seed:written-exams` com `ATLAS_SEED_AUTHOR_EMAIL`
 de um editor real e verificado. São 30 enunciados autorais (dez por
 Matemática, Física e Química), cada qual com rubrica resolvida de 100 pontos
@@ -56,12 +56,11 @@ independentes por item, terceira quando a diferença superar dois pontos,
 com média das duas maiores nesse caso. Respostas em branco recebem zero
 sem observação no ledger; respostas corrigidas geram evidência humana
 independente ancorada na rubrica, sem revelar autores de correções.
-Não constitui a segunda fase integral: falta a sessão mista de Português
-e redação, bem como sua integração com a média da primeira fase e as
-regras de correção de redação. Não há validação psicométrica ou equivalência
-de dificuldade; as classificações propostas exigem revisão independente.
-A auditoria v4 separa três sessões discursivas das 12 provas completas,
-e vincula os blueprints discursivos publicados ao hash do acervo.
+As quatro sessões têm agora implementação de composição e correção; não
+há validação psicométrica ou equivalência de dificuldade. As classificações
+propostas exigem revisão independente. A auditoria v5 separa três sessões
+discursivas e uma mista das 12 provas objetivas completas e vincula os
+slots e revisões publicados ao hash do acervo.
 
 ### ITA Português e redação na mesma sessão
 Na tela de blueprints da segunda fase, Português seleciona 15 objetivas
@@ -84,3 +83,17 @@ Não é banca oficial. Digitação não reproduz a contagem física de
 25–35 linhas manuscritas; não é permitido inferir motivo de nota zero
 por extensão a partir do texto digital; avaliadores podem fundamentar
 fuga de tema, gênero ou cópia, sem decisão automática de eliminação.
+
+
+O lote `ita-portugues.ts` contém 15 questões inéditas de Português (cinco
+alternativas, três respostas corretas por posição) e um tema de redação
+com estímulos explicitamente hipotéticos e cinco rubricas. Referências
+conceituais: edital de 2027, Manual de Redação da Presidência, catálogos
+da Academia Brasileira de Letras e Biblioteca Nacional. Não contém
+transcrição de provas históricas. Os itens e a forma mista são rascunhos,
+sujeitos à publicação independente, sem alegação de dificuldade oficial.
+O catálogo do estudante agrega a tentativa mais recente por disciplina
+do objetivo da segunda fase e a última tentativa ITA 2027 da primeira
+fase da mesma conta. Uma tentativa ativa ou correção pendente não é
+substituída por uma anterior nem tratada como zero. A média só existe
+quando as quatro sessões e a primeira fase estiverem resolvidas.

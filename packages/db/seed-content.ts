@@ -8,7 +8,8 @@ import {originalDiagrams} from "./seeds/diagramas-autorais.ts";
 import {dynamicsContent} from "./seeds/fisica-dinamica.ts";
 import {probabilityContent} from "./seeds/matematica-probabilidade.ts";
 import {itaWrittenDrafts} from "./seeds/ita-discursivas.ts";
-const materials=[...initialMath,...reasoningMath,...resourcesMath,...initialMedia,...originalDiagrams,...dynamicsContent,...probabilityContent,...itaWrittenDrafts];
+import {itaEssayDraft} from "./seeds/ita-portugues.ts";
+const materials=[...initialMath,...reasoningMath,...resourcesMath,...initialMedia,...originalDiagrams,...dynamicsContent,...probabilityContent,...itaWrittenDrafts,itaEssayDraft];
 export function contentId(slug:string){
  const hex=createHash("sha256").update("atlas-mvp-content-v1:"+slug).digest("hex").slice(0,32);
  return hex.slice(0,8)+"-"+hex.slice(8,12)+"-5"+hex.slice(13,16)+"-a"+hex.slice(17,20)+"-"+hex.slice(20);

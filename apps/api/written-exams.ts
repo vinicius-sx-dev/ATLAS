@@ -3,7 +3,8 @@ import type {Pool,PoolClient} from "pg";
 import {EditorialDenied} from "./editorial.ts";
 import {ExamConflict} from "./exams.ts";
 import {validateMarks} from "./open-attempts.ts";
-import {itaWrittenFormat} from "../../packages/domain/ita-written-format.ts";
+import {institutionalResult} from "../../packages/domain/institutional-exam.ts";
+import {itaWrittenFormat,itaSecondPhaseResult} from "../../packages/domain/ita-written-format.ts";
 type Actor={id:string;role:string};
 type Clock=Date|(()=>Date);
 const nowOf=(clock:Clock)=>typeof clock==="function"?clock():clock;
@@ -120,7 +121,36 @@ export async function writtenCatalog(pool:Pool,user:string,goal:string,clock:Clo
       FROM written_exam_objective_blueprint i JOIN diagnostic_item d ON d.id=i.item_id WHERE i.blueprint_id=b.id)) available
    FROM written_exam_blueprint b JOIN student_goal g ON g.matrix_id=b.matrix_id WHERE g.id=$2 AND b.published_at IS NOT NULL AND b.retired_at IS NULL ORDER BY b.subject,b.title,b.version`,[user,goal]);
   const {rows:history}=await c.query(`SELECT a.id,a.status,a.started_at,b.title,b.subject,b.version FROM written_exam_attempt a JOIN written_exam_blueprint b ON b.id=a.blueprint_id WHERE a.user_id=$1 AND (a.goal_id=$2 OR a.status='active') ORDER BY a.started_at DESC LIMIT 100`,[user,goal]);
-  return {blueprints,history};
+  const {rows:[scope]}=await c.query("SELECT m.objective,m.edition,m.phase FROM student_goal g JOIN curriculum_matrix m ON m.id=g.matrix_id WHERE g.id=$1",[goal]);
+  let phaseSummary=null;
+  if(scope.objective==="ITA"&&scope.edition==="2027"&&scope.phase==="Segunda fase"){
+   const {rows:latest}=await c.query(`SELECT DISTINCT ON(b.subject) a.id,b.subject,a.status FROM written_exam_attempt a JOIN written_exam_blueprint b ON b.id=a.blueprint_id
+    WHERE a.user_id=$1 AND a.goal_id=$2 ORDER BY b.subject,a.started_at DESC,a.id DESC`,[user,goal]);
+   const written:Record<"Matemática"|"Física"|"Química",(number|null)[]>={"Matemática":Array(10).fill(null),"Física":Array(10).fill(null),"Química":Array(10).fill(null)};
+   let portugueseCorrect=null,essayScore=null;
+   for(const a of latest){
+    if(a.status==="active")continue;
+    if(a.subject==="Português"){
+     const {rows:[o]}=await c.query(`SELECT count(*)::int total,count(*) FILTER(WHERE r.choice=d.correct_index)::int correct
+       FROM written_exam_objective_response r JOIN diagnostic_item d ON d.id=r.item_id WHERE r.attempt_id=$1`,[a.id]);
+     if(o.total===15)portugueseCorrect=o.correct;
+     const {rows:[essay]}=await c.query("SELECT score::float8 score FROM written_exam_resolved WHERE attempt_id=$1 AND position=1",[a.id]);
+     essayScore=essay?.score??null;
+    }else if(Object.hasOwn(written,a.subject)){
+     const {rows:marks}=await c.query("SELECT position,score::float8 score FROM written_exam_resolved WHERE attempt_id=$1 ORDER BY position",[a.id]);
+     for(const mark of marks)written[a.subject as keyof typeof written][mark.position-1]=mark.score;
+    }
+   }
+   const {rows:[first]}=await c.query(`SELECT a.id,a.status FROM exam_attempt a JOIN exam_blueprint b ON b.id=a.blueprint_id JOIN student_goal g ON g.id=a.goal_id JOIN curriculum_matrix m ON m.id=g.matrix_id
+     WHERE a.user_id=$1 AND b.format_policy='ita-2027-phase1' AND m.objective='ITA' AND m.edition='2027' AND m.phase='Primeira fase' ORDER BY a.started_at DESC,a.id DESC LIMIT 1`,[user]);
+   let firstPhaseMean=null;
+   if(first&&first.status!=="active"){
+    const {rows}=await c.query<{subject:string;choice:number|null;correct_index:number}>("SELECT s.subject,i.choice,i.correct_index FROM exam_attempt_item i JOIN curriculum_skill s ON s.id=i.skill_id WHERE i.attempt_id=$1",[first.id]);
+    firstPhaseMean=institutionalResult("ita-2027-phase1",rows)?.itaIndicativeMean??null;
+   }
+   phaseSummary={...itaSecondPhaseResult({written,portugueseCorrect,essayScore,firstPhaseMean}),firstPhaseMean,firstPhaseAttempt:first??null,attempts:latest};
+  }
+  return {blueprints,history,phaseSummary};
  });
 }
 export async function readWrittenExam(pool:Pool,user:string,id:string,clock:Clock){return tx(pool,async c=>{await lockStudent(c,user);const now=nowOf(clock);await expire(c,user,now);return view(c,user,id,now);});}
