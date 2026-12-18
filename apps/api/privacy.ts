@@ -41,6 +41,8 @@ const sections: Record<string,string> = {
   objective_corrections: "SELECT a.request_id,a.prior_event_id,a.replacement_event_id,a.reason,a.created_at FROM objective_evidence_correction a JOIN learning_evidence_event e ON e.id=a.prior_event_id WHERE e.user_id=$1",
   written_exams: "SELECT * FROM written_exam_attempt WHERE user_id=$1",
   written_exam_responses: "SELECT attempt_id,position,skill_id,answer,saved_at FROM written_exam_response WHERE user_id=$1",
+  written_exam_objectives: "SELECT attempt_id,position,skill_id,choice,answered_at FROM written_exam_objective_response WHERE user_id=$1",
+  written_exam_panel: "SELECT p.attempt_id,p.position,p.version,p.score,p.marks,p.rationale,p.zero_reason FROM written_essay_panel p JOIN written_exam_resolved r USING(attempt_id,position) WHERE r.user_id=$1 AND r.correction_state='resolved' AND (SELECT count(*) FROM written_essay_panel_vote v WHERE v.attempt_id=p.attempt_id AND v.position=p.position AND v.version=p.version AND v.approved)=3",
   written_exam_feedback: "SELECT g.attempt_id,g.position,g.sequence,g.score,g.marks,g.graded_at FROM written_exam_grade g JOIN written_exam_resolved r ON r.attempt_id=g.attempt_id AND r.position=g.position WHERE r.user_id=$1 AND r.correction_state='resolved'",
   written_exam_results: "SELECT attempt_id,position,score,correction_state FROM written_exam_resolved WHERE user_id=$1",
   exams: "SELECT id,goal_id,blueprint_id,start_request,status,revision,started_at,deadline_at,finished_at,CASE WHEN status<>'active' THEN form_sha256 ELSE NULL END AS form_sha256 FROM exam_attempt WHERE user_id=$1",

@@ -1,4 +1,4 @@
-import {writtenEditorialCatalog,draftWrittenBlueprint,writtenBlueprintAction,writtenCatalog,readWrittenExam,startWrittenExam,updateWrittenExam,writtenReviewQueue,gradeWrittenExam} from "./written-exams.ts";
+import {writtenEditorialCatalog,draftWrittenBlueprint,writtenBlueprintAction,writtenCatalog,readWrittenExam,startWrittenExam,updateWrittenExam,writtenReviewQueue,gradeWrittenExam,writtenPanelAction} from "./written-exams.ts";
 import {historicalDraft,historicalList,historicalAction} from "./historical-exams.ts";
 import {institutionalObjectiveFormats} from "../../packages/domain/institutional-exam.ts";
 import {ExamConflict,examCatalog,readExam,startExam,updateExam,draftBlueprint,listBlueprints,blueprintAction} from "./exams.ts";
@@ -476,7 +476,7 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
         const f=await readForm(request,65536),op=f.get("operation");
         if(op==="draft"){
           const items=f.getAll("item").map(value=>{const [id,rev]=value.split(":");return {id,revision:Number(rev)};});
-          json(response,201,await draftWrittenBlueprint(pool,actor,{matrix:f.get("matrix")??"",subject:f.get("subject")??"",title:f.get("title")??"",items}));return;
+          json(response,201,await draftWrittenBlueprint(pool,actor,{matrix:f.get("matrix")??"",subject:f.get("subject")??"",title:f.get("title")??"",items,objectives:f.getAll("objective")}));return;
         }
         const id=f.get("id")??"";if(!uuid.test(id)||!(op==="publish"||op==="retire"))throw new HttpError(400);
         json(response,200,await writtenBlueprintAction(pool,actor,id,op));return;
@@ -485,8 +485,10 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
         const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);
         const f=await readForm(request,65536),id=f.get("id")??"",position=Number(f.get("position"));
         if(!uuid.test(id)||!Number.isInteger(position)||position<1||position>10)throw new HttpError(400);
-        let marks:unknown;try{marks=JSON.parse(f.get("marks")??"");}catch{throw new HttpError(400);}
-        json(response,200,await gradeWrittenExam(pool,actor,{id,position,marks}));return;
+        let marks:unknown;try{marks=JSON.parse(f.get("marks")??"null");}catch{throw new HttpError(400);}
+        const zeroReason=f.get("zeroReason")||undefined,operation=f.get("operation");
+        if(operation){json(response,200,await writtenPanelAction(pool,actor,{id,position,operation,version:Number(f.get("version")),rationale:f.get("rationale")??"",marks,zeroReason}));return;}
+        json(response,200,await gradeWrittenExam(pool,actor,{id,position,marks,zeroReason}));return;
       }
       if(url.pathname==="/api/v1/written-exams"){
         const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);
@@ -498,7 +500,7 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
           json(response,200,await startWrittenExam(pool,actor.id,{goal,blueprint,request:requestId},calendarClock));return;
         }
         const id=f.get("id")??"",revision=Number(f.get("revision")),position=Number(f.get("position")),answer=f.get("answer");
-        if(!uuid.test(id)||!Number.isInteger(revision)||revision<1||revision>=2147483647||!(operation==="save"||operation==="submit")||operation==="save"&&(!Number.isInteger(position)||position<1||position>10||answer===null||answer.length>12000))throw new HttpError(400);
+        if(!uuid.test(id)||!Number.isInteger(revision)||revision<1||revision>=2147483647||!(operation==="save"||operation==="submit")||operation==="save"&&(!Number.isInteger(position)||position<1||position>16||answer===null||answer.length>12000))throw new HttpError(400);
         json(response,200,await updateWrittenExam(pool,actor.id,{id,operation,request:requestId,revision,...(operation==="save"?{position,answer:answer!}:{})},calendarClock));return;
       }
       if(url.pathname==="/api/v1/editorial/exams"){

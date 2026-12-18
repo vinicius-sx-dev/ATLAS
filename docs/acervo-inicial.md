@@ -62,3 +62,25 @@ regras de correção de redação. Não há validação psicométrica ou equival
 de dificuldade; as classificações propostas exigem revisão independente.
 A auditoria v4 separa três sessões discursivas das 12 provas completas,
 e vincula os blueprints discursivos publicados ao hash do acervo.
+
+### ITA Português e redação na mesma sessão
+Na tela de blueprints da segunda fase, Português seleciona 15 objetivas
+com finalidade reservada `institutional_mixed` (cinco alternativas) e
+uma questão aberta de Redação reservada `institutional_written`, com
+cinco critérios de 20 pontos internos. Os dois componentes compartilham
+os 240 minutos, revisão otimista, idempotência e entrega definitiva.
+Gabaritos e explicações só aparecem após o fechamento. Cada resposta
+objetiva efetivamente dada entra uma vez no ledger após o fechamento;
+a redação só entra quando a correção independente está resolvida.
+
+Os §§4.6.6.3–4.6.6.4 do edital ITA 2027 fundamentam as médias e a
+terceira correção. Divergência residual nas duas maiores somas abre
+painel: um administrador verificado que não seja autor nem corretor
+original atua como coordenador de treino, propõe os cinco critérios e
+fundamenta a decisão; os três corretores originais devem aprová-la.
+Rejeição encerra aquela versão; nova versão exige nova aprovação
+unânime. Notas e identidade dos demais não são visíveis na fase cega.
+Não é banca oficial. Digitação não reproduz a contagem física de
+25–35 linhas manuscritas; não é permitido inferir motivo de nota zero
+por extensão a partir do texto digital; avaliadores podem fundamentar
+fuga de tema, gênero ou cópia, sem decisão automática de eliminação.

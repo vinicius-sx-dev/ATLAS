@@ -26,7 +26,7 @@ el("catalog-search").onsubmit=e=>{e.preventDefault();offset=0;load().catch(e=>st
 el("previous-page").onclick=()=>{offset=Math.max(0,offset-pageSize);load().catch(e=>status(e.message));};
 el("next-page").onclick=()=>{offset+=pageSize;load().catch(e=>status(e.message));};
 function formatOptions(){
- const f=el('draft'),show=f.elements.purpose.value==='simulation';
+ const f=el('draft'),show=['simulation','institutional_mixed'].includes(f.elements.purpose.value);
  el('fifth-label').hidden=!show;el('fifth-label').querySelector('input').disabled=!show;
  const fifth=f.elements.correct.querySelector('option[value="4"]'); fifth.hidden=!show;fifth.disabled=!show;
  if(!show&&f.elements.correct.value==='4')f.elements.correct.value='0';
