@@ -62,7 +62,7 @@ export async function saveEditorial(pool: Pool, actor: Actor, input: {
   if (!title || title.length > 200 || (input.kind === "open_question") !== Boolean(family) ||
       (family && (family.length > 120 || !/^[a-z0-9-]+$/.test(family)))) throw new RangeError("INVALID_EDITORIAL_FIELDS");
   const purpose=input.purpose??"formative";
-  if(!["formative","independent_reasoning"].includes(purpose)||(purpose!=="formative"&&input.kind!=="open_question"))throw new RangeError("INVALID_PURPOSE");
+  if(!["formative","independent_reasoning","institutional_written"].includes(purpose)||(purpose!=="formative"&&input.kind!=="open_question"))throw new RangeError("INVALID_PURPOSE");
   validateBlocks(input.kind, input.blocks);
   const classification=validateQuestionLevel(input.level,input.levelReason);
   if(input.kind!=="open_question"&&classification.level!=="unclassified")throw new RangeError("INVALID_QUESTION_LEVEL");

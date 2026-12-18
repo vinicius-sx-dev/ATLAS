@@ -1,3 +1,4 @@
+import {expireWrittenExams} from "../api/written-exams.ts";
 import {expireExams} from "../api/exams.ts";
 import {createWebPush,queueReviewPush,sendReviewPush} from "./web-push.ts";
 import {scheduleReviewNotices,sendReviewMail} from "./review-notices.ts";
@@ -25,7 +26,7 @@ for (const signal of ["SIGTERM", "SIGINT"] as const) {
 try {
   while (!stopping) {
     try {
-      await expireExams(pool);
+      await expireExams(pool);await expireWrittenExams(pool);
       await scheduleReviewNotices(pool,key);
       const identity=await sendVerificationMail(pool,smtp,key,publicUrl);
       const review=await sendReviewMail(pool,smtp,key,publicUrl);

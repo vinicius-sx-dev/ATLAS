@@ -186,7 +186,7 @@ export async function assistantHistory(pool: Pool, user: string, conversation: s
 }
 
 export async function assistantTurn(pool: Pool, provider: ChatProvider, user: string, text: string, supplied?: string) {
-  if((await pool.query("SELECT 1 FROM exam_attempt WHERE user_id=$1 AND status='active' AND deadline_at>now() UNION ALL SELECT 1 FROM reasoning_assignment WHERE user_id=$1 AND submitted_at IS NULL AND deadline_at>now() UNION ALL SELECT 1 FROM learning_assessment a JOIN student_goal g ON g.id=a.goal_id WHERE g.user_id=$1 AND a.status='active' AND a.deadline_at>now()",[user])).rowCount)throw new AssistantConflict("EXAM_ASSISTANCE_BLOCKED");
+  if((await pool.query("SELECT 1 FROM exam_attempt WHERE user_id=$1 AND status='active' AND deadline_at>now() UNION ALL SELECT 1 FROM written_exam_attempt WHERE user_id=$1 AND status='active' AND deadline_at>now() UNION ALL SELECT 1 FROM reasoning_assignment WHERE user_id=$1 AND submitted_at IS NULL AND deadline_at>now() UNION ALL SELECT 1 FROM learning_assessment a JOIN student_goal g ON g.id=a.goal_id WHERE g.user_id=$1 AND a.status='active' AND a.deadline_at>now()",[user])).rowCount)throw new AssistantConflict("EXAM_ASSISTANCE_BLOCKED");
   const body = text.trim();
   if (!body || body.length > 3000) throw new RangeError("INVALID_ASSISTANT_MESSAGE");
   const {rows:[conversation]} = supplied

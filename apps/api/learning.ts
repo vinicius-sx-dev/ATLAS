@@ -166,6 +166,7 @@ export async function learningOperation(pool:Pool,user:string,input:Input,now=ne
     let a=await active(c,input.goal,now);
     const state=await learningView(c,input.goal,now);
     if(["reasoning","start"].includes(input.operation)&&(await c.query(`SELECT 1 FROM exam_attempt WHERE user_id=$1 AND status='active' AND deadline_at>$2
+      UNION ALL SELECT 1 FROM written_exam_attempt WHERE user_id=$1 AND status='active' AND deadline_at>$2
       UNION ALL SELECT 1 FROM reasoning_assignment WHERE user_id=$1 AND submitted_at IS NULL AND deadline_at>$2
       UNION ALL SELECT 1 FROM learning_assessment x JOIN student_goal g ON g.id=x.goal_id WHERE g.user_id=$1 AND x.status='active' AND x.deadline_at>$2`,[user,now])).rowCount)throw new LearningConflict("ASSESSMENT_ALREADY_ACTIVE");
     if(input.operation==="reasoning"){

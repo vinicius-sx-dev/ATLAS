@@ -1,0 +1,144 @@
+import {createHash} from "node:crypto";
+import type {Pool,PoolClient} from "pg";
+import {EditorialDenied} from "./editorial.ts";
+import {ExamConflict} from "./exams.ts";
+import {validateMarks} from "./open-attempts.ts";
+import {itaWrittenFormat} from "../../packages/domain/ita-written-format.ts";
+type Actor={id:string;role:string};
+type Clock=Date|(()=>Date);
+const nowOf=(clock:Clock)=>typeof clock==="function"?clock():clock;
+const hash=(x:unknown)=>createHash("sha256").update(JSON.stringify(x)).digest("hex");
+const uuid=/^[0-9a-f-]{36}$/i;
+const subjects=itaWrittenFormat.sessions.filter(s=>s.written===10).map(s=>s.subject);
+const owner=(a:Actor)=>{if(!["editor","reviewer","admin"].includes(a.role))throw new EditorialDenied();};
+const reviewer=(a:Actor)=>{if(!["reviewer","admin"].includes(a.role))throw new EditorialDenied();};
+async function tx<T>(pool:Pool,fn:(c:PoolClient)=>Promise<T>){const c=await pool.connect();try{await c.query("BEGIN");const result=await fn(c);await c.query("COMMIT");return result;}catch(e){await c.query("ROLLBACK");throw e;}finally{c.release();}}
+async function lockStudent(c:PoolClient,user:string){if(!(await c.query("SELECT 1 FROM atlas_user WHERE id=$1 AND role='student' AND verified_at IS NOT NULL FOR UPDATE",[user])).rowCount)throw new EditorialDenied();}
+const formSQL=`SELECT i.position,e.id entry_id,r.revision question_revision,e.skill_id,e.family,r.title,e.owner_id,r.author_id,
+ (SELECT string_agg(body,E'\\n' ORDER BY position) FROM editorial_block WHERE entry_id=e.id AND revision=r.revision AND kind='prompt') prompt
+ FROM written_exam_blueprint_item i JOIN editorial_entry e ON e.id=i.entry_id JOIN editorial_revision r ON r.entry_id=e.id AND r.revision=i.question_revision
+ WHERE i.blueprint_id=$1 AND e.retired_at IS NULL AND r.state='published' AND r.reviewer_id IS NOT NULL AND r.reviewer_id<>r.author_id
+ AND NOT EXISTS(SELECT 1 FROM editorial_entry x WHERE x.id<>e.id AND x.family=e.family)
+ AND NOT EXISTS(SELECT 1 FROM diagnostic_item d WHERE d.family=e.family)
+ ORDER BY i.position FOR SHARE OF e,r`;
+async function form(c:PoolClient,id:string){return (await c.query(formSQL,[id])).rows;}
+export async function writtenEditorialCatalog(pool:Pool,actor:Actor){owner(actor);
+ const {rows:blueprints}=await pool.query(`SELECT b.*,m.edition,m.phase,(SELECT jsonb_agg(jsonb_build_object('id',i.entry_id,'revision',i.question_revision,'title',r.title) ORDER BY i.position) FROM written_exam_blueprint_item i JOIN editorial_revision r ON r.entry_id=i.entry_id AND r.revision=i.question_revision WHERE i.blueprint_id=b.id) items FROM written_exam_blueprint b JOIN curriculum_matrix m ON m.id=b.matrix_id WHERE $1<>'editor' OR b.author_id=$2 ORDER BY b.title,b.version DESC`,[actor.role,actor.id]);
+ const {rows:matrices}=await pool.query("SELECT id,objective,edition,phase FROM curriculum_matrix WHERE objective='ITA' AND edition='2027' AND phase='Segunda fase' AND published_at IS NOT NULL AND retired_at IS NULL");
+ const {rows:questions}=await pool.query(`SELECT e.id,r.revision,r.title,s.subject,ms.matrix_id FROM editorial_entry e JOIN editorial_revision r ON r.entry_id=e.id AND r.state='published' JOIN curriculum_skill s ON s.id=e.skill_id JOIN curriculum_matrix_skill ms ON ms.skill_id=s.id WHERE e.assessment_purpose='institutional_written' AND e.retired_at IS NULL AND ms.matrix_id=ANY($1::uuid[]) ORDER BY s.subject,r.title`,[matrices.map(m=>m.id)]);
+ return {blueprints,matrices,questions,policy:itaWrittenFormat};
+}
+export async function draftWrittenBlueprint(pool:Pool,actor:Actor,input:{matrix:string;subject:string;title:string;items:{id:string;revision:number}[]}){
+ if(!["editor","admin"].includes(actor.role))throw new EditorialDenied();
+ if(!uuid.test(input.matrix)||!subjects.some(s=>s===input.subject)||!input.title.trim()||input.title.length>160||input.items.length!==10||new Set(input.items.map(i=>i.id)).size!==10||input.items.some(i=>!uuid.test(i.id)||!Number.isInteger(i.revision)||i.revision<1))throw new RangeError("INVALID_WRITTEN_BLUEPRINT");
+ return tx(pool,async c=>{
+  const {rows:[m]}=await c.query("SELECT id FROM curriculum_matrix WHERE id=$1 AND objective='ITA' AND edition='2027' AND phase='Segunda fase' AND published_at IS NOT NULL AND retired_at IS NULL",[input.matrix]);if(!m)throw new ExamConflict("MATRIX_UNAVAILABLE");
+  await c.query("SELECT pg_advisory_xact_lock(hashtext($1))",[input.matrix+":"+input.subject+":"+input.title.trim()]);
+  const {rows:[b]}=await c.query("INSERT INTO written_exam_blueprint(matrix_id,subject,title,version,author_id) SELECT $1,$2,$3,coalesce(max(version),0)+1,$4 FROM written_exam_blueprint WHERE matrix_id=$1 AND subject=$2 AND title=$3 RETURNING id,version",[input.matrix,input.subject,input.title.trim(),actor.id]);
+  for(const [position,item] of input.items.entries()){
+   const {rowCount}=await c.query(`INSERT INTO written_exam_blueprint_item(blueprint_id,position,entry_id,question_revision)
+    SELECT $1,$2,e.id,r.revision FROM editorial_entry e JOIN editorial_revision r ON r.entry_id=e.id JOIN curriculum_skill s ON s.id=e.skill_id JOIN curriculum_matrix_skill ms ON ms.skill_id=s.id
+    WHERE e.id=$3 AND r.revision=$4 AND e.assessment_purpose='institutional_written' AND e.retired_at IS NULL AND r.state='published' AND ms.matrix_id=$5 AND s.subject=$6`,[b.id,position+1,item.id,item.revision,input.matrix,input.subject]);
+   if(!rowCount)throw new ExamConflict("WRITTEN_QUESTION_OUTSIDE_SCOPE");
+  }
+  return b;
+ });
+}
+export async function writtenBlueprintAction(pool:Pool,actor:Actor,id:string,action:string){
+ reviewer(actor);return tx(pool,async c=>{
+  const {rows:[b]}=await c.query("SELECT * FROM written_exam_blueprint WHERE id=$1 FOR UPDATE",[id]);if(!b)throw new ExamConflict("WRITTEN_BLUEPRINT_UNAVAILABLE");
+  if(action==="retire"&&b.published_at&&!b.retired_at){await c.query("UPDATE written_exam_blueprint SET retired_at=now() WHERE id=$1",[id]);return {ok:true};}
+  if(action!=="publish"||b.published_at||b.retired_at)throw new ExamConflict("WRITTEN_BLUEPRINT_UNAVAILABLE");
+  if(b.author_id===actor.id)throw new EditorialDenied();
+  const f=await form(c,id);
+  if(f.length!==10||new Set(f.map(i=>i.family)).size!==10||f.some(i=>!i.prompt))throw new ExamConflict("WRITTEN_POOL_UNAVAILABLE");
+  await c.query("UPDATE written_exam_blueprint SET reviewer_id=$2,published_at=now() WHERE id=$1",[id,actor.id]);return {ok:true};
+ });
+}
+async function expire(c:PoolClient,user:string,now:Date){await c.query("UPDATE written_exam_attempt SET status='expired',finished_at=deadline_at,revision=revision+1 WHERE user_id=$1 AND status='active' AND deadline_at<=$2",[user,now]);}
+async function view(c:PoolClient,user:string,id:string,now:Date){
+ const {rows:[a]}=await c.query(`SELECT a.id,a.goal_id,a.status,a.revision,a.deadline_at,a.finished_at,b.title,b.subject,b.version
+ FROM written_exam_attempt a JOIN written_exam_blueprint b ON b.id=a.blueprint_id WHERE a.id=$1 AND a.user_id=$2`,[id,user]);if(!a)throw new EditorialDenied();
+ const done=a.status!=="active";
+ const {rows:items}=await c.query(`SELECT r.position,v.title,r.answer,r.saved_at,
+ (SELECT string_agg(body,E'\\n' ORDER BY position) FROM editorial_block WHERE entry_id=r.entry_id AND revision=r.question_revision AND kind='prompt') prompt,
+ x.score::float8 score,x.correction_state,
+ CASE WHEN $2 AND x.correction_state='resolved' THEN (SELECT jsonb_agg(jsonb_build_object('marks',g.marks,'score',g.score::numeric/10) ORDER BY g.sequence) FROM written_exam_grade g WHERE g.attempt_id=r.attempt_id AND g.position=r.position) ELSE NULL END feedback
+ FROM written_exam_response r JOIN editorial_revision v ON v.entry_id=r.entry_id AND v.revision=r.question_revision
+ LEFT JOIN written_exam_resolved x ON x.attempt_id=r.attempt_id AND x.position=r.position WHERE r.attempt_id=$1 ORDER BY r.position`,[id,done]);
+ const complete=done&&items.length===10&&items.every(i=>i.score!==null);
+ return {attempt:{...a,remainingSeconds:Math.max(0,Math.ceil((+a.deadline_at-+now)/1000))},items,result:done?{complete,blank:items.filter(i=>!i.answer.trim()).length,score:complete?items.reduce((sum,i)=>sum+i.score,0)/10:null}:null};
+}
+export async function writtenCatalog(pool:Pool,user:string,goal:string,clock:Clock){
+ return tx(pool,async c=>{await lockStudent(c,user);await expire(c,user,nowOf(clock));
+  if(!(await c.query("SELECT 1 FROM student_goal WHERE user_id=$1 AND id=$2",[user,goal])).rowCount)throw new EditorialDenied();
+  const {rows:blueprints}=await c.query(`SELECT b.id,b.title,b.subject,b.version,
+   (SELECT count(*)=10 AND bool_and(e.retired_at IS NULL AND r.state='published' AND EXISTS(SELECT 1 FROM student_goal_skill gs WHERE gs.goal_id=g.id AND gs.skill_id=e.skill_id)
+      AND NOT EXISTS(SELECT 1 FROM written_exam_response x WHERE x.user_id=$1 AND x.family=e.family)) FROM written_exam_blueprint_item i JOIN editorial_entry e ON e.id=i.entry_id JOIN editorial_revision r ON r.entry_id=e.id AND r.revision=i.question_revision WHERE i.blueprint_id=b.id) available
+   FROM written_exam_blueprint b JOIN student_goal g ON g.matrix_id=b.matrix_id WHERE g.id=$2 AND b.published_at IS NOT NULL AND b.retired_at IS NULL ORDER BY b.subject,b.title,b.version`,[user,goal]);
+  const {rows:history}=await c.query(`SELECT a.id,a.status,a.started_at,b.title,b.subject,b.version FROM written_exam_attempt a JOIN written_exam_blueprint b ON b.id=a.blueprint_id WHERE a.user_id=$1 AND (a.goal_id=$2 OR a.status='active') ORDER BY a.started_at DESC LIMIT 100`,[user,goal]);
+  return {blueprints,history};
+ });
+}
+export async function readWrittenExam(pool:Pool,user:string,id:string,clock:Clock){return tx(pool,async c=>{await lockStudent(c,user);const now=nowOf(clock);await expire(c,user,now);return view(c,user,id,now);});}
+export async function startWrittenExam(pool:Pool,user:string,input:{goal:string;blueprint:string;request:string},clock:Clock){
+ return tx(pool,async c=>{await lockStudent(c,user);const now=nowOf(clock);await expire(c,user,now);
+  const {rows:[replay]}=await c.query("SELECT id,goal_id,blueprint_id FROM written_exam_attempt WHERE user_id=$1 AND start_request=$2",[user,input.request]);
+  if(replay){if(replay.goal_id!==input.goal||replay.blueprint_id!==input.blueprint)throw new ExamConflict("REQUEST_REUSED");return view(c,user,replay.id,now);}
+  if((await c.query(`SELECT 1 FROM written_exam_attempt WHERE user_id=$1 AND status='active'
+    UNION ALL SELECT 1 FROM exam_attempt WHERE user_id=$1 AND status='active' AND deadline_at>$2
+    UNION ALL SELECT 1 FROM reasoning_assignment WHERE user_id=$1 AND submitted_at IS NULL AND deadline_at>$2
+    UNION ALL SELECT 1 FROM learning_assessment a JOIN student_goal g ON g.id=a.goal_id WHERE g.user_id=$1 AND a.status='active' AND a.deadline_at>$2`,[user,now])).rowCount)throw new ExamConflict("ASSESSMENT_ALREADY_ACTIVE");
+  const {rows:[b]}=await c.query("SELECT b.* FROM written_exam_blueprint b JOIN student_goal g ON g.matrix_id=b.matrix_id JOIN curriculum_matrix m ON m.id=b.matrix_id WHERE g.id=$1 AND g.user_id=$2 AND b.id=$3 AND b.published_at IS NOT NULL AND b.retired_at IS NULL AND m.retired_at IS NULL FOR SHARE OF b",[input.goal,user,input.blueprint]);
+  if(!b)throw new ExamConflict("WRITTEN_BLUEPRINT_UNAVAILABLE");
+  const f=await form(c,b.id);
+  if(f.length!==10||new Set(f.map(x=>x.family)).size!==10)throw new ExamConflict("WRITTEN_POOL_UNAVAILABLE");
+  const {rows:skills}=await c.query("SELECT skill_id FROM student_goal_skill WHERE goal_id=$1",[input.goal]);
+  if(f.some(i=>!skills.some(s=>s.skill_id===i.skill_id)))throw new ExamConflict("WRITTEN_QUESTION_OUTSIDE_SCOPE");
+  if((await c.query(`SELECT 1 FROM written_exam_response WHERE user_id=$1 AND family=ANY($2::text[])
+    UNION ALL SELECT 1 FROM objective_family_exposure WHERE user_id=$1 AND family=ANY($2::text[])
+    UNION ALL SELECT 1 FROM reasoning_assignment WHERE user_id=$1 AND family=ANY($2::text[])
+    UNION ALL SELECT 1 FROM open_attempt a JOIN editorial_entry e ON e.id=a.entry_id WHERE a.owner_id=$1 AND e.family=ANY($2::text[])`,[user,f.map(x=>x.family)])).rowCount)throw new ExamConflict("WRITTEN_POOL_UNAVAILABLE");
+  const {rows:[a]}=await c.query("INSERT INTO written_exam_attempt(user_id,goal_id,matrix_id,blueprint_id,start_request,started_at,deadline_at) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id",[user,input.goal,b.matrix_id,b.id,input.request,now,new Date(+now+14400000)]);
+  for(const i of f)await c.query("INSERT INTO written_exam_response(attempt_id,user_id,position,entry_id,question_revision,skill_id,family) VALUES($1,$2,$3,$4,$5,$6,$7)",[a.id,user,i.position,i.entry_id,i.question_revision,i.skill_id,i.family]);
+  return view(c,user,a.id,now);
+ });
+}
+export async function updateWrittenExam(pool:Pool,user:string,input:{id:string;operation:string;request:string;revision:number;position?:number;answer?:string},clock:Clock){
+ return tx(pool,async c=>{await lockStudent(c,user);const now=nowOf(clock);await expire(c,user,now);
+  const {rows:[a]}=await c.query("SELECT * FROM written_exam_attempt WHERE id=$1 AND user_id=$2 FOR UPDATE",[input.id,user]);if(!a)throw new EditorialDenied();
+  const digest=hash(input),{rows:[replay]}=await c.query("SELECT digest FROM written_exam_request WHERE attempt_id=$1 AND request_id=$2",[a.id,input.request]);
+  if(replay){if(replay.digest!==digest)throw new ExamConflict("REQUEST_REUSED");return view(c,user,a.id,now);}
+  if(a.status!=="active")return view(c,user,a.id,now);
+  if(a.revision!==input.revision)throw new ExamConflict("STALE_EXAM");
+  if(input.operation==="save"){
+   if(!Number.isInteger(input.position)||input.position!<1||input.position!>10||typeof input.answer!=="string"||input.answer.length>12000)throw new RangeError("INVALID_WRITTEN_RESPONSE");
+   if(!(await c.query("UPDATE written_exam_response SET answer=$3,saved_at=$4 WHERE attempt_id=$1 AND position=$2",[a.id,input.position,input.answer,now])).rowCount)throw new ExamConflict("WRITTEN_QUESTION_UNAVAILABLE");
+   await c.query("UPDATE written_exam_attempt SET revision=revision+1 WHERE id=$1",[a.id]);
+  }else if(input.operation==="submit")await c.query("UPDATE written_exam_attempt SET revision=revision+1,status='submitted',finished_at=$2 WHERE id=$1",[a.id,now]);
+  else throw new RangeError("INVALID_WRITTEN_OPERATION");
+  await c.query("INSERT INTO written_exam_request VALUES($1,$2,$3)",[a.id,input.request,digest]);return view(c,user,a.id,now);
+ });
+}
+export async function writtenReviewQueue(pool:Pool,actor:Actor){reviewer(actor);
+ const {rows}=await pool.query(`SELECT x.attempt_id,x.position,b.subject,v.title,x.answer,
+ (SELECT string_agg(body,E'\\n' ORDER BY position) FROM editorial_block WHERE entry_id=x.entry_id AND revision=x.question_revision AND kind='prompt') prompt,
+ (SELECT jsonb_agg(jsonb_build_object('position',position,'body',body,'points',points) ORDER BY position) FROM editorial_block WHERE entry_id=x.entry_id AND revision=x.question_revision AND kind='rubric') rubric
+ FROM written_exam_resolved s JOIN written_exam_response x ON x.attempt_id=s.attempt_id AND x.position=s.position JOIN written_exam_attempt a ON a.id=x.attempt_id JOIN written_exam_blueprint b ON b.id=a.blueprint_id
+ JOIN editorial_revision v ON v.entry_id=x.entry_id AND v.revision=x.question_revision
+ WHERE s.correction_state IN('pending','third_required') AND x.user_id<>$1 AND v.author_id<>$1 AND NOT EXISTS(SELECT 1 FROM written_exam_grade g WHERE g.attempt_id=x.attempt_id AND g.position=x.position AND g.reviewer_id=$1)
+ ORDER BY a.finished_at,x.position LIMIT 100`,[actor.id]);return {questions:rows};
+}
+export async function gradeWrittenExam(pool:Pool,actor:Actor,input:{id:string;position:number;marks:unknown}){
+ reviewer(actor);return tx(pool,async c=>{
+  const {rows:[x]}=await c.query(`SELECT r.*,v.author_id FROM written_exam_response r JOIN written_exam_attempt a ON a.id=r.attempt_id JOIN editorial_revision v ON v.entry_id=r.entry_id AND v.revision=r.question_revision
+  WHERE r.attempt_id=$1 AND r.position=$2 AND a.status<>'active' AND trim(r.answer)<>'' AND r.user_id<>$3 AND v.author_id<>$3 FOR UPDATE OF r`,[input.id,input.position,actor.id]);if(!x)throw new EditorialDenied();
+  const {rows:prior}=await c.query<{reviewer_id:string;score:number}>("SELECT reviewer_id,score FROM written_exam_grade WHERE attempt_id=$1 AND position=$2 ORDER BY sequence",[input.id,input.position]);
+  if(prior.some(g=>g.reviewer_id===actor.id)||prior.length>=3||(prior.length===2&&Math.abs(prior[0].score-prior[1].score)<=20))throw new ExamConflict("WRITTEN_GRADE_UNAVAILABLE");
+  const {rows:rubric}=await c.query<{position:number;body:string;points:number}>("SELECT position,body,points FROM editorial_block WHERE entry_id=$1 AND revision=$2 AND kind='rubric' ORDER BY position",[x.entry_id,x.question_revision]);
+  if(rubric.reduce((sum,r)=>sum+r.points,0)!==100)throw new ExamConflict("RUBRIC_UNAVAILABLE");
+  const marks=validateMarks(input.marks,rubric,x.answer),score=marks.reduce((sum,m)=>sum+m.score,0);
+  await c.query("INSERT INTO written_exam_grade(attempt_id,position,reviewer_id,sequence,marks,score) VALUES($1,$2,$3,$4,$5,$6)",[input.id,input.position,actor.id,prior.length+1,JSON.stringify(marks),score]);return {ok:true};
+ });
+}
+export async function expireWrittenExams(pool:Pool,now=new Date()){const {rows}=await pool.query("SELECT user_id FROM written_exam_attempt WHERE status='active' AND deadline_at<=$1 LIMIT 50",[now]);for(const row of rows)await tx(pool,async c=>{await lockStudent(c,row.user_id);await expire(c,row.user_id,now);});}

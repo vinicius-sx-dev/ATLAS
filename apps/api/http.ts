@@ -1,3 +1,4 @@
+import {writtenEditorialCatalog,draftWrittenBlueprint,writtenBlueprintAction,writtenCatalog,readWrittenExam,startWrittenExam,updateWrittenExam,writtenReviewQueue,gradeWrittenExam} from "./written-exams.ts";
 import {historicalDraft,historicalList,historicalAction} from "./historical-exams.ts";
 import {institutionalObjectiveFormats} from "../../packages/domain/institutional-exam.ts";
 import {ExamConflict,examCatalog,readExam,startExam,updateExam,draftBlueprint,listBlueprints,blueprintAction} from "./exams.ts";
@@ -127,6 +128,12 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
         "/assets/reasoning-review.js": ["reasoning-review.js", "text/javascript; charset=utf-8"],
         "/editorial/cartoes": ["card-editor.html", "text/html; charset=utf-8"],
         "/assets/card-editor.js": ["card-editor.js", "text/javascript; charset=utf-8"],
+        "/simulados/discursivos": ["written-exams.html", "text/html; charset=utf-8"],
+        "/editorial/simulados-discursivos": ["written-editor.html", "text/html; charset=utf-8"],
+        "/editorial/correcao-discursiva": ["written-review.html", "text/html; charset=utf-8"],
+        "/assets/written-exams.js": ["written-exams.js", "text/javascript; charset=utf-8"],
+        "/assets/written-editor.js": ["written-editor.js", "text/javascript; charset=utf-8"],
+        "/assets/written-review.js": ["written-review.js", "text/javascript; charset=utf-8"],
         "/simulados": ["exams.html", "text/html; charset=utf-8"],
         "/provas-anteriores": ["historical-exams.html","text/html; charset=utf-8"],
         "/editorial/provas-anteriores": ["historical-exams.html","text/html; charset=utf-8"],
@@ -364,6 +371,15 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
         const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);
         json(response,200,{exams:await historicalList(pool,actor,url.pathname.includes("/editorial/"))});return;
       }
+      if(request.method==="GET"&&["/api/v1/editorial/written-exams","/api/v1/editorial/written-grades","/api/v1/written-exams"].includes(url.pathname)){
+        const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);
+        if(url.pathname.endsWith("/editorial/written-exams")){json(response,200,await writtenEditorialCatalog(pool,actor));return;}
+        if(url.pathname.endsWith("/written-grades")){json(response,200,await writtenReviewQueue(pool,actor));return;}
+        const id=url.searchParams.get("id"),goal=url.searchParams.get("goal");
+        if(id&&uuid.test(id)&&!goal){json(response,200,await readWrittenExam(pool,actor.id,id,calendarClock));return;}
+        if(goal&&uuid.test(goal)&&!id){json(response,200,await writtenCatalog(pool,actor.id,goal,calendarClock));return;}
+        throw new HttpError(400);
+      }
       if(request.method==="GET"&&url.pathname==="/api/v1/editorial/exams"){
         const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);
         json(response,200,{blueprints:await listBlueprints(pool,actor),formats:institutionalObjectiveFormats});return;
@@ -452,6 +468,36 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
         const id=f.get("id")??"";
         if(!uuid.test(id)||!["publish","retire"].includes(operation??""))throw new HttpError(400);
         json(response,200,await historicalAction(pool,actor,id,operation!));return;
+      }
+      if(url.pathname==="/api/v1/editorial/written-exams"){
+        const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);
+        const f=await readForm(request,65536),op=f.get("operation");
+        if(op==="draft"){
+          const items=f.getAll("item").map(value=>{const [id,rev]=value.split(":");return {id,revision:Number(rev)};});
+          json(response,201,await draftWrittenBlueprint(pool,actor,{matrix:f.get("matrix")??"",subject:f.get("subject")??"",title:f.get("title")??"",items}));return;
+        }
+        const id=f.get("id")??"";if(!uuid.test(id)||!(op==="publish"||op==="retire"))throw new HttpError(400);
+        json(response,200,await writtenBlueprintAction(pool,actor,id,op));return;
+      }
+      if(url.pathname==="/api/v1/editorial/written-grades"){
+        const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);
+        const f=await readForm(request,65536),id=f.get("id")??"",position=Number(f.get("position"));
+        if(!uuid.test(id)||!Number.isInteger(position)||position<1||position>10)throw new HttpError(400);
+        let marks:unknown;try{marks=JSON.parse(f.get("marks")??"");}catch{throw new HttpError(400);}
+        json(response,200,await gradeWrittenExam(pool,actor,{id,position,marks}));return;
+      }
+      if(url.pathname==="/api/v1/written-exams"){
+        const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);
+        const f=await readForm(request,200000),operation=f.get("operation"),requestId=f.get("request")??"";
+        if(!uuid.test(requestId))throw new HttpError(400);
+        if(operation==="start"){
+          const goal=f.get("goal")??"",blueprint=f.get("blueprint")??"";
+          if(!uuid.test(goal)||!uuid.test(blueprint))throw new HttpError(400);
+          json(response,200,await startWrittenExam(pool,actor.id,{goal,blueprint,request:requestId},calendarClock));return;
+        }
+        const id=f.get("id")??"",revision=Number(f.get("revision")),position=Number(f.get("position")),answer=f.get("answer");
+        if(!uuid.test(id)||!Number.isInteger(revision)||revision<1||revision>=2147483647||!(operation==="save"||operation==="submit")||operation==="save"&&(!Number.isInteger(position)||position<1||position>10||answer===null||answer.length>12000))throw new HttpError(400);
+        json(response,200,await updateWrittenExam(pool,actor.id,{id,operation,request:requestId,revision,...(operation==="save"?{position,answer:answer!}:{})},calendarClock));return;
       }
       if(url.pathname==="/api/v1/editorial/exams"){
         const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);

@@ -84,7 +84,7 @@ function draw(entry) {
     if (entry.state === "draft") actions.append(button("Enviar para revisão", () => void transition("submit")));
     if (entry.state === "published") actions.append(button("Retirar publicação", () => void transition("retire")));
   }
-  if (reviewer && entry.state === "published" && entry.kind === "open_question" && entry.assessment_purpose!=="independent_reasoning" &&
+  if (reviewer && entry.state === "published" && entry.kind === "open_question" && entry.assessment_purpose==="formative" &&
       entry.blocks.filter((block) => block.kind === "rubric").length === 5) {
     for(const [bank,policy] of [["ENEM 2026","enem-2026-v1"],["ITA 2027","ita-2027-atlas2"]]) actions.append(button("Disponibilizar como tema "+bank, async () => {
       try {
