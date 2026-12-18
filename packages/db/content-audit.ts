@@ -1,6 +1,7 @@
 import {createHash} from "node:crypto";
 import {contentGateBlockers} from "../domain/content-gate.ts";
 import type {Pool} from "pg";
+import {supportsAssessmentForm} from "../domain/assessment-form.ts";
 
 // This is an engineering audit, never an assertion of scientific accuracy or
 // independent human review. No question text or key is returned in the report.
@@ -105,8 +106,13 @@ export async function contentAudit(pool:Pool){
   const usableLessons=lessons.filter(l=>l.source_ok);
   const validGroups=normalized.groups.filter(group=>new Set(group.map(i=>i.purpose??i.format)).size===1);
   const perSkill=skills.map(s=>{
-   const counts=Object.fromEntries(["diagnostic","practice","module_check","proficiency","retention"].map(p=>[p,validGroups.filter(group=>group.some(i=>i.skill_id===s.id&&i.purpose===p)).length]));
-   const deficits=Object.entries(counts).filter(([p,n])=>n<(p==="diagnostic"?1:8)).map(([p])=>p);
+   const purposes=["diagnostic","practice","module_check","proficiency","retention"] as const;
+   const counts=Object.fromEntries(purposes.map(p=>[p,validGroups.filter(group=>group.some(i=>i.skill_id===s.id&&i.purpose===p)).length])) as Record<typeof purposes[number],number>;
+   // Counts alone cannot support a form: require the actual selector's
+   // two application items per difficulty and two transfer items (one advanced).
+   // Ambiguous metadata within a family cannot count as two independent slots.
+   const operationalGroups=validGroups.filter(g=>g.every(i=>i.format==="objective"&&i.skill_id===s.id&&i.dimension===g[0].dimension&&i.difficulty===g[0].difficulty));
+   const deficits=purposes.filter(p=>p==="diagnostic"?counts[p]<1:!supportsAssessmentForm(operationalGroups.filter(g=>g[0].purpose===p).map(g=>g[0]))) as string[];
    const written=validGroups.filter(group=>group.every(i=>i.format==="open"&&i.purpose==="independent_reasoning")&&group.some(i=>i.skill_id===s.id)).length;
    // At least one unseen written family for the module and another for
    // final proficiency. More are necessary to support failed retakes.
@@ -222,14 +228,14 @@ export async function contentAudit(pool:Pool){
       'objectives',(SELECT jsonb_agg(to_jsonb(i) ORDER BY i.position) FROM written_exam_objective_blueprint i WHERE i.blueprint_id=b.id)) ORDER BY b.id)
       FROM written_exam_blueprint b WHERE b.published_at IS NOT NULL AND b.retired_at IS NULL)
    ) AS manifest`);
-  const snapshotSha256=createHash("sha256").update(JSON.stringify(["content-audit-v5",snapshot.manifest,metrics,matrices])).digest("hex");
+  const snapshotSha256=createHash("sha256").update(JSON.stringify(["content-audit-v6",snapshot.manifest,metrics,matrices])).digest("hex");
   const excludedQuestions=items.filter(i=>!eligible.includes(i)).map(i=>i.id);
   const crossPoolGroups=normalized.groups.filter(g=>new Set(g.map(i=>i.purpose??i.format)).size>1).map(g=>g.map(i=>i.id));
   const blockers=contentGateBlockers({metrics,matrices,excludedQuestions,exactDuplicates:normalized.duplicates,crossPoolGroups});
   const {rows:[review]}=await c.query(`SELECT decision,occurred_at FROM content_release_review WHERE snapshot_sha256=$1 ORDER BY id DESC LIMIT 1`,[snapshotSha256]);
   const releaseApproved=blockers.length===0&&review?.decision==="approve";
   await c.query("COMMIT");
-  return {policy:"content-audit-v5",snapshotSha256,blockers,eligibleForReview:blockers.length===0,
+  return {policy:"content-audit-v6",snapshotSha256,blockers,eligibleForReview:blockers.length===0,
    editorialDecision:review?.decision??null,editorialDecisionAt:review?.occurred_at??null,
    metrics,rawPublishedQuestions:items.length,excludedQuestions,crossPoolGroups,
    exactDuplicates:normalized.duplicates,possibleNumericVariants:normalized.possibleNumericVariants,

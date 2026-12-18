@@ -1,4 +1,5 @@
 import type {Pool,PoolClient} from "pg";
+import {assessmentFormMinimum as minimum,assessmentFormBands} from "../../packages/domain/assessment-form.ts";
 import {orderCurriculum,curriculumModules} from "../../packages/domain/curriculum.ts";
 import {reasoningStates,reasoningPassed,reserveReasoning,reasoningMinutes,activateMaintenance} from "./reasoning.ts";
 import {EditorialDenied} from "./editorial.ts";
@@ -6,7 +7,6 @@ import {EditorialDenied} from "./editorial.ts";
 export class LearningConflict extends Error {}
 const policy="objective-skill-gate-v1";
 // Engineering policy, not a calibrated measure of mastery.
-const minimum={application:6,transfer:2} as const;
 const threshold=0.8;
 const day=86_400_000;
 export type Kind="practice"|"module_check"|"proficiency"|"retention";
@@ -148,7 +148,7 @@ export async function selectAssessmentItems(c:PoolClient,user:string,kind:Kind,r
           if(!item)throw new LearningConflict("INSUFFICIENT_UNSEEN_ITEMS");
           used.add(item.family);selected.push(item);
         };
-        const bands=dimension==="application"?[1,1,2,2,3,3]:[3];
+        const bands=assessmentFormBands[dimension];
         for(const d of bands)take(d);
         for(let i=bands.length;i<minimum[dimension];i++)take();
       }
