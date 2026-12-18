@@ -51,7 +51,16 @@ const mitCalculus=groups('MIT1801-CALC','Cálculo diferencial e integral',[
  'Integrais trigonométricas e substituições','Frações parciais, partes e comprimento de arco','Parametrização e coordenadas polares',
  'Regra de L’Hôpital e integrais impróprias','Séries e aproximações de Taylor'
 ],n=>['Unit 1 Part A','Unit 1 Part B','Unit 2 Part A','Unit 2 Part B','Unit 2 Part C','Unit 3 Part A','Unit 3 Part B','Unit 3 Part C','Unit 4 Part A','Unit 4 Part B','Unit 4 Part C','Unit 5 Part A','Unit 5 Part B'][n-1]);
+// CPNU 2024, historical and specific to the intermediate-level block.
+const cnu2024=[
+ ...groups('CPNU8-LP','Língua Portuguesa',['Leitura e interpretação','Organização discursiva e articulação textual','Grafia das palavras','Estrutura lexical e significação','Processos de formação lexical','Constituintes da oração','Relações entre orações','Morfologia e função sintática das classes','Figuras e sentidos não literais','Pontuação e efeitos de sentido'],n=>'Anexo IV, Língua Portuguesa, agrupamento '+n),
+ ...groups('CPNU8-DR','Noções de Direito',['Direitos fundamentais, sociais e políticos','Administração na Constituição','Fundamentos do direito administrativo','Entidades e organização administrativa federal','Agentes públicos e regime funcional','Poderes da administração','Atos administrativos e seus efeitos','Prestação e delegação de serviços','Controles, responsabilidade e improbidade','Processo administrativo federal'],n=>'Anexo IV, Noções de Direito, '+(n<=2?'parte '+n:'parte III, item '+(n-2))),
+ ...groups('CPNU8-MT','Matemática',['Números, divisibilidade e potências','Unidades, conversão e grandezas','Razões, percentuais e matemática financeira','Equações e sistemas','Modelos funcionais','Progressões','Métodos de contagem','Eventos e probabilidades','Interpretação e resumo de dados','Geometria de figuras planas','Geometria de sólidos'],n=>'Anexo IV, Matemática, item '+n),
+ ...groups('CPNU8-RB','Realidade Brasileira',['História política e econômica do Brasil contemporâneo','História e luta antirracista','Povos indígenas e direitos','Estratificação e desigualdades sociais','Cultura, mobilização social e minorias','Economia e distribuição da riqueza','Sustentabilidade e ambiente','Biomas e conservação','Energia e clima','Dinâmica demográfica','Urbanização e redes de cidades','Infraestrutura urbana e segregação','Questão agrária e trabalho rural','Brasil e relações internacionais','Cidadania constitucional'],n=>'Anexo IV, Realidade Brasileira, item '+n),
+ ...groups('CPNU8-RD','Redação',['Desenvolvimento do tema e argumentação','Coesão, coerência e organização','Expressão escrita e norma padrão'],()=> 'Edital, seção 7.1.2, prova de redação')
+];
 export const sourceSets={
+  cpnu8:{url:'https://www.gov.br/gestao/pt-br/concursonacional/editais/edital_bloco8_versaoretificada-21nov2024.pdf',title:'Edital 08/2024 CPNU — Bloco 8, versão retificada',publisher:'Ministério da Gestão e da Inovação em Serviços Públicos',edition:'2024 — alterações de 09/10 e 21/11/2024',rights:'Apenas referência por link, rótulos e exercícios autorais. Concurso histórico, não edital vigente; revisão jurídica e editorial independente obrigatória antes de publicar.',consulted:'2026-12-18'},
   mit1801:{url:'https://ocw.mit.edu/courses/18-01sc-single-variable-calculus-fall-2010/',title:'18.01SC Single Variable Calculus — course outline',publisher:'Massachusetts Institute of Technology, OpenCourseWare',edition:'Fall 2010 — undergraduate independent study',rights:'Referência por link ao programa histórico; mapeamento Atlas em português e exercícios originais, sem creditação MIT ou reprodução de avaliações. Revisão independente obrigatória.',consulted:'2026-12-18'},
   enem:{url:'https://download.inep.gov.br/download/enem/matriz_referencia.pdf',title:'Matriz de referência ENEM',publisher:'INEP',edition:'Documento histórico; reconferir publicação 2026',rights:'Referência por link; rótulos originais Atlas; não redistribui prova nem documento.',consulted:'2026-12-16'},
   ita:{url:'https://www.vestibular.ita.br/instrucoes/edital_2027.pdf',title:'Edital de admissão ITA 2027',publisher:'Instituto Tecnológico de Aeronáutica',edition:'Edital 2027 — Anexo D traz cabeçalho 2026',rights:'Referência por link; rótulos originais Atlas; verificar retificações e discrepância antes da publicação.',consulted:'2026-12-16'},
@@ -68,12 +77,14 @@ export const seedMatrices:SeedMatrix[]=[
   {key:'enem-2026-candidato-edicao',objective:'ENEM',edition:'2026',phase:'Prova objetiva — matriz de referência',source:'enem2026',skills:enem},
   {key:'ita-edicao-2027-fase1',objective:'ITA',edition:'2027',phase:'Primeira fase',source:'ita2027',skills:[...itaMath,...itaPhysics,...itaChem,...itaEnglish]},
   {key:'ita-edicao-2027-fase2',objective:'ITA',edition:'2027',phase:'Segunda fase',source:'ita2027',skills:[...itaMath,...itaPhysics,...itaChem,...itaPortuguese,...itaWriting]},
-  {key:'mit-18-01sc-fall-2010',objective:'Graduação — MIT 18.01SC',edition:'Fall 2010',phase:'Cálculo de uma variável — estudo independente',source:'mit1801',skills:mitCalculus}
+  {key:'mit-18-01sc-fall-2010',objective:'Graduação — MIT 18.01SC',edition:'Fall 2010',phase:'Cálculo de uma variável — estudo independente',source:'mit1801',skills:mitCalculus},
+  {key:'cpnu-2024-bloco8-retificado',objective:'CPNU — Bloco 8',edition:'2024 — retificação 21/11/2024',phase:'Primeira etapa — provas objetiva e redação',source:'cpnu8',skills:cnu2024}
 ];
 
 // Atlas pedagogical proposals; NOT prescribed institutional prerequisite edges.
 // An independent editor must validate them together with the draft scope.
 const required:Record<string,string[]>={
+  'CPNU8-MT-02':['CPNU8-MT-01'],'CPNU8-MT-03':['CPNU8-MT-01'],'CPNU8-MT-05':['CPNU8-MT-04'],'CPNU8-MT-06':['CPNU8-MT-01'],'CPNU8-MT-08':['CPNU8-MT-07'],'CPNU8-MT-11':['CPNU8-MT-10'],
   'MIT1801-CALC-02':['MIT1801-CALC-01'],'MIT1801-CALC-03':['MIT1801-CALC-02'],'MIT1801-CALC-04':['MIT1801-CALC-03'],'MIT1801-CALC-05':['MIT1801-CALC-04'],'MIT1801-CALC-06':['MIT1801-CALC-05'],'MIT1801-CALC-07':['MIT1801-CALC-06'],'MIT1801-CALC-08':['MIT1801-CALC-07'],'MIT1801-CALC-09':['MIT1801-CALC-08'],'MIT1801-CALC-10':['MIT1801-CALC-09'],'MIT1801-CALC-11':['MIT1801-CALC-10'],'MIT1801-CALC-12':['MIT1801-CALC-11'],'MIT1801-CALC-13':['MIT1801-CALC-12'],
   'ENEM-MT-03':['ENEM-MT-01'],'ENEM-MT-08':['ENEM-MT-07'],'ENEM-MT-12':['ENEM-MT-10'],
   'ENEM-MT-16':['ENEM-MT-15'],'ENEM-MT-21':['ENEM-MT-19','ENEM-MT-20'],'ENEM-MT-28':['ENEM-MT-27'],
@@ -94,6 +105,7 @@ export function seedModuleLabel(skill:SeedSkill){
   "ENEM-MT":[[5,"Números e operações"],[9,"Geometria"],[14,"Medidas e escalas"],[18,"Variação e proporcionalidade"],[23,"Álgebra e funções"],[30,"Estatística e probabilidade"]],
   "ENEM-CN":[[7,"Ciências e tecnologia"],[12,"Ambiente e recursos"],[19,"Investigação e vida"],[23,"Física e energia"],[27,"Química e materiais"],[30,"Biologia aplicada"]],
   "ENEM-CH":[[5,"História e cultura"],[10,"Território e sociedade"],[15,"Instituições e história"],[20,"Trabalho e tecnologia"],[25,"Cidadania e política"],[30,"Ambiente e território"]],
+  "CPNU8-MT":[[3,"Números e medidas"],[6,"Álgebra e funções"],[9,"Contagem e dados"],[11,"Geometria"]],
   "MIT1801-CALC":[[2,"Derivação"],[5,"Aplicações da derivada"],[8,"Integração definida"],[11,"Técnicas de integração"],[13,"Limites e séries"]],
   "ITA-FIS":[[6,"Mecânica"],[8,"Oscilações e fluidos"],[9,"Termodinâmica"],[12,"Ondas e óptica"],[16,"Eletromagnetismo"],[17,"Física moderna"]],
   "ITA-MAT":[[2,"Aritmética e sequências"],[6,"Álgebra e funções"],[8,"Contagem e sistemas"],[11,"Geometrias"]],

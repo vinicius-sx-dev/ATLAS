@@ -192,3 +192,25 @@ A publicação continua sujeita à revisão independente. O teste descartável
 valida a primeira habilidade e confirma que as outras 12 não são
 indevidamente declaradas cobertas. A migration 0044 estende ao INSERT o
 bloqueio de classificação acadêmica em material que não é questão.
+
+### Concurso: CPNU 2024, Bloco 8
+
+A matriz candidata do bloco de nível intermediário tem 49 habilidades
+derivadas do Anexo IV e da seção 7.1.2.6 do edital 08/2024, versão
+consolidada após as retificações de 09/10 e 21/11/2024, consultada no
+portal oficial MGI em 18/12/2026. A matriz é específica da edição
+histórica, não de um concurso vigente; os rótulos e dependências são
+propostas pedagógicas. Não há promessa de validade atual das normas
+jurídicas listadas — a revisão de cada legislação e retificação é
+indispensável antes de publicar o acervo de Direito.
+
+O primeiro pack (CPNU8-MT-01) inclui duas lições, 38 questões objetivas
+de quatro opções para fins operacionais internos e quatro discursivas
+com rubrica. Todas as questões foram classificadas como candidatas de
+concurso. A forma institucional histórica exige 60 questões de cinco
+alternativas (15 por disciplina), redação e dois turnos com regras
+próprias; não é replicada por este pack e não entra na contagem de
+templates completos. O teste em banco descartável confirma que só
+uma das 49 habilidades está coberta com os pools mínimos, não declara
+a matriz inteira operacional. O edital é referenciado por link e não
+há reprodução de itens oficiais.
