@@ -126,3 +126,19 @@ e dimensão do seletor real de avaliações. Oito itens quaisquer não
 bastam: seis de aplicação (dois de cada dificuldade) e dois de transferência,
 com pelo menos um avançado. Isso comprova uma forma inicial,
 não quantidade suficiente para retentativas ilimitadas.
+
+### Banco operacional Redação ITA
+
+`objetivas-redacao.ts` acrescenta 114 tarefas objetivas de microcompetências,
+38 por cada uma de ITA-RED-01 a 03 (argumentação, coesão/coerência,
+adequação à norma padrão). Têm os mesmos seis pools da trajetória de
+Português, com 8+8+8+8 itens de avaliação independentes por habilidade;
+não constituem uma nota de redação nem substituem produção e correção
+independente de textos. Em conjunto, os 342 itens operacionais das nove
+habilidades de Português/Redação foram selecionados e verificados em
+banco descartável com 288 slots de avaliação (quatro fases × 9 × 8),
+sem reutilizar famílias. A sessão institucional permanece isolada.
+O navegador real validou o percurso integral de ITA-POR-02 com os itens
+e rubricas do acervo, em desktop/mobile, com 32 famílias objetivas e duas
+discursivas, incluindo retenção. Notas e revisões são fixtures de
+engenharia, não aprovação editorial de produção.
