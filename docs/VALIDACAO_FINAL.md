@@ -646,3 +646,11 @@ editoriais em banco isolado; [log](evidencias/probability-bank/seed.log.txt).
 Não equivale a aprovação independente. Ainda faltam 443 candidatos
 para a meta numérica de 800 mesmo antes de deduplicação e revisão e 93
 lições para a meta de 100; lacunas de escopo e formatos permanecem.
+
+### Política de domínio ITA segunda fase
+
+Conferido edital 2027, implementada composição das quatro sessões
+e correção independente com limiares de terceiro avaliador e junta,
+sem converter correção pendente em zero. [4/4 testes de domínio](evidencias/ita-written-policy/domain.log.txt).
+Não é integração de simulado discursivo: persistência, corpus,
+interface, revisão e E2E continuam por implementar. C04 não aprovado.

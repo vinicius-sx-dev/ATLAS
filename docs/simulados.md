@@ -68,3 +68,30 @@ fonte elegíveis, sem multiplicar a mesma edição/formato por versões.
 Famílias de processos são objetivos distintos das matrizes publicadas.
 Continuam pendentes os formatos com discursivas/redação, a curadoria
 independente do banco autoral suficiente e os outros templates.
+
+## Política de correção — segunda fase ITA 2027 (camada de domínio)
+
+Verificação do edital publicado em
+https://www.vestibular.ita.br/instrucoes/edital_2027.pdf, §§4.1.3,
+4.2.1, 4.6.6 e 4.7, em 18/12/2026. Quatro sessões distintas de quatro
+horas: Matemática, Química e Física com dez questões abertas cada, e
+Português com quinze objetivas mais redação. A unidade de correção por
+questão aberta é 0–10, com dois corretores independentes; divergência
+superior a 2 exige terceiro avaliador, média das duas maiores notas.
+Para redação, cinco critérios com máximo 2 pontos cada; divergência
+total superior a 2 ou por critério de pelo menos 1 exige terceira
+correção. Se as duas maiores somas ainda divergirem mais de 2, a
+decisão fica pendente de avaliação conjunta. A média de Português
+combina em partes iguais objetiva e redação. A média orientativa
+global somente é calculada quando todas as notas das duas fases estão
+disponíveis. Ausência de correção não se confunde com nota zero.
+
+`packages/domain/ita-written-format.ts` implementa essas regras puras
+com estados pendentes explícitos e testes de limites, divergências,
+identidades repetidas e notas inválidas. Não emite classificação ou
+nota oficial. A regra de zero por extensão, tema, gênero ou cópia
+exige decisão humana, não inferência de linha digitada. Ainda não
+conectado a tentativa institucional com quatro sessões, banco dedicado
+de itens e persistência das avaliações e junta; não está disponível
+como simulado institucional completo e não conta como blueprint aceito.
+[Log unitário](evidencias/ita-written-policy/domain.log.txt).
