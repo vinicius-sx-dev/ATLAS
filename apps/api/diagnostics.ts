@@ -6,7 +6,7 @@ export class DiagnosticConflict extends Error {}
 type Actor = {id:string;role:string};
 export async function diagnosticItems(pool:Pool,actor:Actor,page={offset:0,limit:100,query:""}) {
   if (!['editor','reviewer','admin'].includes(actor.role)) throw new EditorialDenied();
-  const {rows}=await pool.query(`SELECT d.*,s.title AS skill FROM diagnostic_item d JOIN curriculum_skill s ON s.id=d.skill_id
+  const {rows}=await pool.query(`SELECT d.*,s.title AS skill,r.retired_at,r.reason AS retirement_reason FROM diagnostic_item d JOIN curriculum_skill s ON s.id=d.skill_id LEFT JOIN objective_item_retirement r ON r.item_id=d.id
     WHERE ($1::text<>'editor' OR d.author_id=$2) AND ($3='' OR strpos(lower(concat_ws(' ',d.prompt,d.family,s.title,d.purpose)),lower($3))>0) ORDER BY d.published_at NULLS FIRST,d.id LIMIT $4 OFFSET $5`,[actor.role,actor.id,page.query,page.limit+1,page.offset]);
   return {items:rows.slice(0,page.limit),hasMore:rows.length>page.limit,offset:page.offset};
 }
@@ -26,6 +26,20 @@ export async function publishDiagnosticItem(pool:Pool,actor:Actor,id:string) {
   if (!['reviewer','admin'].includes(actor.role)) throw new EditorialDenied();
   const result=await pool.query(`UPDATE diagnostic_item SET reviewer_id=$2,published_at=now() WHERE id=$1 AND author_id<>$2 AND published_at IS NULL AND solution IS NOT NULL`,[id,actor.id]);
   if (!result.rowCount) throw new DiagnosticConflict('ITEM_UNAVAILABLE_OR_SELF_REVIEW');
+}
+export async function retireDiagnosticItem(pool:Pool,actor:Actor,id:string,reason:string){
+ if(!["editor","reviewer","admin"].includes(actor.role))throw new EditorialDenied();
+ if(reason.trim().length<20||reason.length>1000)throw new RangeError("RETIREMENT_REASON_REQUIRED");
+ const c=await pool.connect();
+ try{
+  await c.query("BEGIN");
+  const {rows:[item]}=await c.query("SELECT author_id,published_at FROM diagnostic_item WHERE id=$1 FOR UPDATE",[id]);
+  if(!item||actor.role==="editor"&&item.author_id!==actor.id)throw new EditorialDenied();
+  if(!item.published_at)throw new DiagnosticConflict("ITEM_NOT_PUBLISHED");
+  const result=await c.query("INSERT INTO objective_item_retirement(item_id,actor_id,reason) VALUES($1,$2,$3) ON CONFLICT(item_id) DO NOTHING",[id,actor.id,reason.trim()]);
+  if(!result.rowCount)throw new DiagnosticConflict("ITEM_ALREADY_RETIRED");
+  await c.query("COMMIT");return {retired:true};
+ }catch(error){await c.query("ROLLBACK");throw error;}finally{c.release();}
 }
 type Session={id:string;goal_id:string;policy:string;status:string;revision:number;budget_seconds:number;consumed_seconds:number;active_since:Date|null};
 async function tick(client:PoolClient,s:Session,now:Date) {
@@ -57,7 +71,7 @@ async function pick(client:PoolClient,s:Session) {
   const {rows}=await client.query<Candidate>(`SELECT i.id,i.skill_id,i.family,i.difficulty,i.expected_seconds,sk.subject,
       (SELECT count(*)::int FROM curriculum_prerequisite p WHERE p.matrix_id=g.matrix_id AND p.prerequisite_id=i.skill_id) AS impact
     FROM diagnostic_item i JOIN curriculum_skill sk ON sk.id=i.skill_id JOIN student_goal_skill gs ON gs.skill_id=i.skill_id JOIN student_goal g ON g.id=gs.goal_id
-    WHERE g.id=$1 AND i.purpose='diagnostic' AND i.published_at IS NOT NULL AND NOT EXISTS(SELECT 1 FROM objective_family_exposure x WHERE x.user_id=g.user_id AND x.family=i.family) AND NOT EXISTS(SELECT 1 FROM editorial_entry e WHERE e.kind='open_question' AND e.family=i.family)`,[s.goal_id]);
+    WHERE g.id=$1 AND i.purpose='diagnostic' AND i.published_at IS NOT NULL AND NOT EXISTS(SELECT 1 FROM objective_item_retirement r WHERE r.item_id=i.id) AND NOT EXISTS(SELECT 1 FROM objective_family_exposure x WHERE x.user_id=g.user_id AND x.family=i.family) AND NOT EXISTS(SELECT 1 FROM editorial_entry e WHERE e.kind='open_question' AND e.family=i.family) FOR SHARE OF i`,[s.goal_id]);
   const next=selectDiagnostic(rows,await observations(client,s.goal_id),s.budget_seconds-s.consumed_seconds,s.policy);
   if(!next) {
     s.status='finished';s.active_since=null;s.revision++;

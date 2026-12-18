@@ -133,10 +133,11 @@ export async function selectAssessmentItems(c:PoolClient,user:string,kind:Kind,r
       const candidates=(await c.query<{id:string;skill_id:string;dimension:keyof typeof minimum;family:string;expected_seconds:number;difficulty:number}>(`
         SELECT i.id,i.skill_id,i.dimension,i.family,i.expected_seconds,i.difficulty FROM diagnostic_item i
         WHERE i.purpose=$2 AND i.skill_id=ANY($3::uuid[]) AND i.published_at IS NOT NULL
+        AND NOT EXISTS(SELECT 1 FROM objective_item_retirement r WHERE r.item_id=i.id)
         AND NOT EXISTS(SELECT 1 FROM objective_family_exposure x WHERE x.user_id=$1 AND x.family=i.family)
         AND NOT EXISTS(SELECT 1 FROM editorial_entry e WHERE e.kind='open_question' AND e.family=i.family)
         AND i.family<>ALL($4::text[])
-        ORDER BY i.difficulty,i.family,i.id`,[user,kind,requested,excludedFamilies])).rows;
+        ORDER BY i.difficulty,i.family,i.id FOR SHARE OF i`,[user,kind,requested,excludedFamilies])).rows;
       const used=new Set<string>();
       for(const skill of requested)for(const dimension of ["application","transfer"] as const){
         // Two items from each editorial difficulty band for application;

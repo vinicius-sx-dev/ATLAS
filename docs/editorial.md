@@ -9,3 +9,27 @@ Em `/materiais`, a área autenticada distingue lições internas, questões aber
 A seção de cobertura consulta apenas revisões publicadas de registros ativos e mostra totais, famílias, fontes registradas e distribuição por disciplina. Os dados do teste de navegador ficam no banco isolado e são excluídos no encerramento. O acervo editorial de lançamento ainda está pendente.
 
 Em `/matrizes`, o editor cria uma versão associada à edição e à fase do exame. Para cada habilidade já registrada no catálogo, informe o local da fonte e seus pré-requisitos. O servidor rejeita habilidades repetidas, pré-requisitos externos e ciclos. Um revisor independente publica a nova versão. A publicação retira versões anteriores do mesmo escopo do catálogo para novos objetivos e preserva as referências dos alunos às versões históricas.
+
+## Retirada de questão objetiva publicada
+
+Em `/editorial/diagnostico`, editor proprietário, revisor ou
+administrador autorizado pode retirar um item de futuras seleções,
+informando motivo de 20 a 1000 caracteres. A migration 0041 cria
+registro de retirada append-only; não altera nenhum enunciado,
+alternativa, gabarito, autor ou revisão já publicados. O banco
+recusa nova seleção em diagnóstico, check, proficiência, retenção,
+prática e simulado, inclusive inserção direta; tentativas anteriores
+continuam com o conteúdo original. A auditoria deixa de contar a
+questão e não conta blueprint cujo pool mínimo de uma cota ficou
+inviável. Substituição exige novo item editorial independente; não
+reutilizar a versão retirada em novo pool. Retirada não invalida
+automaticamente evidência histórica: o fluxo de retificação
+versionada de evidência é separado.
+
+O teste Chromium real usa o simulado ENEM de 90 questões autorais em
+banco descartável: retira um item através do CMS em prova ativa,
+verifica proibição para estudante, imutabilidade, recusa de segunda
+retirada, queda de contador do blueprint e impossibilidade de
+iniciar nova prova incompleta; a prova anterior termina com 88
+respostas em branco após dois dispositivos responderem. 
+[Log](evidencias/objective-retirement/browser.log.txt).

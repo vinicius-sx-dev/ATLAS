@@ -34,7 +34,7 @@ export async function contentAudit(pool:Pool){
       d.reviewer_id IS NOT NULL AND d.reviewer_id<>d.author_id AND d.solution IS NOT NULL AND
       d.source_url !~* '^https://([^/]*\\.)?(example\\.(com|org|net|test)|localhost)([:/]|$)' AND
       d.rights !~* '(unknown|desconhecid|fixture|lorem ipsum)' AS source_ok
-    FROM diagnostic_item d WHERE d.published_at IS NOT NULL
+    FROM diagnostic_item d WHERE d.published_at IS NOT NULL AND NOT EXISTS(SELECT 1 FROM objective_item_retirement q WHERE q.item_id=d.id)
     UNION ALL
     SELECT e.id,e.skill_id,e.family,
       (SELECT string_agg(b.body,' ' ORDER BY b.position) FROM editorial_block b WHERE b.entry_id=e.id AND b.revision=r.revision AND b.kind='prompt'),
@@ -131,7 +131,12 @@ export async function contentAudit(pool:Pool){
     AND m.published_at IS NOT NULL AND m.retired_at IS NULL AND w.state='published' AND w.author_id<>w.reviewer_id
     AND b.source_url !~* '^https://([^/]*\\.)?(example\\.(com|org|net|test)|localhost)([:/]|$)'
     AND src.url !~* '^https://([^/]*\\.)?(example\\.(com|org|net|test)|localhost)([:/]|$)'
-    AND b.rights_note !~* '(unknown|desconhecid|fixture|lorem ipsum)' AND src.rights_note !~* '(unknown|desconhecid|fixture|lorem ipsum)'`);
+    AND b.rights_note !~* '(unknown|desconhecid|fixture|lorem ipsum)' AND src.rights_note !~* '(unknown|desconhecid|fixture|lorem ipsum)'
+    AND NOT EXISTS(SELECT 1 FROM exam_blueprint_quota q WHERE q.blueprint_id=b.id AND q.quantity>(
+      SELECT count(DISTINCT i.family) FROM diagnostic_item i WHERE i.skill_id=q.skill_id AND i.difficulty=q.difficulty
+      AND i.purpose='simulation' AND i.published_at IS NOT NULL AND cardinality(i.options)=b.option_count
+      AND NOT EXISTS(SELECT 1 FROM objective_item_retirement r WHERE r.item_id=i.id)
+      AND NOT EXISTS(SELECT 1 FROM editorial_entry e WHERE e.kind='open_question' AND e.family=i.family)))`);
   const {rows:[historical]}=await c.query(`SELECT count(*) FILTER(WHERE rights_mode='link_only')::int linked,
      count(DISTINCT paper_url) FILTER(WHERE rights_mode IN('public_domain','licensed','explicit_permission'))::int authorized
      FROM historical_exam WHERE published_at IS NOT NULL AND retired_at IS NULL AND reviewer_id<>author_id
@@ -157,7 +162,7 @@ export async function contentAudit(pool:Pool){
   // Hash the exact published inventory, including solution/rubric and source
   // records, but return ONLY the hash. Counts alone cannot bind a review.
   const {rows:[snapshot]}=await c.query(`SELECT jsonb_build_object(
-    'objectives',(SELECT jsonb_agg(to_jsonb(d) ORDER BY d.id) FROM diagnostic_item d WHERE d.published_at IS NOT NULL),
+    'objectives',(SELECT jsonb_agg(to_jsonb(d) ORDER BY d.id) FROM diagnostic_item d WHERE d.published_at IS NOT NULL AND NOT EXISTS(SELECT 1 FROM objective_item_retirement q WHERE q.item_id=d.id)),
     'editorial',(SELECT jsonb_agg(jsonb_build_object('entry',to_jsonb(e),'revision',to_jsonb(r),'blocks',
       (SELECT jsonb_agg(to_jsonb(b) ORDER BY b.position) FROM editorial_block b WHERE b.entry_id=e.id AND b.revision=r.revision)) ORDER BY e.id)
       FROM editorial_entry e JOIN editorial_revision r ON r.entry_id=e.id AND r.state='published' WHERE e.retired_at IS NULL),

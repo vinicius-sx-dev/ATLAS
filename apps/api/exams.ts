@@ -20,11 +20,11 @@ async function quotas(c:PoolClient,blueprint:string){
 }
 async function candidates(c:PoolClient,b:Blueprint,user:string|null){
  return (await c.query<Item>(`SELECT i.id,i.skill_id,i.family,i.difficulty,i.expected_seconds,i.prompt,i.options,i.correct_index,i.source_url,i.rights,i.solution
- FROM diagnostic_item i WHERE purpose='simulation' AND published_at IS NOT NULL AND cardinality(i.options)=$3
+ FROM diagnostic_item i WHERE purpose='simulation' AND published_at IS NOT NULL AND NOT EXISTS(SELECT 1 FROM objective_item_retirement r WHERE r.item_id=i.id) AND cardinality(i.options)=$3
  AND EXISTS(SELECT 1 FROM exam_blueprint_quota q WHERE q.blueprint_id=$1 AND q.skill_id=i.skill_id AND q.difficulty=i.difficulty)
  AND NOT EXISTS(SELECT 1 FROM objective_family_exposure e WHERE e.user_id=$2 AND e.family=i.family)
  AND NOT EXISTS(SELECT 1 FROM editorial_entry e WHERE e.kind='open_question' AND e.family=i.family)
- ORDER BY i.id`,[b.id,user,b.option_count])).rows;
+ ORDER BY i.id FOR SHARE OF i`,[b.id,user,b.option_count])).rows;
 }
 async function select(c:PoolClient,b:Blueprint,user:string|null,seed:string){
  const q=await quotas(c,b.id),items=await candidates(c,b,user);

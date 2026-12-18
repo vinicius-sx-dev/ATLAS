@@ -682,3 +682,22 @@ quatro questões; teste de política verifica fase ou edição faltante.
 [Integração](evidencias/coverage-v3/tests.log.txt) e [editorial em
 Chromium](evidencias/coverage-v3/browser.log.txt).
 C01, C04 e C06 continuam reprovados.
+
+### Clone 0dabc24 e retirada de objetivas
+
+Clone remoto de `0dabc243ff2745d733ceb4eff2225e824953c2e9`
+em diretório limpo, 72 dependências fixadas, TypeScript aprovado,
+40 migrations/replay zero, Node 38/41 pass (3 condicionais), seed
+1/1 separado, Chromium 18/19 pass (Firefox nativo condicional).
+[Logs](evidencias/0dabc24/). O CI de
+[5e469cc](https://github.com/vinicius-sx-dev/ATLAS/actions/runs/50217415791)
+concluiu success incluindo os recursos de ambiente ausentes localmente.
+
+A migration seguinte 0041 implementa retirada imutável de questão
+objetiva pelo CMS e API, bloqueando seleção futura sem destruir
+histórico nem mutar o item publicado. O teste com o banco novo de
+90 questões verifica retirada por revisor, estudante recusado,
+prova ativa preservada, nova prova impedida quando a cota perde
+uma questão e gate recalculado. [Seed](evidencias/objective-retirement/seed.log.txt)
+e [navegador](evidencias/objective-retirement/browser.log.txt).
+Ainda não é conclusão de C06 nem revisão independente do acervo real.
