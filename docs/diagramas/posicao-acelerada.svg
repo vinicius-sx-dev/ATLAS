@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 480" role="img" aria-labelledby="title" aria-describedby="desc">
+<title id="title">Posição em movimento acelerado</title>
+<desc id="desc">x=2t+1,5t² m; inclinação da curva é a velocidade instantânea.</desc>
+<rect width="800" height="480" fill="#fff"/>
+<text x="40" y="38" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="bold" fill="#1e293b">Posição em movimento acelerado</text>
+<text x="40" y="61" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="normal" fill="#1e293b">posição (m)</text>
+<line x1="100.00" y1="80.00" x2="100.00" y2="400.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="100.0" y="424" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">0</text>
+<line x1="260.00" y1="80.00" x2="260.00" y2="400.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="260.0" y="424" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">1</text>
+<line x1="420.00" y1="80.00" x2="420.00" y2="400.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="420.0" y="424" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">2</text>
+<line x1="580.00" y1="80.00" x2="580.00" y2="400.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="580.0" y="424" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">3</text>
+<line x1="740.00" y1="80.00" x2="740.00" y2="400.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="740.0" y="424" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">4</text>
+<line x1="100.00" y1="400.00" x2="740.00" y2="400.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="89" y="405.0" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">0</text>
+<line x1="100.00" y1="320.00" x2="740.00" y2="320.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="89" y="325.0" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">8</text>
+<line x1="100.00" y1="240.00" x2="740.00" y2="240.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="89" y="245.0" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">16</text>
+<line x1="100.00" y1="160.00" x2="740.00" y2="160.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="89" y="165.0" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">24</text>
+<line x1="100.00" y1="80.00" x2="740.00" y2="80.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="89" y="85.0" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">32</text>
+<line x1="100.00" y1="400.00" x2="740.00" y2="400.00" stroke="#334155" stroke-width="2"/>
+<line x1="100.00" y1="80.00" x2="100.00" y2="400.00" stroke="#334155" stroke-width="2"/>
+<text x="740" y="448" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="normal" fill="#1e293b">tempo (s)</text>
+<defs><clipPath id="graph"><rect x="100" y="80" width="640" height="320"/></clipPath></defs>
+<polyline clip-path="url(#graph)" points="100.00,400.00 104.00,399.49 108.00,398.96 112.00,398.42 116.00,397.85 120.00,397.27 124.00,396.66 128.00,396.04 132.00,395.40 136.00,394.74 140.00,394.06 144.00,393.37 148.00,392.65 152.00,391.92 156.00,391.16 160.00,390.39 164.00,389.60 168.00,388.79 172.00,387.96 176.00,387.12 180.00,386.25 184.00,385.37 188.00,384.46 192.00,383.54 196.00,382.60 200.00,381.64 204.00,380.66 208.00,379.67 212.00,378.65 216.00,377.62 220.00,376.56 224.00,375.49 228.00,374.40 232.00,373.29 236.00,372.16 240.00,371.02 244.00,369.85 248.00,368.67 252.00,367.46 256.00,366.24 260.00,365.00 264.00,363.74 268.00,362.46 272.00,361.17 276.00,359.85 280.00,358.52 284.00,357.16 288.00,355.79 292.00,354.40 296.00,352.99 300.00,351.56 304.00,350.12 308.00,348.65 312.00,347.17 316.00,345.66 320.00,344.14 324.00,342.60 328.00,341.04 332.00,339.46 336.00,337.87 340.00,336.25 344.00,334.62 348.00,332.96 352.00,331.29 356.00,329.60 360.00,327.89 364.00,326.16 368.00,324.42 372.00,322.65 376.00,320.87 380.00,319.06 384.00,317.24 388.00,315.40 392.00,313.54 396.00,311.66 400.00,309.77 404.00,307.85 408.00,305.92 412.00,303.96 416.00,301.99 420.00,300.00 424.00,297.99 428.00,295.96 432.00,293.92 436.00,291.85 440.00,289.77 444.00,287.66 448.00,285.54 452.00,283.40 456.00,281.24 460.00,279.06 464.00,276.87 468.00,274.65 472.00,272.42 476.00,270.16 480.00,267.89 484.00,265.60 488.00,263.29 492.00,260.96 496.00,258.62 500.00,256.25 504.00,253.87 508.00,251.46 512.00,249.04 516.00,246.60 520.00,244.14 524.00,241.66 528.00,239.17 532.00,236.65 536.00,234.12 540.00,231.56 544.00,228.99 548.00,226.40 552.00,223.79 556.00,221.16 560.00,218.52 564.00,215.85 568.00,213.17 572.00,210.46 576.00,207.74 580.00,205.00 584.00,202.24 588.00,199.46 592.00,196.67 596.00,193.85 600.00,191.02 604.00,188.16 608.00,185.29 612.00,182.40 616.00,179.49 620.00,176.56 624.00,173.62 628.00,170.65 632.00,167.67 636.00,164.66 640.00,161.64 644.00,158.60 648.00,155.54 652.00,152.46 656.00,149.37 660.00,146.25 664.00,143.12 668.00,139.96 672.00,136.79 676.00,133.60 680.00,130.39 684.00,127.16 688.00,123.92 692.00,120.65 696.00,117.37 700.00,114.06 704.00,110.74 708.00,107.40 712.00,104.04 716.00,100.66 720.00,97.27 724.00,93.85 728.00,90.42 732.00,86.96 736.00,83.49 740.00,80.00" stroke="#075985" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<line x1="105.00" y1="465.00" x2="129.00" y2="465.00" stroke="#075985" stroke-width="3"/>
+<text x="135" y="470" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-size="13" font-weight="normal" fill="#075985">x = 2t + 1,5t²</text>
+</svg>

@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 480" role="img" aria-labelledby="title" aria-describedby="desc">
+<title id="title">Pressão hidrostática manométrica</title>
+<desc id="desc">Água: ρ=1000 kg/m³, g=10 m/s². Pressão manométrica 10h kPa.</desc>
+<rect width="800" height="480" fill="#fff"/>
+<text x="40" y="38" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="bold" fill="#1e293b">Pressão hidrostática manométrica</text>
+<text x="40" y="61" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="normal" fill="#1e293b">pressão (kPa)</text>
+<line x1="100.00" y1="80.00" x2="100.00" y2="400.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="100.0" y="424" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">0</text>
+<line x1="228.00" y1="80.00" x2="228.00" y2="400.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="228.0" y="424" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">1</text>
+<line x1="356.00" y1="80.00" x2="356.00" y2="400.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="356.0" y="424" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">2</text>
+<line x1="484.00" y1="80.00" x2="484.00" y2="400.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="484.0" y="424" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">3</text>
+<line x1="612.00" y1="80.00" x2="612.00" y2="400.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="612.0" y="424" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">4</text>
+<line x1="740.00" y1="80.00" x2="740.00" y2="400.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="740.0" y="424" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">5</text>
+<line x1="100.00" y1="400.00" x2="740.00" y2="400.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="89" y="405.0" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">0</text>
+<line x1="100.00" y1="336.00" x2="740.00" y2="336.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="89" y="341.0" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">10</text>
+<line x1="100.00" y1="272.00" x2="740.00" y2="272.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="89" y="277.0" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">20</text>
+<line x1="100.00" y1="208.00" x2="740.00" y2="208.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="89" y="213.0" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">30</text>
+<line x1="100.00" y1="144.00" x2="740.00" y2="144.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="89" y="149.0" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">40</text>
+<line x1="100.00" y1="80.00" x2="740.00" y2="80.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="89" y="85.0" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">50</text>
+<line x1="100.00" y1="400.00" x2="740.00" y2="400.00" stroke="#334155" stroke-width="2"/>
+<line x1="100.00" y1="80.00" x2="100.00" y2="400.00" stroke="#334155" stroke-width="2"/>
+<text x="740" y="448" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="normal" fill="#1e293b">profundidade (m)</text>
+<defs><clipPath id="graph"><rect x="100" y="80" width="640" height="320"/></clipPath></defs>
+<polyline clip-path="url(#graph)" points="100.00,400.00 740.00,80.00" stroke="#075985" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<line x1="105.00" y1="465.00" x2="129.00" y2="465.00" stroke="#075985" stroke-width="3"/>
+<text x="135" y="470" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-size="13" font-weight="normal" fill="#075985">p = ρgh</text>
+</svg>

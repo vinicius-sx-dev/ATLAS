@@ -14,6 +14,7 @@ COPY apps/api apps/api
 COPY apps/worker apps/worker
 COPY packages/db packages/db
 COPY packages/domain packages/domain
+COPY docs/diagramas/manifesto.json docs/diagramas/
 USER node
 EXPOSE 3000
 CMD ["node","apps/api/main.ts"]

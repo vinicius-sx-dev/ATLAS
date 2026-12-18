@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 480" role="img" aria-labelledby="title" aria-describedby="desc">
+<title id="title">Carga de capacitor RC</title>
+<desc id="desc">q/Qfinal=1−exp(−t/RC). Em t=RC, fração ≈0,632.</desc>
+<rect width="800" height="480" fill="#fff"/>
+<text x="40" y="38" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="bold" fill="#1e293b">Carga de capacitor RC</text>
+<text x="40" y="61" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="normal" fill="#1e293b">q / Qfinal</text>
+<line x1="100.00" y1="80.00" x2="100.00" y2="400.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="100.0" y="424" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">0</text>
+<line x1="228.00" y1="80.00" x2="228.00" y2="400.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="228.0" y="424" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">1</text>
+<line x1="356.00" y1="80.00" x2="356.00" y2="400.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="356.0" y="424" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">2</text>
+<line x1="484.00" y1="80.00" x2="484.00" y2="400.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="484.0" y="424" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">3</text>
+<line x1="612.00" y1="80.00" x2="612.00" y2="400.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="612.0" y="424" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">4</text>
+<line x1="740.00" y1="80.00" x2="740.00" y2="400.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="740.0" y="424" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">5</text>
+<line x1="100.00" y1="400.00" x2="740.00" y2="400.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="89" y="405.0" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">0</text>
+<line x1="100.00" y1="336.00" x2="740.00" y2="336.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="89" y="341.0" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">0.2</text>
+<line x1="100.00" y1="272.00" x2="740.00" y2="272.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="89" y="277.0" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">0.4</text>
+<line x1="100.00" y1="208.00" x2="740.00" y2="208.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="89" y="213.0" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">0.6</text>
+<line x1="100.00" y1="144.00" x2="740.00" y2="144.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="89" y="149.0" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">0.8</text>
+<line x1="100.00" y1="80.00" x2="740.00" y2="80.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="89" y="85.0" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">1</text>
+<line x1="100.00" y1="400.00" x2="740.00" y2="400.00" stroke="#334155" stroke-width="2"/>
+<line x1="100.00" y1="80.00" x2="100.00" y2="400.00" stroke="#334155" stroke-width="2"/>
+<text x="740" y="448" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="normal" fill="#1e293b">t / RC</text>
+<defs><clipPath id="graph"><rect x="100" y="80" width="640" height="320"/></clipPath></defs>
+<polyline clip-path="url(#graph)" points="100.00,400.00 104.00,390.15 108.00,380.61 112.00,371.36 116.00,362.40 120.00,353.71 124.00,345.29 128.00,337.13 132.00,329.22 136.00,321.55 140.00,314.12 144.00,306.91 148.00,299.93 152.00,293.17 156.00,286.61 160.00,280.25 164.00,274.09 168.00,268.12 172.00,262.33 176.00,256.72 180.00,251.28 184.00,246.01 188.00,240.91 192.00,235.96 196.00,231.16 200.00,226.51 204.00,222.00 208.00,217.63 212.00,213.40 216.00,209.29 220.00,205.31 224.00,201.46 228.00,197.72 232.00,194.10 236.00,190.59 240.00,187.19 244.00,183.89 248.00,180.69 252.00,177.59 256.00,174.59 260.00,171.68 264.00,168.86 268.00,166.13 272.00,163.48 276.00,160.91 280.00,158.42 284.00,156.01 288.00,153.67 292.00,151.40 296.00,149.20 300.00,147.08 304.00,145.01 308.00,143.01 312.00,141.07 316.00,139.19 320.00,137.37 324.00,135.61 328.00,133.90 332.00,132.24 336.00,130.63 340.00,129.07 344.00,127.56 348.00,126.10 352.00,124.68 356.00,123.31 360.00,121.97 364.00,120.68 368.00,119.43 372.00,118.22 376.00,117.04 380.00,115.90 384.00,114.80 388.00,113.73 392.00,112.69 396.00,111.68 400.00,110.71 404.00,109.76 408.00,108.85 412.00,107.96 416.00,107.10 420.00,106.27 424.00,105.46 428.00,104.68 432.00,103.92 436.00,103.18 440.00,102.47 444.00,101.78 448.00,101.11 452.00,100.46 456.00,99.83 460.00,99.22 464.00,98.63 468.00,98.05 472.00,97.50 476.00,96.96 480.00,96.44 484.00,95.93 488.00,95.44 492.00,94.97 496.00,94.51 500.00,94.06 504.00,93.63 508.00,93.21 512.00,92.80 516.00,92.41 520.00,92.03 524.00,91.66 528.00,91.30 532.00,90.95 536.00,90.61 540.00,90.29 544.00,89.97 548.00,89.66 552.00,89.37 556.00,89.08 560.00,88.80 564.00,88.53 568.00,88.27 572.00,88.01 576.00,87.76 580.00,87.53 584.00,87.29 588.00,87.07 592.00,86.85 596.00,86.64 600.00,86.44 604.00,86.24 608.00,86.05 612.00,85.86 616.00,85.68 620.00,85.51 624.00,85.34 628.00,85.17 632.00,85.01 636.00,84.86 640.00,84.71 644.00,84.56 648.00,84.42 652.00,84.29 656.00,84.16 660.00,84.03 664.00,83.90 668.00,83.78 672.00,83.67 676.00,83.55 680.00,83.45 684.00,83.34 688.00,83.24 692.00,83.14 696.00,83.04 700.00,82.95 704.00,82.86 708.00,82.77 712.00,82.68 716.00,82.60 720.00,82.52 724.00,82.44 728.00,82.37 732.00,82.30 736.00,82.22 740.00,82.16" stroke="#075985" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<line x1="105.00" y1="465.00" x2="129.00" y2="465.00" stroke="#075985" stroke-width="3"/>
+<text x="135" y="470" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-size="13" font-weight="normal" fill="#075985">carga normalizada</text>
+</svg>

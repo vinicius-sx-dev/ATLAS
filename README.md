@@ -62,3 +62,13 @@ e configure as quatro variáveis WEB_PUSH_* de .env.example (subject é um e-mai
 Após `seed:curriculum`, configure ATLAS_SEED_AUTHOR_EMAIL com um editor real e verificado e execute `pnpm --filter @atlas/db seed:content`. O lote inicial inclui três lições de matemática (proporcionalidade, função afim e estatística descritiva) e nove questões abertas originais com rubricas de 100 pontos, vinculadas a ENEM-MT-16, ENEM-MT-19 e ENEM-MT-27. Referências conceituais: OpenStax Elementary Algebra 2e §8.9, College Algebra 2e §4.2 e Introductory Statistics 2e revisão do cap. 2, verificadas em 16/12/2026. Imagens são somente links para a fonte, não arquivos redistribuídos. O importador usa identificadores determinísticos, não sobrescreve versões ou retira correções editoriais, e não publica. A revisão deve verificar também a adequação das habilidades à matriz, não apenas a matemática. Este pequeno lote não satisfaz o mínimo de 100 lições/800 questões.
 
 Para os lotes editoriais adicionais, execute `pnpm --filter @atlas/db seed:flashcards` e `pnpm --filter @atlas/db seed:objectives` com o mesmo autor verificado. As 76 questões objetivas iniciais incluem solução comentada (ver [banco objetivo](docs/banco-objetivo.md)); o seed de conteúdo inclui também seis questões discursivas reservadas à avaliação independente (ver [gate discursivo](docs/raciocinio-independente.md)). Nenhum desses comandos publica conteúdo.
+
+O acervo editorial expandido inclui 30 referências bibliográficas, 10 vídeos,
+10 leituras e 20 diagramas candidatos (18 autorais e 2 por link licenciado).
+Os diagramas originais podem ser regenerados com
+`python3 docs/diagramas/gerar.py`; o manifesto registra SHA-256. O seed não
+publica automaticamente. `pnpm --filter @atlas/db seed:historical` cria
+três registros candidatos de cadernos e gabaritos oficiais ITA, somente por
+link — não equivale a autorização de reprodução. Após importar, conferir
+proveniência, conteúdo e versões no CMS, com revisor verdadeiro e distinto
+do autor. O gate não aprova um acervo incompleto.

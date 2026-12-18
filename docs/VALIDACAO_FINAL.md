@@ -532,3 +532,43 @@ editorial estruturado. [Log DB](evidencias/resource-30/db.log.txt) ·
 tentativa após término da sessão PostgreSQL falhou por conexão recusada;
 o teste foi reexecutado integralmente com servidor ativo. Nenhuma
 publicação de produção ou confirmação humana real foi criada.
+
+### Clone remoto e regressão em 7781f43
+
+Commit `7781f436e308937cccfd3d4bdb62195226d4506d`, reconstruído em
+`/tmp/atlas-clean-build` por clone remoto direto; lockfile congelado em
+store novo (72 pacotes, zero reutilizados). PostgreSQL 17.5, banco recém
+criado, 40 migrations e replay zero. Check TypeScript passou. Testes
+Node 33 pass, 3 skips condicionais; seed e auditoria executados
+separadamente (seed 1/1). Navegador Chromium 133 real: 16 pass,
+1 skip (Firefox nativo, disponível no CI), sem falhas; jornada completa
+com desktop/mobile, ledger e privacidade reconciliados. Backup/restore,
+Poppler e inscrição nativa Firefox não foram repetidos localmente nesta
+rodada; testes correspondentes e PyTorch/Compose passaram no workflow
+[50210082860](https://github.com/vinicius-sx-dev/ATLAS/actions/runs/50210082860).
+O run anterior [50209530494](https://github.com/vinicius-sx-dev/ATLAS/actions/runs/50209530494)
+também foi confirmado success. [Log de clone limpo](evidencias/7781f43/rebuild.log.txt).
+
+### Acervo de diagramas e mídias com documentação
+
+18 diagramas SVG autorais produzidos a partir de equações e hipóteses
+explícitas (sem imagens de terceiros), com fonte Python determinística,
+legendas, unidades, descrição acessível e [manifesto SHA-256](diagramas/manifesto.json).
+Foram inspecionados visualmente em Chromium; este material é candidato
+à revisão editorial, não aprovação científica externa. Um caso de
+título acessível concatenado com descrição foi identificado no teste,
+corrigido via aria-describedby e reexecutado. Todos renderizam nos
+viewports 1440 e 320 px. Acrescentadas 8 leituras OpenStax por seção
+e 8 vídeos MIT OCW com autoria, localizador e direitos verificados em
+17/12/2026. Total de 20 diagramas, 10 vídeos, 10 leituras, 30 recursos
+externos em rascunho. O teste PostgreSQL confirma os metadados e o
+workflow descartável de publicação/retirada (19 diagramas simultâneos
+após retirada prévia de um diagrama no teste de duplicação, 10 vídeos,
+10 leituras); não substitui revisão independente real. Evidências:
+[DB](evidencias/media-inventory/db.log.txt) ·
+[renderização e hashes](evidencias/media-inventory/diagrams.log.txt).
+
+C01/C04/C06 mantêm REPROVADO por cobertura das habilidades, escassez
+de lições e questões, formatos mistos, matrizes e revisão independente.
+C02/C03/C05/C07/C08/C09/C10 possuem validação técnica nos SHAs acima;
+não é release. O SHA de execução mais recente deve ser revalidado.

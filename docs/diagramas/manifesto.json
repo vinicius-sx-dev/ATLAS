@@ -1,0 +1,110 @@
+[
+  {
+    "file": "proporcao-inversa.svg",
+    "title": "Relação inversa: xy = 12",
+    "description": "Curva de y=12/x para x positivo.",
+    "sha256": "6f86ef65815cf7a339f8ea1477209c9f6567c350910fdf0223ca9ff843641c2a"
+  },
+  {
+    "file": "parabola-raizes.svg",
+    "title": "Parábola: raízes e vértice",
+    "description": "y=(x−1)(x−3), raízes 1 e 3, vértice (2,−1).",
+    "sha256": "fee7ba71e95e175b89e8bdf0b1563053db25e4638a3ac3a6b3dc17374abaaeae"
+  },
+  {
+    "file": "seno-cosseno.svg",
+    "title": "Seno e cosseno",
+    "description": "Funções em um período, ângulo expresso em múltiplos de π.",
+    "sha256": "310de29d0cc22b1642ebf13b51629e1f0a732d737c1dd52e326ec3777031db61"
+  },
+  {
+    "file": "exponencial-log.svg",
+    "title": "Funções inversas: exponencial e logaritmo",
+    "description": "Gráficos de 2^x e log₂(x), simétricos por reflexão na reta y=x.",
+    "sha256": "7f8d9d51f801907e5135339e4e33b65c1326f52a1d4f144469007bd04eab8fe3"
+  },
+  {
+    "file": "sistema-linear.svg",
+    "title": "Sistema linear: interseção",
+    "description": "As retas y=2x−1 e y=5−x intersectam em (2,3).",
+    "sha256": "3951e0aba95ae50ae45eb9fa832bb2a970573fd4284a6de867cba5f8cae415b3"
+  },
+  {
+    "file": "progressao.svg",
+    "title": "Progressões: aritmética e geométrica",
+    "description": "Sequências n=0 a 5; segmentos conectam pontos apenas para guia visual.",
+    "sha256": "6de4d45c11b3340332b4a5c6f6259abc7363e34fe823c88cf0afd3b212f44686"
+  },
+  {
+    "file": "movimento-acelerado.svg",
+    "title": "Movimento com aceleração constante",
+    "description": "v=2+3t m/s. A área sob a curva em 4 s é 32 m.",
+    "sha256": "14d5555b334e0ad1ce4e0fce10dd93a93b0b619ca3540da18e5bfc39e939aded"
+  },
+  {
+    "file": "posicao-acelerada.svg",
+    "title": "Posição em movimento acelerado",
+    "description": "x=2t+1,5t² m; inclinação da curva é a velocidade instantânea.",
+    "sha256": "1c7ae0db4749415c11ca9b106079ab2b5dd0b7ef19864a952f8a3000afc4e1b9"
+  },
+  {
+    "file": "impulso.svg",
+    "title": "Impulso: área sob a força",
+    "description": "Pulso trapezoidal: 0 a 12 N em 1 s, patamar por 2 s, retorno a zero em 1 s. Área total 36 N·s.",
+    "sha256": "cdfcf4bd7bf6e6c50ab40c354463ac72189f460c34566cc31872e50454b34467"
+  },
+  {
+    "file": "atrito.svg",
+    "title": "Atrito estático e cinético",
+    "description": "N=100 N, μs=0,4, μk=0,25. Após limiar de 40 N, módulo cinético 25 N.",
+    "sha256": "563b6308fdda75ea6acd890c559251b4c4c659ded597955fdefc0a261b93d4b8"
+  },
+  {
+    "file": "energia-mecanica.svg",
+    "title": "Queda livre ideal: energia",
+    "description": "m=1 kg, g=10 m/s², lançamento do repouso a 10 m. E total=100 J.",
+    "sha256": "763c4876ddf769f26f4bdaf5bc0e9a7ba300ac7bd3964dba6bbe869bb4e57382"
+  },
+  {
+    "file": "oscilacao.svg",
+    "title": "Oscilação harmônica simples",
+    "description": "x=0,2 cos(2πt) m: amplitude 0,2 m e período 1 s.",
+    "sha256": "9ede001dd019ef559a30812aba11cbc147f60f92f929c9a5dffe1db24a6f5235"
+  },
+  {
+    "file": "pressao.svg",
+    "title": "Pressão hidrostática manométrica",
+    "description": "Água: ρ=1000 kg/m³, g=10 m/s². Pressão manométrica 10h kPa.",
+    "sha256": "908166931fd8c987aaf2094f3666a913b1f4cd80133e3f9d85753539271c7eb1"
+  },
+  {
+    "file": "resistores.svg",
+    "title": "Dois resistores ôhmicos",
+    "description": "Retas V=2I e V=5I. Inclinação V/I é resistência em ohms.",
+    "sha256": "80ce7f84589cabb32cd934ae3ed1a6ef9f447a0a870098362033e1274e1582b5"
+  },
+  {
+    "file": "carga-capacitor.svg",
+    "title": "Carga de capacitor RC",
+    "description": "q/Qfinal=1−exp(−t/RC). Em t=RC, fração ≈0,632.",
+    "sha256": "e8ecf71d58aed19b81f6d2b98a3470bca49bf1572718191ac2e743903fabbc40"
+  },
+  {
+    "file": "gas-isotermico.svg",
+    "title": "Gás ideal: transformação isotérmica",
+    "description": "pV=12 L·bar numa quantidade fixa de gás à temperatura constante.",
+    "sha256": "8394d4614c862efee94ec0fb20e0320b82aa44b086f8b4385e02ad93b48c8d77"
+  },
+  {
+    "file": "titulacao-acido-forte.svg",
+    "title": "Titulação: ácido e base fortes",
+    "description": "25 mL HCl 0,1 M, NaOH 0,1 M, 25 °C. Modelo ideal; equivalência em 25 mL.",
+    "sha256": "bb46ba762d2ee5a91a9f1693ee8b91adce26a0d3057b48db42e0ca43709d785e"
+  },
+  {
+    "file": "cinetica-primeira-ordem.svg",
+    "title": "Cinética de primeira ordem",
+    "description": "Concentração relativa C/C₀=exp(−kt); meia-vida para kt=ln 2.",
+    "sha256": "80c8f5fd7cc0d43fc4ad0f7e0fef0e1fe6bf0c23164f857ea4f5931de28982a0"
+  }
+]

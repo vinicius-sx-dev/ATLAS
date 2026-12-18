@@ -46,10 +46,10 @@ test('official-source curriculum drafts load idempotently with distinct phases a
   const replay=await seedCurriculum(pool,author);
   assert.deepEqual(replay,{created:0,matrices:6,publishedBySeed:0});
   assert.deepEqual((await pool.query(`SELECT m.objective,m.phase,count(ms.skill_id)::int AS skills FROM curriculum_matrix m JOIN curriculum_matrix_skill ms ON ms.matrix_id=m.id GROUP BY m.id ORDER BY m.phase`)).rows,counts.rows);
-  assert.deepEqual(await seedContent(pool,author),{created:66,materials:66,publishedBySeed:0});
-  assert.deepEqual(await seedContent(pool,author),{created:0,materials:66,publishedBySeed:0});
+  assert.deepEqual(await seedContent(pool,author),{created:100,materials:100,publishedBySeed:0});
+  assert.deepEqual(await seedContent(pool,author),{created:0,materials:100,publishedBySeed:0});
   assert.equal((await pool.query("SELECT count(*)::int n FROM editorial_revision WHERE state='published'")).rows[0].n,0);
-  assert.deepEqual((await pool.query("SELECT kind,count(*)::int n FROM editorial_entry GROUP BY kind ORDER BY kind")).rows,[{kind:"diagram",n:2},{kind:"lesson",n:5},{kind:"open_question",n:25},{kind:"reading",n:2},{kind:"resource",n:30},{kind:"video",n:2}]);
+  assert.deepEqual((await pool.query("SELECT kind,count(*)::int n FROM editorial_entry GROUP BY kind ORDER BY kind")).rows,[{kind:"diagram",n:20},{kind:"lesson",n:5},{kind:"open_question",n:25},{kind:"reading",n:10},{kind:"resource",n:30},{kind:"video",n:10}]);
   assert.deepEqual(await seedFlashcards(pool,author),{created:100,cards:100,publishedBySeed:0});
   assert.deepEqual(await seedFlashcards(pool,author),{created:0,cards:100,publishedBySeed:0});
   assert.equal((await pool.query("SELECT count(*)::int n FROM flashcard WHERE published_at IS NOT NULL")).rows[0].n,0);
@@ -89,7 +89,7 @@ test('official-source curriculum drafts load idempotently with distinct phases a
   for(const r of resources)await editorialAction(pool,owner,r.id,1,"retire");
   assert.equal((await contentAudit(pool)).metrics.find(m=>m.metric==="reviewed_external_resources_verified")?.actual,0);
   console.log(JSON.stringify({event:"external_resource_inventory",drafts:30,distinctReviewedFixture:30,productionPublications:0,retiredFixture:30}));
-  const {rows:[asset]}=await pool.query("SELECT e.id,e.skill_id,r.title FROM editorial_entry e JOIN editorial_revision r ON e.id=r.entry_id WHERE e.kind='diagram' ORDER BY r.title LIMIT 1");
+  const {rows:[asset]}=await pool.query("SELECT e.id,e.skill_id,r.title FROM editorial_entry e JOIN editorial_revision r ON e.id=r.entry_id WHERE e.kind='diagram' AND r.title='Boxplot: leitura da distribuição' LIMIT 1");
   const original=initialMedia.find(m=>m.title===asset.title)!;
   const draft=await saveEditorial(pool,owner,{kind:"diagram",skill:asset.skill_id,title:asset.title+" — duplicado",blocks:original.blocks});
   assert.equal(await readEditorial(pool,asset.id),null);
@@ -107,6 +107,15 @@ test('official-source curriculum drafts load idempotently with distinct phases a
   await editorialAction(pool,owner,draft.id,1,"retire");
   audited=await contentAudit(pool);
   assert.equal(audited.metrics.find(m=>m.metric==="licensed_diagrams_verified")?.actual,0);
+  const {rows:media}=await pool.query("SELECT id FROM editorial_entry WHERE kind IN ('diagram','video','reading') AND retired_at IS NULL ORDER BY id");
+  assert.equal(media.length,39); // one seeded diagram retired; duplicate also retired
+  for(const r of media){await editorialAction(pool,owner,r.id,1,"submit");await editorialAction(pool,reviewer,r.id,1,"publish");}
+  const mediaAudit=await contentAudit(pool);
+  assert.equal(mediaAudit.metrics.find(m=>m.metric==="licensed_diagrams_verified")?.actual,18+1);
+  assert.equal(mediaAudit.metrics.find(m=>m.metric==="licensed_videos_verified")?.actual,10);
+  assert.equal(mediaAudit.metrics.find(m=>m.metric==="licensed_readings_verified")?.actual,10);
+  for(const r of media)await editorialAction(pool,owner,r.id,1,"retire");
+  console.log(JSON.stringify({event:"media_inventory",fixture:true,diagrams:20,videos:10,readings:10,remainingReviewedDiagrams:19,productionPublications:0}));
   assert.equal(audited.releaseApproved,false);
   assert.equal(audited.metrics.find(m=>m.metric==="advanced_military_questions_verified")?.actual,0);
   const {rows:[advanced]}=await pool.query("SELECT id FROM diagnostic_item WHERE academic_level='military_advanced' LIMIT 1");
