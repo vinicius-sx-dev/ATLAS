@@ -113,7 +113,7 @@ export async function updateWrittenExam(pool:Pool,user:string,input:{id:string;o
   if(a.revision!==input.revision)throw new ExamConflict("STALE_EXAM");
   if(input.operation==="save"){
    if(!Number.isInteger(input.position)||input.position!<1||input.position!>10||typeof input.answer!=="string"||input.answer.length>12000)throw new RangeError("INVALID_WRITTEN_RESPONSE");
-   if(!(await c.query("UPDATE written_exam_response SET answer=$3,saved_at=$4 WHERE attempt_id=$1 AND position=$2",[a.id,input.position,input.answer,now])).rowCount)throw new ExamConflict("WRITTEN_QUESTION_UNAVAILABLE");
+   if(!(await c.query("UPDATE written_exam_response SET answer=$3,saved_at=$4 WHERE attempt_id=$1 AND position=$2",[a.id,input.position,input.answer.trim()?input.answer:"",now])).rowCount)throw new ExamConflict("WRITTEN_QUESTION_UNAVAILABLE");
    await c.query("UPDATE written_exam_attempt SET revision=revision+1 WHERE id=$1",[a.id]);
   }else if(input.operation==="submit")await c.query("UPDATE written_exam_attempt SET revision=revision+1,status='submitted',finished_at=$2 WHERE id=$1",[a.id,now]);
   else throw new RangeError("INVALID_WRITTEN_OPERATION");

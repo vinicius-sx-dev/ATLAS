@@ -15,6 +15,7 @@
     "seed:flashcards": "node seed-flashcards.ts",
     "seed:historical": "node seed-historical.ts",
     "seed:exams": "node seed-exams.ts",
+    "seed:written-exams": "node seed-written-exams.ts",
     "seed:curriculum": "node seed-curriculum.ts"
   },
   "dependencies": {

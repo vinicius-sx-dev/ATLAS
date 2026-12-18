@@ -41,6 +41,7 @@ const sections: Record<string,string> = {
   objective_corrections: "SELECT a.request_id,a.prior_event_id,a.replacement_event_id,a.reason,a.created_at FROM objective_evidence_correction a JOIN learning_evidence_event e ON e.id=a.prior_event_id WHERE e.user_id=$1",
   written_exams: "SELECT * FROM written_exam_attempt WHERE user_id=$1",
   written_exam_responses: "SELECT attempt_id,position,skill_id,answer,saved_at FROM written_exam_response WHERE user_id=$1",
+  written_exam_feedback: "SELECT g.attempt_id,g.position,g.sequence,g.score,g.marks,g.graded_at FROM written_exam_grade g JOIN written_exam_resolved r ON r.attempt_id=g.attempt_id AND r.position=g.position WHERE r.user_id=$1 AND r.correction_state='resolved'",
   written_exam_results: "SELECT attempt_id,position,score,correction_state FROM written_exam_resolved WHERE user_id=$1",
   exams: "SELECT id,goal_id,blueprint_id,start_request,status,revision,started_at,deadline_at,finished_at,CASE WHEN status<>'active' THEN form_sha256 ELSE NULL END AS form_sha256 FROM exam_attempt WHERE user_id=$1",
   exam_responses: "SELECT i.attempt_id,i.position,i.skill_id,i.choice,i.flagged,i.answered_at,CASE WHEN a.status<>'active' THEN i.correct_index ELSE NULL END AS correct_index FROM exam_attempt_item i JOIN exam_attempt a ON a.id=i.attempt_id WHERE a.user_id=$1",

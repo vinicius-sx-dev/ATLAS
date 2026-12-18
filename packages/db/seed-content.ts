@@ -7,8 +7,9 @@ import {initialMedia} from "./seeds/midias-iniciais.ts";
 import {originalDiagrams} from "./seeds/diagramas-autorais.ts";
 import {dynamicsContent} from "./seeds/fisica-dinamica.ts";
 import {probabilityContent} from "./seeds/matematica-probabilidade.ts";
-const materials=[...initialMath,...reasoningMath,...resourcesMath,...initialMedia,...originalDiagrams,...dynamicsContent,...probabilityContent];
-function contentId(slug:string){
+import {itaWrittenDrafts} from "./seeds/ita-discursivas.ts";
+const materials=[...initialMath,...reasoningMath,...resourcesMath,...initialMedia,...originalDiagrams,...dynamicsContent,...probabilityContent,...itaWrittenDrafts];
+export function contentId(slug:string){
  const hex=createHash("sha256").update("atlas-mvp-content-v1:"+slug).digest("hex").slice(0,32);
  return hex.slice(0,8)+"-"+hex.slice(8,12)+"-5"+hex.slice(13,16)+"-a"+hex.slice(17,20)+"-"+hex.slice(20);
 }
@@ -32,7 +33,7 @@ export async function seedContent(pool:Pool,email:string){
     continue;
    }
    await c.query("INSERT INTO editorial_entry(id,owner_id,skill_id,kind,family,assessment_purpose) VALUES($1,$2,$3,$4,$5,$6)",[id,author.id,skill.id,material.kind,family,material.purpose??"formative"]);
-   await c.query("INSERT INTO editorial_revision(entry_id,revision,title,author_id) VALUES($1,1,$2,$3)",[id,material.title,author.id]);
+   await c.query("INSERT INTO editorial_revision(entry_id,revision,title,author_id,academic_level,level_reason) VALUES($1,1,$2,$3,$4,$5)",[id,material.title,author.id,material.level??"unclassified",material.levelReason??""]);
    for(const [position,b] of material.blocks.entries()){
     await c.query("INSERT INTO editorial_block(entry_id,revision,position,kind,body,url,rights,points) VALUES($1,1,$2,$3,$4,$5,$6,$7)",[id,position,b.kind,b.body,b.url??null,b.rights??null,b.points??null]);
    }

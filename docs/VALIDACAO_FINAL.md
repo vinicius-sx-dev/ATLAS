@@ -740,3 +740,28 @@ rascunhos de mídia/recursos. A revisão pedagógica independente real
 não pode ser substituída por fixtures; ainda restam também
 implementações técnicas e elaboração de acervo. Não publicar release
 ou afirmar que resta apenas teste humano.
+
+## Sessões discursivas ITA — implementação em andamento
+Commit de infraestrutura `079116730c97005012581deb1bfb68a83cd67864`,
+[CI 50284027504](https://github.com/vinicius-sx-dev/ATLAS/actions/runs/50284027504),
+conclusão success. Migration 42 em PostgreSQL 17.5; teste real Chromium
+desktop e emulação móvel Pixel 7 com dois envios, correção cega por três
+identidades de teste, nota orientativa 1,7/10, oito brancos, duas
+observações persistidas; segunda sessão expirada com dez brancos; verificação
+de isolamento de usuário, conflito de revisão, bloqueio de concorrência e
+remoção LGPD em banco descartável. Não houve publicação ou correção externa.
+
+O acervo fonte passa a conter 136 materiais, 59 questões abertas (30
+institucionais inéditas, 20 de raciocínio independente, 9 formativas),
+328 objetivas, total de 387 questões candidatas. Seed replay zero,
+três blueprints de dez itens cada em rascunho. Testes de engenharia
+publicaram as três sessões **somente no banco descartável**; auditoria v4
+contou três sessões e voltou a duas após retirada, sem alterar a contagem
+de provas completas. Não se trata de autorização editorial independente.
+
+**Aceite permanece incompleto, 7/10 anteriores, C01/C04/C06 pendentes.**
+Ainda faltam quantitativos e cobertura curricular integral, sessão mista
+ITA Português/redação, demais formatos institucionais, licenças de provas
+históricas para reprodução, revisão humana independente do acervo completo
+e a decisão vinculada ao hash. Não foram inventados pareceres, métricas de
+aprendizagem nem calibração científica.

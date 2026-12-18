@@ -137,6 +137,23 @@ export async function contentAudit(pool:Pool){
       AND i.purpose='simulation' AND i.published_at IS NOT NULL AND cardinality(i.options)=b.option_count
       AND NOT EXISTS(SELECT 1 FROM objective_item_retirement r WHERE r.item_id=i.id)
       AND NOT EXISTS(SELECT 1 FROM editorial_entry e WHERE e.kind='open_question' AND e.family=i.family)))`);
+  // Three subject sessions are required in addition to full objective templates;
+  // they never inflate the count of complete institutional examinations.
+  const {rows:writtenForms}=await c.query<{subject:string;items:string[]}>(`
+    SELECT b.subject,array_agg(i.entry_id ORDER BY i.position) items
+    FROM written_exam_blueprint b JOIN curriculum_matrix m ON m.id=b.matrix_id
+    JOIN curriculum_matrix_editorial w ON w.matrix_id=m.id JOIN curriculum_source src ON src.id=m.source_id
+    JOIN written_exam_blueprint_item i ON i.blueprint_id=b.id
+    JOIN editorial_entry e ON e.id=i.entry_id JOIN editorial_revision r ON r.entry_id=i.entry_id AND r.revision=i.question_revision
+    WHERE b.published_at IS NOT NULL AND b.retired_at IS NULL AND b.reviewer_id<>b.author_id
+    AND m.objective='ITA' AND m.edition='2027' AND m.phase='Segunda fase' AND m.published_at IS NOT NULL AND m.retired_at IS NULL
+    AND w.state='published' AND w.author_id<>w.reviewer_id
+    AND src.rights_note !~* '(unknown|desconhecid|fixture|lorem ipsum)'
+    AND src.url='https://www.vestibular.ita.br/instrucoes/edital_2027.pdf'
+    AND e.retired_at IS NULL AND e.assessment_purpose='institutional_written' AND r.state='published'
+    GROUP BY b.id,b.subject HAVING count(*)=10 AND count(DISTINCT e.family)=10`);
+  const isolatedWritten=new Set(normalized.groups.filter(g=>g.length===1&&g[0].purpose==="institutional_written").map(g=>g[0].id));
+  const verifiedWrittenSubjects=new Set(writtenForms.filter(f=>f.items.every(id=>isolatedWritten.has(id))).map(f=>f.subject));
   const {rows:[historical]}=await c.query(`SELECT count(*) FILTER(WHERE rights_mode='link_only')::int linked,
      count(DISTINCT paper_url) FILTER(WHERE rights_mode IN('public_domain','licensed','explicit_permission'))::int authorized
      FROM historical_exam WHERE published_at IS NOT NULL AND retired_at IS NULL AND reviewer_id<>author_id
@@ -156,6 +173,7 @@ export async function contentAudit(pool:Pool){
    {metric:"licensed_readings_verified",actual:mediaCounts.reading,target:10},
    {metric:"verified_process_families",actual:new Set(matrixMembership.map(m=>m.objective)).size,target:20},
    {metric:"verified_exam_blueprints",actual:verified.n,target:12},
+   {metric:"verified_ita_written_sessions",actual:verifiedWrittenSubjects.size,target:3},
    {metric:"authorized_historical_exams",actual:historical.authorized,target:3},
    {metric:"reviewed_external_resources_verified",actual:reviewedResources,target:30}
   ].map(m=>({...m,minimumReached:m.actual!==null&&m.actual>=m.target}));
@@ -177,16 +195,19 @@ export async function contentAudit(pool:Pool){
     'historical',(SELECT jsonb_agg(to_jsonb(h) ORDER BY h.id) FROM historical_exam h WHERE h.published_at IS NOT NULL AND h.retired_at IS NULL),
     'blueprints',(SELECT jsonb_agg(jsonb_build_object('blueprint',to_jsonb(b),'quotas',
       (SELECT jsonb_agg(to_jsonb(q) ORDER BY q.skill_id,q.difficulty) FROM exam_blueprint_quota q WHERE q.blueprint_id=b.id)) ORDER BY b.id)
-      FROM exam_blueprint b WHERE b.published_at IS NOT NULL AND b.retired_at IS NULL)
+      FROM exam_blueprint b WHERE b.published_at IS NOT NULL AND b.retired_at IS NULL),
+    'written_blueprints',(SELECT jsonb_agg(jsonb_build_object('blueprint',to_jsonb(b),'items',
+      (SELECT jsonb_agg(to_jsonb(i) ORDER BY i.position) FROM written_exam_blueprint_item i WHERE i.blueprint_id=b.id)) ORDER BY b.id)
+      FROM written_exam_blueprint b WHERE b.published_at IS NOT NULL AND b.retired_at IS NULL)
    ) AS manifest`);
-  const snapshotSha256=createHash("sha256").update(JSON.stringify(["content-audit-v3",snapshot.manifest,metrics,matrices])).digest("hex");
+  const snapshotSha256=createHash("sha256").update(JSON.stringify(["content-audit-v4",snapshot.manifest,metrics,matrices])).digest("hex");
   const excludedQuestions=items.filter(i=>!eligible.includes(i)).map(i=>i.id);
   const crossPoolGroups=normalized.groups.filter(g=>new Set(g.map(i=>i.purpose??i.format)).size>1).map(g=>g.map(i=>i.id));
   const blockers=contentGateBlockers({metrics,matrices,excludedQuestions,exactDuplicates:normalized.duplicates,crossPoolGroups});
   const {rows:[review]}=await c.query(`SELECT decision,occurred_at FROM content_release_review WHERE snapshot_sha256=$1 ORDER BY id DESC LIMIT 1`,[snapshotSha256]);
   const releaseApproved=blockers.length===0&&review?.decision==="approve";
   await c.query("COMMIT");
-  return {policy:"content-audit-v3",snapshotSha256,blockers,eligibleForReview:blockers.length===0,
+  return {policy:"content-audit-v4",snapshotSha256,blockers,eligibleForReview:blockers.length===0,
    editorialDecision:review?.decision??null,editorialDecisionAt:review?.occurred_at??null,
    metrics,rawPublishedQuestions:items.length,excludedQuestions,crossPoolGroups,
    exactDuplicates:normalized.duplicates,possibleNumericVariants:normalized.possibleNumericVariants,

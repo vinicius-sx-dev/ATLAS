@@ -1,3 +1,5 @@
+import {writtenBlueprintAction,startWrittenExam,updateWrittenExam} from "../../apps/api/written-exams.ts";
+import {seedWrittenExams} from "./seed-written-exams.ts";
 import {seedHistorical} from "./seed-historical.ts";
 import {historicalAction,historicalList} from "../../apps/api/historical-exams.ts";
 import {matrixAction} from "../../apps/api/matrix-editorial.ts";
@@ -46,10 +48,15 @@ test('official-source curriculum drafts load idempotently with distinct phases a
   const replay=await seedCurriculum(pool,author);
   assert.deepEqual(replay,{created:0,matrices:6,publishedBySeed:0});
   assert.deepEqual((await pool.query(`SELECT m.objective,m.phase,count(ms.skill_id)::int AS skills FROM curriculum_matrix m JOIN curriculum_matrix_skill ms ON ms.matrix_id=m.id GROUP BY m.id ORDER BY m.phase`)).rows,counts.rows);
-  assert.deepEqual(await seedContent(pool,author),{created:106,materials:106,publishedBySeed:0});
-  assert.deepEqual(await seedContent(pool,author),{created:0,materials:106,publishedBySeed:0});
+  assert.deepEqual(await seedContent(pool,author),{created:136,materials:136,publishedBySeed:0});
+  assert.deepEqual(await seedContent(pool,author),{created:0,materials:136,publishedBySeed:0});
   assert.equal((await pool.query("SELECT count(*)::int n FROM editorial_revision WHERE state='published'")).rows[0].n,0);
-  assert.deepEqual((await pool.query("SELECT kind,count(*)::int n FROM editorial_entry GROUP BY kind ORDER BY kind")).rows,[{kind:"diagram",n:20},{kind:"lesson",n:7},{kind:"open_question",n:29},{kind:"reading",n:10},{kind:"resource",n:30},{kind:"video",n:10}]);
+  assert.deepEqual((await pool.query("SELECT kind,count(*)::int n FROM editorial_entry GROUP BY kind ORDER BY kind")).rows,[{kind:"diagram",n:20},{kind:"lesson",n:7},{kind:"open_question",n:59},{kind:"reading",n:10},{kind:"resource",n:30},{kind:"video",n:10}]);
+  assert.deepEqual(await seedWrittenExams(pool,author),{created:3,blueprints:3,publishedBySeed:0});
+  assert.deepEqual(await seedWrittenExams(pool,author),{created:0,blueprints:3,publishedBySeed:0});
+  assert.equal((await pool.query("SELECT count(*)::int n FROM written_exam_blueprint WHERE published_at IS NOT NULL")).rows[0].n,0);
+  assert.equal((await pool.query("SELECT count(*)::int n FROM written_exam_blueprint_item")).rows[0].n,30);
+  assert.equal((await pool.query("SELECT count(*)::int n FROM editorial_entry WHERE assessment_purpose='institutional_written'")).rows[0].n,30);
   assert.deepEqual(await seedFlashcards(pool,author),{created:100,cards:100,publishedBySeed:0});
   assert.deepEqual(await seedFlashcards(pool,author),{created:0,cards:100,publishedBySeed:0});
   assert.equal((await pool.query("SELECT count(*)::int n FROM flashcard WHERE published_at IS NOT NULL")).rows[0].n,0);
@@ -77,7 +84,7 @@ test('official-source curriculum drafts load idempotently with distinct phases a
   assert.deepEqual(await seedHistorical(pool,author),{created:0,records:3,publishedBySeed:0});
   assert.equal((await pool.query("SELECT count(*)::int n FROM historical_exam WHERE published_at IS NOT NULL")).rows[0].n,0);
   const rubrics=await pool.query("SELECT b.entry_id,sum(b.points)::int total FROM editorial_block b WHERE b.kind='rubric' GROUP BY b.entry_id");
-  assert.equal(rubrics.rowCount,29);assert.ok(rubrics.rows.every(r=>r.total===100));
+  assert.equal(rubrics.rowCount,59);assert.ok(rubrics.rows.every(r=>r.total===100));
   // Only in this disposable test database: exercise the real editorial transition.
   const {rows:[owner]}=await pool.query("SELECT id,role FROM atlas_user WHERE email=$1",[author]);
   const {rows:[reviewer]}=await pool.query("INSERT INTO atlas_user(email,password_hash,verified_at,role) VALUES('reviewer@example.test','fixture-only',now(),'reviewer') RETURNING id,role");
@@ -183,6 +190,28 @@ test('official-source curriculum drafts load idempotently with distinct phases a
   assert.deepEqual(done.result?.institutional?.sections.map(s=>[s.subject,s.total]),[["Ciências da Natureza",45],["Matemática",45]]);
   assert.equal((await contentAudit(pool)).metrics.find(m=>m.metric==="verified_exam_blueprints")?.actual,2);
   console.log(JSON.stringify({event:"authored_enem_day2_seed_form",fixtureDatabase:true,questions:90,blank:90,productionPublications:0}));
+  // Exercise all three actual authored written sessions only in the disposable database.
+  const {rows:[secondPhase]}=await pool.query("SELECT id FROM curriculum_matrix WHERE objective='ITA' AND edition='2027' AND phase='Segunda fase'");
+  await matrixAction(pool,owner,secondPhase.id,"submit");await matrixAction(pool,reviewer,secondPhase.id,"publish");
+  const {rows:writtenItems}=await pool.query("SELECT id FROM editorial_entry WHERE assessment_purpose='institutional_written'");
+  for(const item of writtenItems){await editorialAction(pool,owner,item.id,1,"submit");await editorialAction(pool,reviewer,item.id,1,"publish");}
+  const {rows:[writtenGoal]}=await pool.query("INSERT INTO student_goal(user_id,matrix_id,target_date) VALUES($1,$2,current_date+30) RETURNING id",[student.id,secondPhase.id]);
+  await pool.query("INSERT INTO student_goal_skill(goal_id,matrix_id,skill_id) SELECT $1,$2,skill_id FROM curriculum_matrix_skill WHERE matrix_id=$2",[writtenGoal.id,secondPhase.id]);
+  const {rows:writtenForms}=await pool.query("SELECT id,subject FROM written_exam_blueprint ORDER BY subject");
+  assert.equal(writtenForms.length,3);
+  for(const b of writtenForms){
+   await writtenBlueprintAction(pool,reviewer,b.id,"publish");
+   const started=await startWrittenExam(pool,student.id,{goal:writtenGoal.id,blueprint:b.id,request:randomUUID()},()=>new Date());
+   assert.equal(started.items.length,10);assert.ok(started.items.every(i=>i.prompt&&i.feedback===null&&i.score===null));
+   const done=await updateWrittenExam(pool,student.id,{id:started.attempt.id,operation:"submit",revision:started.attempt.revision,request:randomUUID()},()=>new Date());
+   assert.equal(done.result?.blank,10);assert.equal(done.result?.score,0);
+  }
+  const writtenAudit=await contentAudit(pool);
+  assert.equal(writtenAudit.metrics.find(m=>m.metric==="verified_ita_written_sessions")?.actual,3);
+  assert.equal(writtenAudit.metrics.find(m=>m.metric==="verified_exam_blueprints")?.actual,2);
+  await writtenBlueprintAction(pool,reviewer,writtenForms[0].id,"retire");
+  assert.equal((await contentAudit(pool)).metrics.find(m=>m.metric==="verified_ita_written_sessions")?.actual,2);
+  console.log(JSON.stringify({event:"authored_ita_written_seed_forms",fixtureDatabase:true,sessions:3,questions:30,productionPublications:0,verifiedBeforeRetire:3,verifiedAfterRetire:2}));
   for(const historical of await historicalList(pool,reviewer,true))await historicalAction(pool,reviewer,historical.id,"publish");
   assert.equal((await historicalList(pool,{...student,role:"student"})).length,3);
   assert.equal((await contentAudit(pool)).historicalLinked,3);

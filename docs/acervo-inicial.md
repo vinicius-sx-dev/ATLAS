@@ -36,3 +36,29 @@ skill e dificuldade (soma 48), sem publicar nada. O revisor humano
 precisa publicar a matriz exata, aprovar as questões e publicar o
 blueprint. O banco e o serviço rejeitam publicação incompleta.
 A seed é idempotente e não sobrescreve correções publicadas.
+
+## Segunda fase do ITA 2027 — sessões discursivas
+Após `seed:curriculum` e `seed:content`, execute
+`pnpm --filter @atlas/db seed:written-exams` com `ATLAS_SEED_AUTHOR_EMAIL`
+de um editor real e verificado. São 30 enunciados autorais (dez por
+Matemática, Física e Química), cada qual com rubrica resolvida de 100 pontos
+e referência conceitual OpenStax. Os três blueprints fixam ordem e revisão;
+nenhum seed publica questões ou provas, nem cria identidades de revisor.
+
+Fluxo: publicar a matriz da segunda fase, revisar individualmente cada
+questão de finalidade `institutional_written` no editorial, e publicar o
+blueprint em `/editorial/simulados-discursivos` por outra identidade.
+O aluno inicia em `/simulados/discursivos` e os corretores trabalham em
+`/editorial/correcao-discursiva`. Cada sessão tem dez itens e prazo de
+quatro horas, conforme a política de referência ITA 2027. O resultado
+orientativo fica nulo enquanto houver correção pendente: duas notas
+independentes por item, terceira quando a diferença superar dois pontos,
+com média das duas maiores nesse caso. Respostas em branco recebem zero
+sem observação no ledger; respostas corrigidas geram evidência humana
+independente ancorada na rubrica, sem revelar autores de correções.
+Não constitui a segunda fase integral: falta a sessão mista de Português
+e redação, bem como sua integração com a média da primeira fase e as
+regras de correção de redação. Não há validação psicométrica ou equivalência
+de dificuldade; as classificações propostas exigem revisão independente.
+A auditoria v4 separa três sessões discursivas das 12 provas completas,
+e vincula os blueprints discursivos publicados ao hash do acervo.
