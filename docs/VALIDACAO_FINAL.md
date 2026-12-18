@@ -465,3 +465,22 @@ itens, sem exposição de chave ativa; score e contagens reconciliados.
 humana independente nem validação de dificuldade. Não há corpus
 suficiente para segunda forma independente, ENEM completo, nem
 todas as habilidades. C01/C04/C06 permanecem reprovados.
+
+### Recuperação ativa e decisão editorial vinculada ao conteúdo
+
+CI do SHA c02fec954e1d51be3c483ee3e5647b78ade4bf68:
+[50207884915](https://github.com/vinicius-sx-dev/ATLAS/actions/runs/50207884915),
+success. Novo lote de 70 cartões autorais de matemática, física e química
+(100 no seed) com referências OpenStax e Discrete Mathematics de Oscar Levin.
+Não se atribui crédito de publicação aos rascunhos. Migration 0039 substitui
+o resultado editorial fixo por gate de metas, proveniência, famílias,
+cobertura prioritária e decisão humana append-only por SHA-256 do
+inventário publicado (inclui conteúdo, fontes, rubricas, matrizes e quotas).
+Mudanças no inventário invalidam uma decisão anterior; não equivale à
+aprovação dos dez critérios do aplicativo. A autorização é bloqueada enquanto
+a auditoria estiver incompleta, inclusive pelo requisito histórico ainda sem
+registro autorizado. Teste PostgreSQL e Chromium 6/6: seed idempotente
+dos 100 cartões, gate insuficiente e digest desatualizado rejeitados, zero
+decisões registradas, mudança de digest pós-retirada, CMS e prova completa.
+[Log](evidencias/corpus-gate/checks.log.txt). Nenhum conteúdo automaticamente
+publicado nem aprovação humana fabricada.

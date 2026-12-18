@@ -3,7 +3,7 @@ import {blueprintAction,startExam,updateExam} from "../../apps/api/exams.ts";
 import {seedExams} from "./seed-exams.ts";
 import {publishDiagnosticItem} from "../../apps/api/diagnostics.ts";
 import {contentAudit} from "./content-audit.ts";
-import {saveEditorial,editorialAction,readEditorial} from "../../apps/api/editorial.ts";
+import {saveEditorial,editorialAction,readEditorial,reviewContentRelease} from "../../apps/api/editorial.ts";
 import {initialMedia} from "./seeds/midias-iniciais.ts";
 import {seedObjectives} from "./seed-objectives.ts";
 import {seedFlashcards} from "./seed-flashcards.ts";
@@ -48,8 +48,8 @@ test('official-source curriculum drafts load idempotently with distinct phases a
   assert.deepEqual(await seedContent(pool,author),{created:0,materials:39,publishedBySeed:0});
   assert.equal((await pool.query("SELECT count(*)::int n FROM editorial_revision WHERE state='published'")).rows[0].n,0);
   assert.deepEqual((await pool.query("SELECT kind,count(*)::int n FROM editorial_entry GROUP BY kind ORDER BY kind")).rows,[{kind:"diagram",n:2},{kind:"lesson",n:5},{kind:"open_question",n:25},{kind:"reading",n:2},{kind:"resource",n:3},{kind:"video",n:2}]);
-  assert.deepEqual(await seedFlashcards(pool,author),{created:30,cards:30,publishedBySeed:0});
-  assert.deepEqual(await seedFlashcards(pool,author),{created:0,cards:30,publishedBySeed:0});
+  assert.deepEqual(await seedFlashcards(pool,author),{created:100,cards:100,publishedBySeed:0});
+  assert.deepEqual(await seedFlashcards(pool,author),{created:0,cards:100,publishedBySeed:0});
   assert.equal((await pool.query("SELECT count(*)::int n FROM flashcard WHERE published_at IS NOT NULL")).rows[0].n,0);
   assert.equal((await pool.query("SELECT count(*)::int n FROM editorial_entry WHERE assessment_purpose='independent_reasoning'")).rows[0].n,16);
   assert.deepEqual(await seedObjectives(pool,author),{created:200,items:200,publishedBySeed:0});
@@ -114,7 +114,20 @@ test('official-source curriculum drafts load idempotently with distinct phases a
   const submitted=await updateExam(pool,student.id,{id:started.attempt.id,operation:"submit",revision:started.attempt.revision,request:randomUUID()});
   assert.equal(submitted.result?.blank,48);assert.equal(submitted.result?.institutional?.complete,true);
   assert.equal((await contentAudit(pool)).metrics.find(m=>m.metric==="verified_exam_blueprints")?.actual,1);
-  assert.equal((await contentAudit(pool)).releaseApproved,false);
+  const before=await contentAudit(pool);
+  assert.equal(before.releaseApproved,false);assert.equal(before.eligibleForReview,false);
+  assert.ok(before.blockers.includes("MINIMUM:question_groups_after_exact_dedupe"));
+  const releaseRequest={snapshot:before.snapshotSha256,decision:"approve",rationale:"Teste exclusivamente de engenharia; não é aprovação editorial de produção.",confirmed:true};
+  assert.equal((await contentAudit(pool)).snapshotSha256,before.snapshotSha256);
+  await assert.rejects(reviewContentRelease(pool,owner,releaseRequest));
+  await assert.rejects(reviewContentRelease(pool,reviewer,releaseRequest),/CORPUS_GATE_INCOMPLETE/);
+  await assert.rejects(reviewContentRelease(pool,reviewer,{...releaseRequest,snapshot:"a".repeat(64)}),/CORPUS_SNAPSHOT_CHANGED/);
+  assert.equal((await pool.query("SELECT count(*)::int n FROM content_release_review")).rows[0].n,0);
+  // Retiring the real draft form changes the corpus fingerprint, even though
+  // the recorded attempt remains intact. No old attestation can carry over.
+  await blueprintAction(pool,reviewer,blueprint.id,"retire");
+  assert.notEqual((await contentAudit(pool)).snapshotSha256,before.snapshotSha256);
+  console.log(JSON.stringify({event:"corpus_gate_incomplete",blocked:true,staleDigestRejected:true,approvalRows:0}));
   console.log(JSON.stringify({event:"authored_ita_seed_form",fixtureDatabase:true,questions:48,blank:48,productionPublications:0}));
   console.log(JSON.stringify({event:'seed_draft_validation',matrixCounts:counts.rows,seedPublications:0,replay:0}));
  } finally {

@@ -1,3 +1,5 @@
+import {createHash} from "node:crypto";
+import {contentGateBlockers} from "../domain/content-gate.ts";
 import type {Pool} from "pg";
 
 // This is an engineering audit, never an assertion of scientific accuracy or
@@ -139,11 +141,37 @@ export async function contentAudit(pool:Pool){
    {metric:"authorized_historical_exams",actual:null,target:3},
    {metric:"reviewed_external_resources_verified",actual:reviewedResources,target:30}
   ].map(m=>({...m,minimumReached:m.actual!==null&&m.actual>=m.target}));
+  // Hash the exact published inventory, including solution/rubric and source
+  // records, but return ONLY the hash. Counts alone cannot bind a review.
+  const {rows:[snapshot]}=await c.query(`SELECT jsonb_build_object(
+    'objectives',(SELECT jsonb_agg(to_jsonb(d) ORDER BY d.id) FROM diagnostic_item d WHERE d.published_at IS NOT NULL),
+    'editorial',(SELECT jsonb_agg(jsonb_build_object('entry',to_jsonb(e),'revision',to_jsonb(r),'blocks',
+      (SELECT jsonb_agg(to_jsonb(b) ORDER BY b.position) FROM editorial_block b WHERE b.entry_id=e.id AND b.revision=r.revision)) ORDER BY e.id)
+      FROM editorial_entry e JOIN editorial_revision r ON r.entry_id=e.id AND r.state='published' WHERE e.retired_at IS NULL),
+    'cards',(SELECT jsonb_agg(jsonb_build_object('card',to_jsonb(f),'source',to_jsonb(s)) ORDER BY f.id)
+      FROM flashcard f JOIN curriculum_source s ON s.id=f.source_id WHERE f.published_at IS NOT NULL AND f.retired_at IS NULL),
+    'matrices',(SELECT jsonb_agg(jsonb_build_object('matrix',to_jsonb(m),'review',to_jsonb(w),'source',to_jsonb(s),
+      'skills',(SELECT jsonb_agg(jsonb_build_object('membership',to_jsonb(ms),'skill',to_jsonb(k)) ORDER BY ms.skill_id)
+        FROM curriculum_matrix_skill ms JOIN curriculum_skill k ON k.id=ms.skill_id WHERE ms.matrix_id=m.id),
+      'prerequisites',(SELECT jsonb_agg(to_jsonb(p) ORDER BY p.skill_id,p.prerequisite_id) FROM curriculum_prerequisite p WHERE p.matrix_id=m.id)) ORDER BY m.id)
+      FROM curriculum_matrix m JOIN curriculum_source s ON s.id=m.source_id LEFT JOIN curriculum_matrix_editorial w ON w.matrix_id=m.id
+      WHERE m.published_at IS NOT NULL AND m.retired_at IS NULL),
+    'blueprints',(SELECT jsonb_agg(jsonb_build_object('blueprint',to_jsonb(b),'quotas',
+      (SELECT jsonb_agg(to_jsonb(q) ORDER BY q.skill_id,q.difficulty) FROM exam_blueprint_quota q WHERE q.blueprint_id=b.id)) ORDER BY b.id)
+      FROM exam_blueprint b WHERE b.published_at IS NOT NULL AND b.retired_at IS NULL)
+   ) AS manifest`);
+  const snapshotSha256=createHash("sha256").update(JSON.stringify(["content-audit-v2",snapshot.manifest,metrics,matrices])).digest("hex");
+  const excludedQuestions=items.filter(i=>!eligible.includes(i)).map(i=>i.id);
+  const crossPoolGroups=normalized.groups.filter(g=>new Set(g.map(i=>i.purpose??i.format)).size>1).map(g=>g.map(i=>i.id));
+  const blockers=contentGateBlockers({metrics,matrices,excludedQuestions,exactDuplicates:normalized.duplicates,crossPoolGroups});
+  const {rows:[review]}=await c.query(`SELECT decision,occurred_at FROM content_release_review WHERE snapshot_sha256=$1 ORDER BY id DESC LIMIT 1`,[snapshotSha256]);
+  const releaseApproved=blockers.length===0&&review?.decision==="approve";
   await c.query("COMMIT");
-  return {policy:"content-audit-v1",metrics,rawPublishedQuestions:items.length,excludedQuestions:items.filter(i=>!eligible.includes(i)).map(i=>i.id),
-   crossPoolGroups:normalized.groups.filter(g=>new Set(g.map(i=>i.purpose??i.format)).size>1).map(g=>g.map(i=>i.id)),
+  return {policy:"content-audit-v2",snapshotSha256,blockers,eligibleForReview:blockers.length===0,
+   editorialDecision:review?.decision??null,editorialDecisionAt:review?.occurred_at??null,
+   metrics,rawPublishedQuestions:items.length,excludedQuestions,crossPoolGroups,
    exactDuplicates:normalized.duplicates,possibleNumericVariants:normalized.possibleNumericVariants,
    unverifiedInventory:counts,lessonCandidates:usableLessons.map(l=>({id:l.id,characters:l.characters})),
-   perSkill,matrices,mediaCandidates:media,manualReviewRequired:true,releaseApproved:false};
+   perSkill,matrices,mediaCandidates:media,manualReviewRequired:!releaseApproved,releaseApproved};
  }catch(error){await c.query("ROLLBACK");throw error;}finally{c.release();}
 }

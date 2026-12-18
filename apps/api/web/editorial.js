@@ -120,7 +120,13 @@ async function refreshCoverage() {
   const labels={published_canonical_skills:"Habilidades em matrizes publicadas",reviewed_lesson_candidates:"Lições candidatas revisadas",question_groups_after_exact_dedupe:"Famílias de questões após deduplicação",higher_education_questions_verified:"Questões nível superior",advanced_military_questions_verified:"Questões avançadas/militares",civil_service_questions_verified:"Questões de concurso",reviewed_flashcards_verified:"Flashcards revisados",licensed_diagrams_verified:"Diagramas licenciados",licensed_videos_verified:"Vídeos licenciados",licensed_readings_verified:"Leituras autorizadas",verified_process_families:"Famílias de processos",verified_exam_blueprints:"Templates de provas verificados",authorized_historical_exams:"Provas históricas autorizadas",reviewed_external_resources_verified:"Recursos externos revisados"};
   byId("coverage-metrics").replaceChildren(...audit.metrics.map(m=>node("li",labels[m.metric]+": "+(m.actual===null?"Não verificável":m.actual)+" / "+m.target)));
   byId("coverage-matrices").replaceChildren(...audit.matrices.map(m=>node("li",m.objective+" · "+m.edition+" · "+m.phase+": "+m.skillsWithLesson+"/"+m.skills+" habilidades com lição candidata; "+m.skillsWithOperationalPools+"/"+m.skills+" com pools mínimos.")));
-  byId("coverage-audit").textContent="Questões publicadas brutas: "+audit.rawPublishedQuestions+" · excluídas do cálculo por proveniência: "+audit.excludedQuestions.length+" · duplicatas exatas: "+audit.exactDuplicates.length+" · grupos potencialmente variantes numéricas: "+audit.possibleNumericVariants.length+". Revisão humana independente continua obrigatória.";
+  byId("coverage-audit").textContent="Questões publicadas brutas: "+audit.rawPublishedQuestions+" · excluídas do cálculo por proveniência: "+audit.excludedQuestions.length+" · duplicatas exatas: "+audit.exactDuplicates.length+" · grupos potencialmente variantes numéricas: "+audit.possibleNumericVariants.length+". "+(audit.releaseApproved?"Corpus aprovado neste snapshot.":"Revisão humana independente continua obrigatória.");
+  byId("coverage-snapshot").textContent="SHA-256 do acervo publicado: "+audit.snapshotSha256;
+  byId("coverage-blockers").replaceChildren(...audit.blockers.map(b=>node("li",b.startsWith("MINIMUM:")?"Meta não atingida: "+(labels[b.slice(8)]??b.slice(8)):b)));
+  const f=byId("corpus-review"),allowed=["reviewer","admin"].includes(actor?.role)&&audit.eligibleForReview;
+  f.hidden=!allowed;f.elements.snapshot.value=audit.snapshotSha256;
+  byId("corpus-decision").textContent=audit.releaseApproved?"Revogar aprovação editorial":"Registrar aprovação editorial";
+  f.dataset.decision=audit.releaseApproved?"revoke":"approve";
 
 }
 
@@ -280,3 +286,10 @@ try {
   }
   await refreshCoverage();
 } catch (error) { status(errorMessage(error)); }
+
+byId("corpus-review").onsubmit=async event=>{
+ event.preventDefault();const f=event.currentTarget,b=byId("corpus-decision");b.disabled=true;
+ try{const body=new URLSearchParams(new FormData(f));body.set("decision",f.dataset.decision);await request("/api/v1/editorial/content-release",body);f.reset();await refreshCoverage();status("Decisão editorial registrada.");}
+ catch(e){status(e.message);await refreshCoverage().catch(()=>{});}
+ finally{b.disabled=false;}
+};

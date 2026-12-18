@@ -208,3 +208,19 @@ export async function editorialCoverage(pool: Pool, actor: Actor) {
   const audit=await contentAudit(pool);
   return { totals, subjects,audit };
 }
+
+
+// An explicit human decision can only attest a complete, current corpus.
+// Any publication, retirement or source correction changes the digest.
+export async function reviewContentRelease(pool:Pool,actor:Actor,input:{snapshot:string;decision:string;rationale:string;confirmed:boolean}){
+ if(!["reviewer","admin"].includes(actor.role))throw new EditorialDenied();
+ if(!/^[a-f0-9]{64}$/.test(input.snapshot)||!["approve","revoke"].includes(input.decision)||input.rationale.trim().length<40||input.rationale.length>4000||!input.confirmed)throw new RangeError("INVALID_CORPUS_DECISION");
+ const audit=await contentAudit(pool);
+ if(audit.snapshotSha256!==input.snapshot)throw new EditorialConflict("CORPUS_SNAPSHOT_CHANGED");
+ if(input.decision==="approve"&&!audit.eligibleForReview)throw new EditorialConflict("CORPUS_GATE_INCOMPLETE");
+ if(input.decision==="revoke"&&audit.editorialDecision!=="approve")throw new EditorialConflict("CORPUS_NOT_APPROVED");
+ // The decision binds the snapshot observed above. Concurrent publication
+ // invalidates it on the next audit, even when the insert completes later.
+ await pool.query("INSERT INTO content_release_review(snapshot_sha256,reviewer_id,decision,rationale) VALUES($1,$2,$3,$4)",[input.snapshot,actor.id,input.decision,input.rationale.trim()]);
+ return contentAudit(pool);
+}

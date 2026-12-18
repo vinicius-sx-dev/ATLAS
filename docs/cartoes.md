@@ -30,3 +30,8 @@ antes do estudo, primeira recuperação no plano aplicado, calendário mobile,
 registro FSRS pela API, imutabilidade, substituição e preservação de memória,
 bloqueio de cartão retirado e exclusão de fixture do audit. Banco isolado.
 seed-curriculum.test.ts comprova seed e replay sem publicação.
+
+O seed contém 100 cartões candidatos a revisão, sendo 30 de matemática
+ENEM e 70 de matemática, física e química ITA. Cada pergunta é autoral e
+independente, com fonte bibliográfica legítima e explicação de recuperação
+ativa. O total de rascunhos não conta para a meta de cartões publicados.

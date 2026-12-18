@@ -1,5 +1,6 @@
 import {createHash} from "node:crypto";
 import {Pool} from "pg";
+import {itaCards} from "./seeds/cartoes-ita.ts";
 const cards=[
  ["ENEM-MT-16","Como testar proporcionalidade direta e inversa em pares positivos?","Na direta y/x é constante; na inversa xy é constante. Crescimento simultâneo não basta para provar o modelo.","direct"],
  ["ENEM-MT-16","Se x triplica numa relação inversamente proporcional, o que ocorre com y?","y vira um terço do valor original, pois o produto xy deve permanecer constante.","direct"],
@@ -32,11 +33,19 @@ const cards=[
  ["ENEM-MT-27","Qual a diferença entre denominadores usuais de variância populacional e amostral corrigida?","A variância populacional usa N; a amostral corrigida usa n−1 para estimar a variância populacional na amostragem independente usual.","stats"],
  ["ENEM-MT-27","Por que a média de uma distribuição agrupada por intervalos é apenas estimada pelos pontos médios?","A tabela não informa a posição de cada observação dentro da classe; substituí-las pelo ponto médio perde informação.","stats"],
  ["ENEM-MT-27","Qual condição torna interpretável o coeficiente de variação para comparar dispersão relativa?","Use medidas em escala de razão com média positiva não próxima de zero; o coeficiente é desvio padrão dividido pela média.","stats"]
+,
+ ...itaCards
 ] as const;
 const sources={
  direct:["https://openstax.org/books/elementary-algebra-2e/pages/8-9-use-direct-and-inverse-variation","Elementary Algebra 2e","§8.9"],
  linear:["https://openstax.org/books/college-algebra-2e/pages/4-2-modeling-with-linear-functions","College Algebra 2e","§4.2"],
- stats:["https://openstax.org/books/introductory-statistics-2e/pages/2-formula-review","Introductory Statistics 2e","§2"]
+ stats:["https://openstax.org/books/introductory-statistics-2e/pages/2-formula-review","Introductory Statistics 2e","§2"],
+ discrete:["https://discrete.openmathbooks.org/dmoi4.html","Discrete Mathematics: An Open Introduction","4ª edição — consulta 17/12/2026","Oscar Levin"],
+ precalc:["https://openstax.org/books/precalculus-2e/pages/preface","Precalculus 2e","2ª edição — consulta 17/12/2026"],
+ phys1:["https://openstax.org/books/university-physics-volume-1/pages/preface","University Physics Volume 1","Volume 1 — consulta 17/12/2026"],
+ phys2:["https://openstax.org/books/university-physics-volume-2/pages/preface","University Physics Volume 2","Volume 2 — consulta 17/12/2026"],
+ phys3:["https://openstax.org/books/university-physics-volume-3/pages/preface","University Physics Volume 3","Volume 3 — consulta 17/12/2026"],
+ chem:["https://openstax.org/books/chemistry-2e/pages/preface","Chemistry 2e","2ª edição — consulta 17/12/2026"]
 };
 function idFor(key:string){const h=createHash("sha256").update("atlas-card-seed-v1:"+key).digest("hex");return h.slice(0,8)+"-"+h.slice(8,12)+"-8"+h.slice(13,16)+"-a"+h.slice(17,20)+"-"+h.slice(20,32);}
 export async function seedFlashcards(pool:Pool,email:string){
@@ -46,9 +55,9 @@ export async function seedFlashcards(pool:Pool,email:string){
   if(!author)throw new Error("Verified editorial author required");
   let created=0;
   for(const [skill,prompt,answer,key] of cards){
-   const [url,title,edition]=sources[key],rights="LINK_ONLY — referência conceitual; pergunta e resposta autorais Atlas.";
-   await c.query("INSERT INTO curriculum_source(url,title,publisher,consulted_on,edition_label,rights_note) VALUES($1,$2,'OpenStax','2026-12-16',$3,$4) ON CONFLICT(url,edition_label) DO NOTHING",[url,title,edition,rights]);
-   const {rows:[source]}=await c.query("SELECT id FROM curriculum_source WHERE url=$1 AND title=$2 AND publisher='OpenStax' AND edition_label=$3 AND rights_note=$4",[url,title,edition,rights]);
+   const [url,title,edition,publisher="OpenStax"]=sources[key],date=key==='direct'||key==='linear'||key==='stats'?'2026-12-16':'2026-12-17',rights="LINK_ONLY — referência conceitual; pergunta e resposta autorais Atlas.";
+   await c.query("INSERT INTO curriculum_source(url,title,publisher,consulted_on,edition_label,rights_note) VALUES($1,$2,$6,$5,$3,$4) ON CONFLICT(url,edition_label) DO NOTHING",[url,title,edition,rights,date,publisher]);
+   const {rows:[source]}=await c.query("SELECT id FROM curriculum_source WHERE url=$1 AND title=$2 AND publisher=$5 AND edition_label=$3 AND rights_note=$4",[url,title,edition,rights,publisher]);
    const {rows:[s]}=await c.query("SELECT id FROM curriculum_skill WHERE code=$1",[skill]);if(!source||!s)throw new Error("Seed card source or skill mismatch");
    const id=idFor(skill+":"+prompt);
    const inserted=await c.query("INSERT INTO flashcard(id,series_id,skill_id,source_id,prompt,answer,author_id) VALUES($1,$1,$2,$3,$4,$5,$6) ON CONFLICT(id) DO NOTHING",[id,s.id,source.id,prompt,answer,author.id]);

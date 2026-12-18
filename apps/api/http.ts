@@ -26,7 +26,7 @@ import { CurriculumError } from "../../packages/domain/curriculum.ts";
 import {readReasoning,submitReasoning,reviewReasoning,gradeReasoning,reasoningArtifact} from "./reasoning.ts";
 import {listCards,draftCard,cardAction} from "./flashcard-editorial.ts";
 import { recordReview, ReviewConflict } from "./flashcard-reviews.ts";
-import { EditorialConflict, EditorialDenied, editorialAction, editorialCoverage, isEditorialKind, listEditorial, readEditorial, saveEditorial } from "./editorial.ts";
+import { EditorialConflict, EditorialDenied, editorialAction, editorialCoverage, reviewContentRelease, isEditorialKind, listEditorial, readEditorial, saveEditorial } from "./editorial.ts";
 import { draftMatrix, listMatrixEditorial, matrixAction } from "./matrix-editorial.ts";
 import { createGoal } from "./goals.ts";
 import { cancelStudyDay, changeStudySession, createStudySession, listStudySessions, studySessionActivities, studySessionOptions, undoStudyChange, updateStudyTimer, StudyCalendarConflict, type SessionChange } from "./study-calendar.ts";
@@ -422,6 +422,11 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
         if(form.get("confirmation")!=="EXCLUIR") throw new HttpError(400);
         if(!await deleteStudent(pool,account.id,form.get("password")??"")) throw new HttpError(403);
         response.writeHead(204,{"Set-Cookie":sessionCookie("",secure)});response.end();return;
+      }
+      if(url.pathname==="/api/v1/editorial/content-release"){
+        const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);
+        const f=await readForm(request,16384);
+        json(response,200,await reviewContentRelease(pool,actor,{snapshot:f.get("snapshot")??"",decision:f.get("decision")??"",rationale:f.get("rationale")??"",confirmed:f.get("confirmed")==="true"}));return;
       }
       if(url.pathname==="/api/v1/editorial/cards"){
         const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);
