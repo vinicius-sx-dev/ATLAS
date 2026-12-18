@@ -1,3 +1,5 @@
+import {seedHistorical} from "./seed-historical.ts";
+import {historicalAction,historicalList} from "../../apps/api/historical-exams.ts";
 import {matrixAction} from "../../apps/api/matrix-editorial.ts";
 import {blueprintAction,startExam,updateExam} from "../../apps/api/exams.ts";
 import {seedExams} from "./seed-exams.ts";
@@ -64,6 +66,9 @@ test('official-source curriculum drafts load idempotently with distinct phases a
   assert.deepEqual(await seedExams(pool,author),{created:0,blueprints:1,publishedBySeed:0});
   assert.equal((await pool.query("SELECT count(*)::int n FROM exam_blueprint WHERE published_at IS NOT NULL")).rows[0].n,0);
   assert.equal((await pool.query("SELECT sum(quantity)::int n FROM exam_blueprint_quota")).rows[0].n,48);
+  assert.deepEqual(await seedHistorical(pool,author),{created:3,records:3,publishedBySeed:0});
+  assert.deepEqual(await seedHistorical(pool,author),{created:0,records:3,publishedBySeed:0});
+  assert.equal((await pool.query("SELECT count(*)::int n FROM historical_exam WHERE published_at IS NOT NULL")).rows[0].n,0);
   const rubrics=await pool.query("SELECT b.entry_id,sum(b.points)::int total FROM editorial_block b WHERE b.kind='rubric' GROUP BY b.entry_id");
   assert.equal(rubrics.rowCount,25);assert.ok(rubrics.rows.every(r=>r.total===100));
   // Only in this disposable test database: exercise the real editorial transition.
@@ -114,6 +119,10 @@ test('official-source curriculum drafts load idempotently with distinct phases a
   const submitted=await updateExam(pool,student.id,{id:started.attempt.id,operation:"submit",revision:started.attempt.revision,request:randomUUID()});
   assert.equal(submitted.result?.blank,48);assert.equal(submitted.result?.institutional?.complete,true);
   assert.equal((await contentAudit(pool)).metrics.find(m=>m.metric==="verified_exam_blueprints")?.actual,1);
+  for(const historical of await historicalList(pool,reviewer,true))await historicalAction(pool,reviewer,historical.id,"publish");
+  assert.equal((await historicalList(pool,{...student,role:"student"})).length,3);
+  assert.equal((await contentAudit(pool)).historicalLinked,3);
+  assert.equal((await contentAudit(pool)).metrics.find(m=>m.metric==="authorized_historical_exams")?.actual,0);
   const before=await contentAudit(pool);
   assert.equal(before.releaseApproved,false);assert.equal(before.eligibleForReview,false);
   assert.ok(before.blockers.includes("MINIMUM:question_groups_after_exact_dedupe"));

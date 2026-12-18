@@ -125,6 +125,12 @@ export async function contentAudit(pool:Pool){
     AND b.source_url !~* '^https://([^/]*\\.)?(example\\.(com|org|net|test)|localhost)([:/]|$)'
     AND src.url !~* '^https://([^/]*\\.)?(example\\.(com|org|net|test)|localhost)([:/]|$)'
     AND b.rights_note !~* '(unknown|desconhecid|fixture|lorem ipsum)' AND src.rights_note !~* '(unknown|desconhecid|fixture|lorem ipsum)'`);
+  const {rows:[historical]}=await c.query(`SELECT count(*) FILTER(WHERE rights_mode='link_only')::int linked,
+     count(DISTINCT paper_url) FILTER(WHERE rights_mode IN('public_domain','licensed','explicit_permission'))::int authorized
+     FROM historical_exam WHERE published_at IS NOT NULL AND retired_at IS NULL AND reviewer_id<>author_id
+     AND NOT EXISTS(SELECT 1 FROM unnest(ARRAY[paper_url,answer_key_url,catalog_url,rights_evidence_url]) url
+       WHERE url ~* '^https://([^/]*\\.)?(example\\.(com|org|net|test)|localhost)([:/]|$)')
+     AND rights_note !~* '(unknown|desconhecid|fixture|lorem ipsum)' AND (rights_mode='link_only' OR rights_note !~* '(nenhuma licença|sem autorização)') `);
   const metrics=[
    {metric:"published_canonical_skills",actual:skills.length,target:150},
    {metric:"reviewed_lesson_candidates",actual:usableLessons.length,target:100},
@@ -138,7 +144,7 @@ export async function contentAudit(pool:Pool){
    {metric:"licensed_readings_verified",actual:mediaCounts.reading,target:10},
    {metric:"verified_process_families",actual:new Set(matrixMembership.map(m=>m.objective)).size,target:20},
    {metric:"verified_exam_blueprints",actual:verified.n,target:12},
-   {metric:"authorized_historical_exams",actual:null,target:3},
+   {metric:"authorized_historical_exams",actual:historical.authorized,target:3},
    {metric:"reviewed_external_resources_verified",actual:reviewedResources,target:30}
   ].map(m=>({...m,minimumReached:m.actual!==null&&m.actual>=m.target}));
   // Hash the exact published inventory, including solution/rubric and source
@@ -156,6 +162,7 @@ export async function contentAudit(pool:Pool){
       'prerequisites',(SELECT jsonb_agg(to_jsonb(p) ORDER BY p.skill_id,p.prerequisite_id) FROM curriculum_prerequisite p WHERE p.matrix_id=m.id)) ORDER BY m.id)
       FROM curriculum_matrix m JOIN curriculum_source s ON s.id=m.source_id LEFT JOIN curriculum_matrix_editorial w ON w.matrix_id=m.id
       WHERE m.published_at IS NOT NULL AND m.retired_at IS NULL),
+    'historical',(SELECT jsonb_agg(to_jsonb(h) ORDER BY h.id) FROM historical_exam h WHERE h.published_at IS NOT NULL AND h.retired_at IS NULL),
     'blueprints',(SELECT jsonb_agg(jsonb_build_object('blueprint',to_jsonb(b),'quotas',
       (SELECT jsonb_agg(to_jsonb(q) ORDER BY q.skill_id,q.difficulty) FROM exam_blueprint_quota q WHERE q.blueprint_id=b.id)) ORDER BY b.id)
       FROM exam_blueprint b WHERE b.published_at IS NOT NULL AND b.retired_at IS NULL)
@@ -172,6 +179,6 @@ export async function contentAudit(pool:Pool){
    metrics,rawPublishedQuestions:items.length,excludedQuestions,crossPoolGroups,
    exactDuplicates:normalized.duplicates,possibleNumericVariants:normalized.possibleNumericVariants,
    unverifiedInventory:counts,lessonCandidates:usableLessons.map(l=>({id:l.id,characters:l.characters})),
-   perSkill,matrices,mediaCandidates:media,manualReviewRequired:!releaseApproved,releaseApproved};
+   perSkill,matrices,mediaCandidates:media,historicalLinked:historical.linked,manualReviewRequired:!releaseApproved,releaseApproved};
  }catch(error){await c.query("ROLLBACK");throw error;}finally{c.release();}
 }

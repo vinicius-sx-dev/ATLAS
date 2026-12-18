@@ -13,6 +13,7 @@
     "seed:content": "node seed-content.ts",
     "seed:objectives": "node seed-objectives.ts",
     "seed:flashcards": "node seed-flashcards.ts",
+    "seed:historical": "node seed-historical.ts",
     "seed:exams": "node seed-exams.ts",
     "seed:curriculum": "node seed-curriculum.ts"
   },

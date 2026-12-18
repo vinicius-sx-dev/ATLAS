@@ -126,6 +126,23 @@ jobs:
           ENV
       - name: Build and boot isolated services
         run: |
+          # Official images at the same pinned release; transient registry throttling
+          # is retried before switching to the other official distribution.
+          pull_official() {
+            local env_key="$1" image="$2"
+            for registry in public.ecr.aws/docker/library/ docker.io/library/; do
+              for delay in 0 5 15; do
+                sleep "$delay"
+                if docker pull "$registry$image"; then
+                  sed -i "s|^${env_key}=.*|${env_key}=$registry$image|" .env
+                  return 0
+                fi
+              done
+            done
+            return 1
+          }
+          pull_official ATLAS_POSTGRES_IMAGE postgres:17.5
+          pull_official ATLAS_NODE_IMAGE node:24.24.0-bookworm-slim
           docker compose config --quiet
           docker compose build migrate
           docker compose up -d --no-build

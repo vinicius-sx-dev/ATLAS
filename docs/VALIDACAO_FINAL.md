@@ -484,3 +484,28 @@ dos 100 cartões, gate insuficiente e digest desatualizado rejeitados, zero
 decisões registradas, mudança de digest pós-retirada, CMS e prova completa.
 [Log](evidencias/corpus-gate/checks.log.txt). Nenhum conteúdo automaticamente
 publicado nem aprovação humana fabricada.
+
+### Catálogo de provas anteriores e autorização de uso
+
+Migration 0040: registro estruturado de caderno integral e gabarito oficial,
+com edição, duração, número de itens e páginas, proveniência, evidência de
+direitos, revisão independente, versão e retirada. Seed idempotente de três
+candidatos ITA (2023, 2024, 2025), verificados no
+[catálogo oficial](https://www.vestibular.ita.br/provas.htm). Não é reprodução
+de prova antiga; os três registros são somente links e não contam como
+provas históricas com autorização de reprodução. Não foi verificada licença
+de redistribuição. Interface de aluno e CMS responsivos, com controles de
+acesso e revisão; publicação apenas após decisão de revisor distinto.
+PostgreSQL: 3/3; Chromium real: 1/1, incluindo publicação e retirada em
+banco descartável, abertura da listagem, viewport mobile e distinção entre
+contagem de links e prova autorizada. [DB](evidencias/historical-catalog/db.log.txt)
+· [Browser](evidencias/historical-catalog/browser.log.txt).
+
+CI do commit 3e610568f24c0e7b289ac7ad26ce99f6c84290d6:
+[50208750032](https://github.com/vinicius-sx-dev/ATLAS/actions/runs/50208750032):
+checks e knowledge-model success; compose-smoke failure no download do
+PostgreSQL público (ECR: toomanyrequests, Rate exceeded). Nova política de
+retry e fallback ao Docker Hub oficial, sem mudar as versões dos serviços.
+Não se atribui sucesso ao run falho.
+C01/C04/C06 permanecem reprovados; C10 requer nova confirmação de CI e
+clone limpo para o SHA posterior. Não houve aprovação editorial real.

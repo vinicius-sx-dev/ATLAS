@@ -1,3 +1,4 @@
+import {historicalDraft,historicalList,historicalAction} from "./historical-exams.ts";
 import {institutionalObjectiveFormats} from "../../packages/domain/institutional-exam.ts";
 import {ExamConflict,examCatalog,readExam,startExam,updateExam,draftBlueprint,listBlueprints,blueprintAction} from "./exams.ts";
 import {pushConfig,savePushSubscription,removePushSubscription,removeAllPushSubscriptions} from "./review-push.ts";
@@ -127,6 +128,9 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
         "/editorial/cartoes": ["card-editor.html", "text/html; charset=utf-8"],
         "/assets/card-editor.js": ["card-editor.js", "text/javascript; charset=utf-8"],
         "/simulados": ["exams.html", "text/html; charset=utf-8"],
+        "/provas-anteriores": ["historical-exams.html","text/html; charset=utf-8"],
+        "/editorial/provas-anteriores": ["historical-exams.html","text/html; charset=utf-8"],
+        "/assets/historical-exams.js": ["historical-exams.js","text/javascript; charset=utf-8"],
         "/editorial/simulados": ["exam-editor.html", "text/html; charset=utf-8"],
         "/assets/exams.js": ["exams.js", "text/javascript; charset=utf-8"],
         "/assets/exam-editor.js": ["exam-editor.js", "text/javascript; charset=utf-8"],
@@ -356,6 +360,10 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
         const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);
         json(response,200,{cards:await listCards(pool,actor)});return;
       }
+      if(request.method==="GET"&&["/api/v1/editorial/historical-exams","/api/v1/historical-exams"].includes(url.pathname)){
+        const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);
+        json(response,200,{exams:await historicalList(pool,actor,url.pathname.includes("/editorial/"))});return;
+      }
       if(request.method==="GET"&&url.pathname==="/api/v1/editorial/exams"){
         const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);
         json(response,200,{blueprints:await listBlueprints(pool,actor),formats:institutionalObjectiveFormats});return;
@@ -434,6 +442,16 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
         if(operation==="draft"){json(response,201,await draftCard(pool,actor,{skill:f.get("skill")??"",prompt:f.get("prompt")??"",answer:f.get("answer")??"",source:f.get("source")??"",title:f.get("title")??"",publisher:f.get("publisher")??"",edition:f.get("edition")??"",rights:f.get("rights")??"",previous:f.get("previous")||undefined}));return;}
         const id=f.get("id")??"";if(!uuid.test(id)||!["publish","retire"].includes(operation??""))throw new HttpError(400);
         json(response,200,await cardAction(pool,actor,id,operation!));return;
+      }
+      if(url.pathname==="/api/v1/editorial/historical-exams"){
+        const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);
+        const f=await readForm(request,16384),operation=f.get("operation");
+        if(operation==="draft"){
+          json(response,201,await historicalDraft(pool,actor,{institution:f.get("institution")??"",edition:f.get("edition")??"",phase:f.get("phase")??"",paper:f.get("paper")??"",answer:f.get("answer")??"",catalog:f.get("catalog")??"",pages:Number(f.get("pages")),questions:Number(f.get("questions")),minutes:Number(f.get("minutes")),consulted:f.get("consulted")??"",rightsMode:f.get("rightsMode")??"",proof:f.get("proof")??"",rights:f.get("rights")??"",description:f.get("description")??""}));return;
+        }
+        const id=f.get("id")??"";
+        if(!uuid.test(id)||!["publish","retire"].includes(operation??""))throw new HttpError(400);
+        json(response,200,await historicalAction(pool,actor,id,operation!));return;
       }
       if(url.pathname==="/api/v1/editorial/exams"){
         const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);
