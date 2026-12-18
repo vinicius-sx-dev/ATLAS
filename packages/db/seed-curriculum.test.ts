@@ -6,7 +6,7 @@ import {matrixAction} from "../../apps/api/matrix-editorial.ts";
 import {blueprintAction,startExam,updateExam} from "../../apps/api/exams.ts";
 import {seedExams} from "./seed-exams.ts";
 import {publishDiagnosticItem} from "../../apps/api/diagnostics.ts";
-import {contentAudit,distinctGroups} from "./content-audit.ts";
+import {contentAudit,distinctGroups,matrixStudentCoverage} from "./content-audit.ts";
 import {saveEditorial,editorialAction,readEditorial,reviewContentRelease} from "../../apps/api/editorial.ts";
 import {initialMedia} from "./seeds/midias-iniciais.ts";
 import {selectAssessmentItems} from "../../apps/api/learning.ts";
@@ -312,6 +312,12 @@ test('official-source curriculum drafts load idempotently with distinct phases a
   assert.equal(cpnuSkill.lessons,2);assert.deepEqual(cpnuSkill.deficits,[]);assert.equal(cpnuSkill.questionPools.independent_reasoning,4);
   assert.equal(cpnuSkills.filter(s=>s.deficits.length===0).length,1);
   assert.equal(cpnuAudit.exactDuplicates.length,0);assert.equal(cpnuAudit.crossPoolGroups.length,0);
+  const cpnuPublic=await matrixStudentCoverage(pool,cpnu.id);
+  assert.deepEqual(cpnuPublic.coverage,{total:49,withMinimum:1,verifiedMatrix:true});
+  assert.equal(cpnuPublic.skills.filter(s=>s.coverage.minimumAvailable).length,1);
+  assert.ok(cpnuPublic.skills.filter(s=>!s.coverage.minimumAvailable).every(s=>s.coverage.deficits.includes("lesson")));
+  const {rows:[draftMatrix]}=await pool.query("SELECT id FROM curriculum_matrix WHERE edition='2027 — Anexo D a verificar' LIMIT 1");
+  assert.deepEqual((await matrixStudentCoverage(pool,draftMatrix.id)).skills,[]);
   console.log(JSON.stringify({event:"cpnu8_candidate_curriculum",fixtureDatabase:true,skills:49,covered:1,questions:42,lessons:2,productionPublications:0}));
   const {rows:writtenItems}=await pool.query("SELECT id FROM editorial_entry WHERE assessment_purpose='institutional_written'");
   for(const item of writtenItems){await editorialAction(pool,owner,item.id,1,"submit");await editorialAction(pool,reviewer,item.id,1,"publish");}

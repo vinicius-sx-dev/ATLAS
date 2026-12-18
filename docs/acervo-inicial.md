@@ -214,3 +214,19 @@ templates completos. O teste em banco descartável confirma que só
 uma das 49 habilidades está coberta com os pools mínimos, não declara
 a matriz inteira operacional. O edital é referenciado por link e não
 há reprodução de itens oficiais.
+
+### Cobertura publicada no onboarding
+
+O endpoint autenticado `GET /api/v1/curriculum/skills?matrix=<uuid>`
+retorna apenas metadados e contagens de cobertura da matriz ativa.
+A leitura usa um snapshot em PostgreSQL e a mesma política de
+proveniência, deduplicação, distribuição e reserva usada na auditoria
+editorial; não calcula hash de todo o corpus nem envia enunciados,
+alternativas, famílias ou gabaritos. Uma lição e os pools mínimos
+(incluindo discursivo quando exigido) são necessários para o indicador
+positivo. Matrizes não verificáveis recebem indicação explícita; rascunhos
+não são retornados. O aluno pode registrar um objetivo com lacunas, sem
+promessa de acervo inexistente. O navegador verifica 1/55 habilidades
+cobertas na fixture ITA e a queda para 0/55 após retirada de um item de
+retenção, mantendo as evidências históricas. O indicador não garante
+retentativas ilimitadas, revisão humana real ou proficiência.

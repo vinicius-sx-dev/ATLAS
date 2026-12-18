@@ -20,15 +20,23 @@ async function action(operation,extra={}){
 async function goals(selected){const {goals}=await request('/api/v1/goals');el('goal').replaceChildren();for(const g of goals){const o=node('option',g.objective+' · '+g.edition+' · '+g.phase+' · '+g.target_date.slice(0,10));o.value=g.id;el('goal').append(o);}if(selected)el('goal').value=selected;await load();}
 async function skills(){
   const generation=++skillsGeneration,matrix=el('matrix').value,container=el('skills'),button=el('goal-form').querySelector('button');
-  skillsLoading=true;button.disabled=true;container.replaceChildren();container.setAttribute('aria-busy','true');
+  skillsLoading=true;button.disabled=true;container.replaceChildren();el('curriculum-coverage').textContent='Consultando acervo publicado…';container.setAttribute('aria-busy','true');
   try{
-    if(!matrix)return;
+    if(!matrix){el('curriculum-coverage').textContent='Nenhuma matriz selecionada.';return;}
     const result=await request('/api/v1/curriculum/skills?'+new URLSearchParams({matrix}));
     if(generation!==skillsGeneration||el('matrix').value!==matrix)return;
     const fragment=document.createDocumentFragment();
-    for(const s of result.skills){const label=node('label',s.subject+' · '+s.title),input=document.createElement('input');input.type='checkbox';input.name='skillId';input.value=s.id;label.prepend(input);fragment.append(label);}
+    const labels={lesson:'lição',diagnostic:'diagnóstico',practice:'prática',module_check:'avaliação de módulo',proficiency:'proficiência',retention:'retenção',independent_reasoning:'raciocínio discursivo',unverified_matrix:'verificação editorial da matriz'};
+    const c=result.coverage;
+    el('curriculum-coverage').textContent=c.verifiedMatrix?c.withMinimum+' de '+c.total+' habilidades com acervo mínimo publicado. Cobertura mínima não garante retentativas ilimitadas nem proficiência. É possível registrar um objetivo com lacunas, mas o Atlas não inventará conteúdos ou resultados.':'Cobertura não verificável para a matriz selecionada. Nenhuma habilidade é declarada coberta.';
+    for(const s of result.skills){
+      const label=node('label',''),input=document.createElement('input');
+      input.type='checkbox';input.name='skillId';input.value=s.id;label.prepend(input);
+      const coverage=node('small',s.coverage.minimumAvailable?'Acervo mínimo publicado':'Lacunas: '+s.coverage.deficits.map(d=>labels[d]??d).join(', '));
+      const content=node('span','');content.className='skill-coverage-label';content.append(node('span',s.subject+' · '+s.title),coverage);label.append(content);fragment.append(label);
+    }
     container.replaceChildren(fragment);button.disabled=false;
-  }catch(error){if(generation===skillsGeneration)throw error;}
+  }catch(error){if(generation===skillsGeneration){el('curriculum-coverage').textContent='Não foi possível verificar a cobertura.';throw error;}}
   finally{if(generation===skillsGeneration){skillsLoading=false;container.removeAttribute('aria-busy');}}
 }
 el('matrix').onchange=()=>skills().catch(e=>status(e.message));

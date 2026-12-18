@@ -99,3 +99,6 @@ header a { color: inherit; }
 .curricular-group h2 { margin-bottom:3px; }
 .curricular-group p { margin-top:3px; }
 header button:not([type=submit]) { color: #192a26; }
+
+#skills .skill-coverage-label { min-width: 0; overflow-wrap: anywhere; }
+#skills .skill-coverage-label small { display: block; font-weight: 400; margin-top: 3px; }

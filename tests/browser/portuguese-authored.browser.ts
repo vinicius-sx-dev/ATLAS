@@ -12,7 +12,7 @@ import {seedContent} from "../../packages/db/seed-content.ts";
 import {seedObjectives} from "../../packages/db/seed-objectives.ts";
 import {matrixAction} from "../../apps/api/matrix-editorial.ts";
 import {editorialAction} from "../../apps/api/editorial.ts";
-import {publishDiagnosticItem} from "../../apps/api/diagnostics.ts";
+import {publishDiagnosticItem,retireDiagnosticItem} from "../../apps/api/diagnostics.ts";
 const adminUrl=process.env.ATLAS_TEST_DATABASE_URL;
 if(!adminUrl)throw new Error("ATLAS_TEST_DATABASE_URL required");
 test("authored ITA Portuguese real skill: editorial gate, desktop practice, mobile unseen module/proficiency/retention, two reasoning families",async()=>{
@@ -47,6 +47,19 @@ test("authored ITA Portuguese real skill: editorial gate, desktop practice, mobi
    const contexts=await Promise.all([user,user,reviewer].map(async(id,i)=>{const ctx=await browser.newContext(i===1?devices["Pixel 7"]:{viewport:{width:1440,height:900}});assert.equal((await ctx.request.post(new URL("/api/v1/login",url).href,{headers:{origin:url.origin},form:{email:id+"@example.test",password}})).status(),204);return ctx;}));
    const [desktop,phone,reviewPage]=await Promise.all(contexts.map(c=>c.newPage()));
    const errors:string[]=[];for(const p of [desktop,phone,reviewPage]){p.setDefaultTimeout(8000);p.on("pageerror",error=>errors.push(error.message));}
+   // Same published coverage in onboarding on both viewports, no prompts or keys leaked.
+   const coverageEndpoint=new URL("/api/v1/curriculum/skills?matrix="+matrix,url).href;
+   const initialCoverage=await(await contexts[0].request.get(coverageEndpoint)).json();
+   assert.deepEqual(initialCoverage.coverage,{total:55,withMinimum:1,verifiedMatrix:true});
+   assert.equal(initialCoverage.skills.find((s:{id:string})=>s.id===skill).coverage.minimumAvailable,true);
+   assert.ok(initialCoverage.skills.every((s:{coverage:Record<string,unknown>})=>!Object.hasOwn(s.coverage,"prompt")&&!Object.hasOwn(s.coverage,"family")&&!Object.hasOwn(s.coverage,"correct_index")));
+   for(const page of [desktop,phone]){
+    await page.goto(new URL("/diagnostico",url).href);
+    await page.getByText(/1 de 55 habilidades com acervo mínimo publicado/).waitFor();
+    await page.locator("#skills").getByText("Acervo mínimo publicado",{exact:true}).waitFor();
+    assert.equal(await page.locator("#skills").getByText(/Lacunas:/).count(),54);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+   }
    const route=new URL("/trilha?goal="+goal,url).href,ep=new URL("/api/v1/learning?goal="+goal,url).href;
    const read=async()=>await(await contexts[0].request.get(ep)).json();
    const lesson=materials.find(m=>m.kind==="lesson")!;
@@ -107,6 +120,15 @@ test("authored ITA Portuguese real skill: editorial gate, desktop practice, mobi
    assert.ok(await phone.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
    const {rows:[evidence]}=await db.query("SELECT count(*) FILTER(WHERE source_kind='objective')::int objectives,count(*) FILTER(WHERE independent AND human_reviewed AND context='independent_reasoning')::int written FROM learning_evidence_event WHERE user_id=$1",[user]);
    assert.deepEqual(evidence,{objectives:32,written:2});
+   const {rows:[retired]}=await db.query("SELECT id FROM diagnostic_item WHERE skill_id=$1 AND purpose='retention' LIMIT 1",[skill]);
+   await retireDiagnosticItem(db,review,retired.id,"Regressão isolada da cobertura após retirada editorial de item.");
+   const updatedCoverage=await(await contexts[0].request.get(coverageEndpoint)).json();
+   assert.equal(updatedCoverage.coverage.withMinimum,0);
+   assert.ok(updatedCoverage.skills.find((s:{id:string})=>s.id===skill).coverage.deficits.includes("retention"));
+   await phone.goto(new URL("/diagnostico",url).href);
+   await phone.getByText(/0 de 55 habilidades com acervo mínimo publicado/).waitFor();
+   assert.equal(await phone.locator("#skills").getByText("Acervo mínimo publicado",{exact:true}).count(),0);
+   console.log(JSON.stringify({event:"onboarding_published_coverage",fixtureDatabase:true,totalSkills:55,before:1,afterRetirement:0,noKeysReturned:true,desktop:true,mobile:true}));
    console.log(JSON.stringify({event:"authored_portuguese_learning_journey",fixtureDatabase:true,skill:"ITA-POR-02",objectiveFamilies:32,reasoningFamilies:2,desktop:true,mobile:true,productionPublications:0,evidence}));
   }finally{await browser.close();}
  }finally{if(server)await new Promise<void>(resolve=>{server!.close(()=>resolve());server!.closeAllConnections();});await pool?.end();await admin.query("DROP DATABASE IF EXISTS "+database);await admin.end();}

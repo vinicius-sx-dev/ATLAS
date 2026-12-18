@@ -1,6 +1,6 @@
 import {createHash} from "node:crypto";
 import {contentGateBlockers} from "../domain/content-gate.ts";
-import type {Pool} from "pg";
+import type {Pool,PoolClient} from "pg";
 import {supportsAssessmentForm} from "../domain/assessment-form.ts";
 
 // This is an engineering audit, never an assertion of scientific accuracy or
@@ -26,10 +26,9 @@ export function distinctGroups(items:Item[]){
  return {groups:[...groups.values()],duplicates,possibleNumericVariants:[...variants.values()].filter(ids=>ids.length>1)};
 }
 
-export async function contentAudit(pool:Pool){
- const c=await pool.connect();
- try{
-  await c.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
+// Shared snapshot calculation: the student sees the same minimum-pool
+// policy as the editorial audit, without hashing or returning the corpus.
+async function readPublishedCoverage(c:PoolClient){
   const {rows:items}=await c.query<Item>(`
     SELECT d.id,d.skill_id,d.family,d.prompt,'objective' AS format,d.purpose,d.difficulty,d.dimension,d.academic_level,d.level_reason,
       d.reviewer_id IS NOT NULL AND d.reviewer_id<>d.author_id AND d.solution IS NOT NULL AND
@@ -49,11 +48,6 @@ export async function contentAudit(pool:Pool){
     ORDER BY id`);
   const eligible=items.filter(i=>i.source_ok&&i.prompt?.trim()&&!/lorem ipsum/i.test(i.prompt));
   const normalized=distinctGroups(eligible);
-  // One independent problem family cannot inflate a category by changing
-  // labels across copies. A disagreement requires editorial resolution.
-  const levelCounts=Object.fromEntries(["higher_education","military_advanced","civil_service"].map(level=>[level,
-    normalized.groups.filter(group=>group.every(i=>i.academic_level===level&&i.level_reason&&i.level_reason.trim().length>=20&&!/unknown|desconhecid|fixture|lorem ipsum/i.test(i.level_reason))).length]));
-
   const {rows:lessons}=await c.query<{id:string;skill_id:string;characters:number;source_ok:boolean}>(`
     SELECT e.id,e.skill_id,coalesce(sum(length(b.body)) FILTER(WHERE b.kind IN('theory','example')),0)::int characters,
       r.reviewer_id IS NOT NULL AND r.author_id IS NOT NULL AND r.reviewer_id<>r.author_id
@@ -66,6 +60,67 @@ export async function contentAudit(pool:Pool){
   const {rows:matrixMembership}=await c.query<{id:string;objective:string;edition:string;phase:string;skill_id:string;reasoning_required:boolean}>(`
     SELECT m.id,m.objective,m.edition,m.phase,ms.skill_id,ms.reasoning_required FROM curriculum_matrix m JOIN curriculum_matrix_skill ms ON ms.matrix_id=m.id JOIN curriculum_matrix_editorial me ON me.matrix_id=m.id JOIN curriculum_source src ON src.id=m.source_id
     WHERE m.published_at IS NOT NULL AND m.retired_at IS NULL AND me.state='published' AND me.author_id IS NOT NULL AND me.reviewer_id IS NOT NULL AND me.author_id<>me.reviewer_id AND src.url !~* '^https://([^/]*\\.)?(example\\.(com|org|net|test)|localhost)([:/]|$)' ORDER BY m.objective,m.edition,m.phase,ms.skill_id`);
+  const usableLessons=lessons.filter(l=>l.source_ok);
+  const validGroups=normalized.groups.filter(group=>new Set(group.map(i=>i.purpose??i.format)).size===1);
+  const perSkill=skills.map(s=>{
+   const purposes=["diagnostic","practice","module_check","proficiency","retention"] as const;
+   const counts=Object.fromEntries(purposes.map(p=>[p,validGroups.filter(group=>group.some(i=>i.skill_id===s.id&&i.purpose===p)).length])) as Record<typeof purposes[number],number>;
+   // Counts alone cannot support a form: require the actual selector's
+   // two application items per difficulty and two transfer items (one advanced).
+   // Ambiguous metadata within a family cannot count as two independent slots.
+   const operationalGroups=validGroups.filter(g=>g.every(i=>i.format==="objective"&&i.skill_id===s.id&&i.dimension===g[0].dimension&&i.difficulty===g[0].difficulty));
+   const deficits=purposes.filter(p=>p==="diagnostic"?counts[p]<1:!supportsAssessmentForm(operationalGroups.filter(g=>g[0].purpose===p).map(g=>g[0]))) as string[];
+   const written=validGroups.filter(group=>group.every(i=>i.format==="open"&&i.purpose==="independent_reasoning")&&group.some(i=>i.skill_id===s.id)).length;
+   // At least one unseen written family for the module and another for
+   // final proficiency. More are necessary to support failed retakes.
+   const reasoningRequired=matrixMembership.some(m=>m.skill_id===s.id&&m.reasoning_required);
+   if(reasoningRequired&&written<2)deficits.push("independent_reasoning");
+   return {...s,lessons:usableLessons.filter(l=>l.skill_id===s.id).length,questionPools:{...counts,independent_reasoning:written},reasoningRequired,deficits};
+  });
+  const matrices=Array.from(new Set(matrixMembership.map(m=>m.id))).map(id=>{
+   const rows=matrixMembership.filter(m=>m.id===id),members=new Set(rows.map(m=>m.skill_id));
+   const eligibleSkills=perSkill.filter(s=>members.has(s.id));
+   return {id,objective:rows[0].objective,edition:rows[0].edition,phase:rows[0].phase,skills:members.size,
+    skillsWithLesson:eligibleSkills.filter(s=>s.lessons>0).length,skillsWithOperationalPools:eligibleSkills.filter(s=>s.deficits.every(deficit=>deficit==="independent_reasoning"&&!rows.some(r=>r.skill_id===s.id&&r.reasoning_required))).length,
+    reasoningRequiredSkills:rows.filter(r=>r.reasoning_required).length,
+    skillsWithIndependentWrittenPool:eligibleSkills.filter(s=>rows.some(r=>r.skill_id===s.id&&r.reasoning_required)&&s.questionPools.independent_reasoning>=2).length,
+    independentQuestionGroups:normalized.groups.filter(g=>g.some(i=>members.has(i.skill_id))).length};
+  });
+  return {items,eligible,normalized,usableLessons,skills,matrixMembership,perSkill,matrices};
+}
+
+export async function matrixStudentCoverage(pool:Pool,matrixId:string){
+ const c=await pool.connect();
+ try{
+  await c.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
+  const {rows:members}=await c.query<{id:string;subject:string;title:string;reasoning_required:boolean}>(`SELECT s.id,s.subject,s.title,ms.reasoning_required
+    FROM curriculum_matrix_skill ms JOIN curriculum_skill s ON s.id=ms.skill_id
+    JOIN curriculum_matrix m ON m.id=ms.matrix_id WHERE m.id=$1 AND m.published_at IS NOT NULL AND m.retired_at IS NULL
+    ORDER BY s.subject,s.title`,[matrixId]);
+  if(!members.length){await c.query("COMMIT");return {skills:[],coverage:{total:0,withMinimum:0,verifiedMatrix:false}};}
+  const {matrices,perSkill}=await readPublishedCoverage(c);
+  const verifiedMatrix=matrices.some(m=>m.id===matrixId);
+  const byId=new Map(perSkill.map(s=>[s.id,s]));
+  const skills=members.map(({id,subject,title,reasoning_required})=>{
+   const evidence=verifiedMatrix?byId.get(id):undefined;
+   const deficits=evidence?[...evidence.deficits.filter(d=>d!=="independent_reasoning"||reasoning_required),...(evidence.lessons>0?[]:["lesson"])]:["unverified_matrix"];
+   return {id,subject,title,coverage:{minimumAvailable:deficits.length===0,deficits,lessons:evidence?.lessons??0,questionPools:evidence?.questionPools??null}};
+  });
+  await c.query("COMMIT");
+  return {skills,coverage:{total:skills.length,withMinimum:skills.filter(s=>s.coverage.minimumAvailable).length,verifiedMatrix}};
+ }catch(error){await c.query("ROLLBACK");throw error;}finally{c.release();}
+}
+
+export async function contentAudit(pool:Pool){
+ const c=await pool.connect();
+ try{
+  await c.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
+  const {items,eligible,normalized,usableLessons,skills,matrixMembership,perSkill,matrices}=await readPublishedCoverage(c);
+  // One independent problem family cannot inflate a category by changing
+  // labels across copies. A disagreement requires editorial resolution.
+  const levelCounts=Object.fromEntries(["higher_education","military_advanced","civil_service"].map(level=>[level,
+    normalized.groups.filter(group=>group.every(i=>i.academic_level===level&&i.level_reason&&i.level_reason.trim().length>=20&&!/unknown|desconhecid|fixture|lorem ipsum/i.test(i.level_reason))).length]));
+
   const {rows:[counts]}=await c.query(`SELECT
     (SELECT count(*)::int FROM flashcard WHERE published_at IS NOT NULL AND retired_at IS NULL) AS published_flashcards,
     (SELECT count(*)::int FROM editorial_entry e JOIN editorial_revision r ON r.entry_id=e.id AND r.state='published' WHERE e.kind='resource' AND e.retired_at IS NULL) AS published_resources,
@@ -103,32 +158,6 @@ export async function contentAudit(pool:Pool){
     const url=new URL(m.url);url.hash="";return url.href.replace(/\/$/,"")+"|"+normalizePrompt(m.locator);
   })).size]));
 
-  const usableLessons=lessons.filter(l=>l.source_ok);
-  const validGroups=normalized.groups.filter(group=>new Set(group.map(i=>i.purpose??i.format)).size===1);
-  const perSkill=skills.map(s=>{
-   const purposes=["diagnostic","practice","module_check","proficiency","retention"] as const;
-   const counts=Object.fromEntries(purposes.map(p=>[p,validGroups.filter(group=>group.some(i=>i.skill_id===s.id&&i.purpose===p)).length])) as Record<typeof purposes[number],number>;
-   // Counts alone cannot support a form: require the actual selector's
-   // two application items per difficulty and two transfer items (one advanced).
-   // Ambiguous metadata within a family cannot count as two independent slots.
-   const operationalGroups=validGroups.filter(g=>g.every(i=>i.format==="objective"&&i.skill_id===s.id&&i.dimension===g[0].dimension&&i.difficulty===g[0].difficulty));
-   const deficits=purposes.filter(p=>p==="diagnostic"?counts[p]<1:!supportsAssessmentForm(operationalGroups.filter(g=>g[0].purpose===p).map(g=>g[0]))) as string[];
-   const written=validGroups.filter(group=>group.every(i=>i.format==="open"&&i.purpose==="independent_reasoning")&&group.some(i=>i.skill_id===s.id)).length;
-   // At least one unseen written family for the module and another for
-   // final proficiency. More are necessary to support failed retakes.
-   const reasoningRequired=matrixMembership.some(m=>m.skill_id===s.id&&m.reasoning_required);
-   if(reasoningRequired&&written<2)deficits.push("independent_reasoning");
-   return {...s,lessons:usableLessons.filter(l=>l.skill_id===s.id).length,questionPools:{...counts,independent_reasoning:written},reasoningRequired,deficits};
-  });
-  const matrices=Array.from(new Set(matrixMembership.map(m=>m.id))).map(id=>{
-   const rows=matrixMembership.filter(m=>m.id===id),members=new Set(rows.map(m=>m.skill_id));
-   const eligibleSkills=perSkill.filter(s=>members.has(s.id));
-   return {id,objective:rows[0].objective,edition:rows[0].edition,phase:rows[0].phase,skills:members.size,
-    skillsWithLesson:eligibleSkills.filter(s=>s.lessons>0).length,skillsWithOperationalPools:eligibleSkills.filter(s=>s.deficits.every(deficit=>deficit==="independent_reasoning"&&!rows.some(r=>r.skill_id===s.id&&r.reasoning_required))).length,
-    reasoningRequiredSkills:rows.filter(r=>r.reasoning_required).length,
-    skillsWithIndependentWrittenPool:eligibleSkills.filter(s=>rows.some(r=>r.skill_id===s.id&&r.reasoning_required)&&s.questionPools.independent_reasoning>=2).length,
-    independentQuestionGroups:normalized.groups.filter(g=>g.some(i=>members.has(i.skill_id))).length};
-  });
   const {rows:[verified]}=await c.query(`SELECT count(DISTINCT b.format_policy)::int n
     FROM exam_blueprint b JOIN curriculum_matrix m ON m.id=b.matrix_id
     JOIN curriculum_matrix_editorial w ON w.matrix_id=m.id JOIN curriculum_source src ON src.id=m.source_id

@@ -31,6 +31,7 @@ import { recordReview, ReviewConflict } from "./flashcard-reviews.ts";
 import { EditorialConflict, EditorialDenied, editorialAction, editorialCoverage, reviewContentRelease, isEditorialKind, listEditorial, readEditorial, saveEditorial } from "./editorial.ts";
 import { draftMatrix, listMatrixEditorial, matrixAction } from "./matrix-editorial.ts";
 import { createGoal } from "./goals.ts";
+import {matrixStudentCoverage} from "../../packages/db/content-audit.ts";
 import { cancelStudyDay, changeStudySession, createStudySession, listStudySessions, studySessionActivities, studySessionOptions, undoStudyChange, updateStudyTimer, StudyCalendarConflict, type SessionChange } from "./study-calendar.ts";
 import { findSession, login, logout, sessionCookie } from "./sessions.ts";
 
@@ -362,8 +363,7 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
         if(!account) throw new HttpError(401);
         const matrix=url.searchParams.get("matrix")??"";
         if(!uuid.test(matrix)) throw new HttpError(400);
-        const {rows}=await pool.query(`SELECT s.id,s.subject,s.title FROM curriculum_matrix_skill ms JOIN curriculum_skill s ON s.id=ms.skill_id JOIN curriculum_matrix m ON m.id=ms.matrix_id WHERE m.id=$1 AND m.published_at IS NOT NULL AND m.retired_at IS NULL ORDER BY s.subject,s.title`,[matrix]);
-        json(response,200,{skills:rows});return;
+        json(response,200,await matrixStudentCoverage(pool,matrix));return;
       }
       if(request.method==="GET"&&url.pathname==="/api/v1/editorial/cards"){
         const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);
