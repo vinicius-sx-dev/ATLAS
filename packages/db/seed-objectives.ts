@@ -13,7 +13,9 @@ import {redacaoOperational} from "./seeds/objetivas-redacao.ts";
 import {objectiveArithmetic} from "./seeds/objetivas-aritmetica.ts";
 import {objectiveSequences} from "./seeds/objetivas-sequencias.ts";
 import {objectiveComplex} from "./seeds/objetivas-complexos.ts";
+import {objectiveCalcLimits} from "./seeds/objetivas-calculo-limites.ts";
 const banks=[
+ {code:"MIT1801-CALC-01",prefix:"grad-calc-obj-",stablePrefix:"grad-calc:",source:"https://ocw.mit.edu/courses/18-01sc-single-variable-calculus-fall-2010/",rows:objectiveCalcLimits},
  {code:"ENEM-MT-16",prefix:"prop-obj-",stablePrefix:"",source:"https://openstax.org/books/elementary-algebra-2e/pages/8-9-use-direct-and-inverse-variation",rows:objectiveProportion},
  {code:"ENEM-MT-19",prefix:"afim-obj-",stablePrefix:"linear:",source:"https://openstax.org/books/college-algebra-2e/pages/4-2-modeling-with-linear-functions",rows:objectiveLinear},
  {code:"ENEM-MT-27",prefix:"estat-obj-",stablePrefix:"statistics:",source:"https://openstax.org/books/introductory-statistics-2e/pages/2-formula-review",rows:objectiveStatistics},

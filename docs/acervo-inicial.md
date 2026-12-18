@@ -176,3 +176,19 @@ classificados editorialmente. Não é revisão científica, não elimina
 semelhança semântica e não significa publicação real. As duas habilidades
 novas são publicadas somente em banco descartável e testadas pelo seletor
 real em quatro propósitos independentes (64 slots em total).
+
+### Graduação: Cálculo de uma variável — MIT 18.01SC Fall 2010
+
+A matriz candidata de 13 habilidades é baseada na divisão de partes do
+curso histórico de graduação 18.01SC no catálogo oficial MIT OpenCourseWare,
+consultado em 18/12/2026. Não se trata de uma matriz universal da graduação,
+credencial MIT nem réplica da avaliação institucional; as dependências
+e rótulos em português são propostas Atlas. A unidade 1, parte A, possui
+três capítulos originais (limites/continuidade, derivada por definição e
+regras), 38 questões objetivas e quatro problemas discursivos, com
+justificativas de nível superior associadas às questões, não às lições.
+As outras 12 habilidades permanecem explicitamente sem acervo operacional.
+A publicação continua sujeita à revisão independente. O teste descartável
+valida a primeira habilidade e confirma que as outras 12 não são
+indevidamente declaradas cobertas. A migration 0044 estende ao INSERT o
+bloqueio de classificação acadêmica em material que não é questão.

@@ -43,7 +43,16 @@ const itaChem=groups('ITA-QUI','Química',[
 const itaEnglish=groups('ITA-ING','Inglês',['Leitura global de textos autênticos','Inferência lexical e gramática em contexto','Síntese, intenção e relações discursivas'],()=> 'Anexo D, Inglês');
 const itaPortuguese=groups('ITA-POR','Português',['Formação e classes das palavras','Estrutura sintática, regência e pontuação','Relações semânticas e intertextualidade','Recursos estilísticos','Interpretação e diversidade linguística','Literatura do Brasil e de Portugal'],n=>'Anexo D, Português, item '+n);
 const itaWriting=groups('ITA-RED','Redação',['Tese e desenvolvimento argumentativo','Organização, coerência e coesão','Adequação à escrita padrão'],()=> 'Anexo D, Redação');
+// Historical undergraduate course, not a universal degree curriculum or exam replica.
+const mitCalculus=groups('MIT1801-CALC','Cálculo diferencial e integral',[
+ 'Limites, continuidade e derivação elementar','Derivação implícita e funções inversas',
+ 'Aproximação local e análise de gráficos','Otimização, taxas relacionadas e Newton','Teorema do valor médio e antiderivadas',
+ 'Integral definida e teorema fundamental','Áreas e volumes por integração','Valor médio, probabilidade e integração numérica',
+ 'Integrais trigonométricas e substituições','Frações parciais, partes e comprimento de arco','Parametrização e coordenadas polares',
+ 'Regra de L’Hôpital e integrais impróprias','Séries e aproximações de Taylor'
+],n=>['Unit 1 Part A','Unit 1 Part B','Unit 2 Part A','Unit 2 Part B','Unit 2 Part C','Unit 3 Part A','Unit 3 Part B','Unit 3 Part C','Unit 4 Part A','Unit 4 Part B','Unit 4 Part C','Unit 5 Part A','Unit 5 Part B'][n-1]);
 export const sourceSets={
+  mit1801:{url:'https://ocw.mit.edu/courses/18-01sc-single-variable-calculus-fall-2010/',title:'18.01SC Single Variable Calculus — course outline',publisher:'Massachusetts Institute of Technology, OpenCourseWare',edition:'Fall 2010 — undergraduate independent study',rights:'Referência por link ao programa histórico; mapeamento Atlas em português e exercícios originais, sem creditação MIT ou reprodução de avaliações. Revisão independente obrigatória.',consulted:'2026-12-18'},
   enem:{url:'https://download.inep.gov.br/download/enem/matriz_referencia.pdf',title:'Matriz de referência ENEM',publisher:'INEP',edition:'Documento histórico; reconferir publicação 2026',rights:'Referência por link; rótulos originais Atlas; não redistribui prova nem documento.',consulted:'2026-12-16'},
   ita:{url:'https://www.vestibular.ita.br/instrucoes/edital_2027.pdf',title:'Edital de admissão ITA 2027',publisher:'Instituto Tecnológico de Aeronáutica',edition:'Edital 2027 — Anexo D traz cabeçalho 2026',rights:'Referência por link; rótulos originais Atlas; verificar retificações e discrepância antes da publicação.',consulted:'2026-12-16'},
   enem2026:{url:'https://download.inep.gov.br/download/enem/matriz_referencia.pdf',title:'Matriz de referência ENEM',publisher:'INEP',edition:'ENEM 2026 — conferência no catálogo INEP atualizado em 18/09/2026',rights:'Apenas referência por link; rótulos Atlas autorais. Revisão humana de todas as habilidades e edital 2026 obrigatória.',consulted:'2026-12-17'},
@@ -58,12 +67,14 @@ export const seedMatrices:SeedMatrix[]=[
   // independent reviewer must confirm the source and choose the active edition.
   {key:'enem-2026-candidato-edicao',objective:'ENEM',edition:'2026',phase:'Prova objetiva — matriz de referência',source:'enem2026',skills:enem},
   {key:'ita-edicao-2027-fase1',objective:'ITA',edition:'2027',phase:'Primeira fase',source:'ita2027',skills:[...itaMath,...itaPhysics,...itaChem,...itaEnglish]},
-  {key:'ita-edicao-2027-fase2',objective:'ITA',edition:'2027',phase:'Segunda fase',source:'ita2027',skills:[...itaMath,...itaPhysics,...itaChem,...itaPortuguese,...itaWriting]}
+  {key:'ita-edicao-2027-fase2',objective:'ITA',edition:'2027',phase:'Segunda fase',source:'ita2027',skills:[...itaMath,...itaPhysics,...itaChem,...itaPortuguese,...itaWriting]},
+  {key:'mit-18-01sc-fall-2010',objective:'Graduação — MIT 18.01SC',edition:'Fall 2010',phase:'Cálculo de uma variável — estudo independente',source:'mit1801',skills:mitCalculus}
 ];
 
 // Atlas pedagogical proposals; NOT prescribed institutional prerequisite edges.
 // An independent editor must validate them together with the draft scope.
 const required:Record<string,string[]>={
+  'MIT1801-CALC-02':['MIT1801-CALC-01'],'MIT1801-CALC-03':['MIT1801-CALC-02'],'MIT1801-CALC-04':['MIT1801-CALC-03'],'MIT1801-CALC-05':['MIT1801-CALC-04'],'MIT1801-CALC-06':['MIT1801-CALC-05'],'MIT1801-CALC-07':['MIT1801-CALC-06'],'MIT1801-CALC-08':['MIT1801-CALC-07'],'MIT1801-CALC-09':['MIT1801-CALC-08'],'MIT1801-CALC-10':['MIT1801-CALC-09'],'MIT1801-CALC-11':['MIT1801-CALC-10'],'MIT1801-CALC-12':['MIT1801-CALC-11'],'MIT1801-CALC-13':['MIT1801-CALC-12'],
   'ENEM-MT-03':['ENEM-MT-01'],'ENEM-MT-08':['ENEM-MT-07'],'ENEM-MT-12':['ENEM-MT-10'],
   'ENEM-MT-16':['ENEM-MT-15'],'ENEM-MT-21':['ENEM-MT-19','ENEM-MT-20'],'ENEM-MT-28':['ENEM-MT-27'],
   'ITA-MAT-02':['ITA-MAT-01'],'ITA-MAT-03':['ITA-MAT-01'],'ITA-MAT-04':['ITA-MAT-03'],
@@ -83,6 +94,7 @@ export function seedModuleLabel(skill:SeedSkill){
   "ENEM-MT":[[5,"Números e operações"],[9,"Geometria"],[14,"Medidas e escalas"],[18,"Variação e proporcionalidade"],[23,"Álgebra e funções"],[30,"Estatística e probabilidade"]],
   "ENEM-CN":[[7,"Ciências e tecnologia"],[12,"Ambiente e recursos"],[19,"Investigação e vida"],[23,"Física e energia"],[27,"Química e materiais"],[30,"Biologia aplicada"]],
   "ENEM-CH":[[5,"História e cultura"],[10,"Território e sociedade"],[15,"Instituições e história"],[20,"Trabalho e tecnologia"],[25,"Cidadania e política"],[30,"Ambiente e território"]],
+  "MIT1801-CALC":[[2,"Derivação"],[5,"Aplicações da derivada"],[8,"Integração definida"],[11,"Técnicas de integração"],[13,"Limites e séries"]],
   "ITA-FIS":[[6,"Mecânica"],[8,"Oscilações e fluidos"],[9,"Termodinâmica"],[12,"Ondas e óptica"],[16,"Eletromagnetismo"],[17,"Física moderna"]],
   "ITA-MAT":[[2,"Aritmética e sequências"],[6,"Álgebra e funções"],[8,"Contagem e sistemas"],[11,"Geometrias"]],
   "ITA-QUI":[[5,"Fundamentos e estrutura"],[9,"Transformações e estequiometria"],[12,"Equilíbrio e energia"],[14,"Inorgânica e eletroquímica"],[18,"Orgânica e materiais"]],
