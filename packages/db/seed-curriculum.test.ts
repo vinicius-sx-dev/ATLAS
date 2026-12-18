@@ -81,12 +81,22 @@ test('official-source curriculum drafts load idempotently with distinct phases a
   // Only in this disposable test database: exercise the real editorial transition.
   const {rows:[owner]}=await pool.query("SELECT id,role FROM atlas_user WHERE email=$1",[author]);
   const {rows:[reviewer]}=await pool.query("INSERT INTO atlas_user(email,password_hash,verified_at,role) VALUES('reviewer@example.test','fixture-only',now(),'reviewer') RETURNING id,role");
+  const {rows:[enem]}=await pool.query("SELECT id FROM curriculum_matrix WHERE objective='ENEM' AND edition='2026'");
+  await matrixAction(pool,owner,enem.id,"submit");await matrixAction(pool,reviewer,enem.id,"publish");
   // Review dedicated chance bank solely in this disposable database, including full lesson layout.
   const {rows:probabilityMaterials}=await pool.query("SELECT e.id,e.kind FROM editorial_entry e JOIN curriculum_skill s ON s.id=e.skill_id WHERE s.code='ENEM-MT-28'");
   assert.equal(probabilityMaterials.length,6);
-  for(const material of probabilityMaterials){await editorialAction(pool,owner,material.id,1,"submit");await editorialAction(pool,reviewer,material.id,1,"publish");if(material.kind==="lesson")assert.ok(await readEditorial(pool,material.id));await editorialAction(pool,owner,material.id,1,"retire");}
+  for(const material of probabilityMaterials){await editorialAction(pool,owner,material.id,1,"submit");await editorialAction(pool,reviewer,material.id,1,"publish");if(material.kind==="lesson")assert.ok(await readEditorial(pool,material.id));}
   const {rows:probabilityItems}=await pool.query("SELECT id FROM diagnostic_item WHERE family LIKE 'prob-obj-%'");
   assert.equal(probabilityItems.length,38);
+  for(const item of probabilityItems)await publishDiagnosticItem(pool,reviewer,item.id);
+  const chanceCoverage=(await contentAudit(pool)).perSkill.find(s=>s.code==="ENEM-MT-28")!;
+  assert.equal(chanceCoverage.questionPools.independent_reasoning,4);
+  assert.equal(chanceCoverage.lessons,2);assert.deepEqual(chanceCoverage.deficits,[]);
+  for(const material of probabilityMaterials)await editorialAction(pool,owner,material.id,1,"retire");
+  const retiredCoverage=(await contentAudit(pool)).perSkill.find(s=>s.code==="ENEM-MT-28")!;
+  assert.equal(retiredCoverage.questionPools.independent_reasoning,0);
+  assert.ok(retiredCoverage.deficits.includes("independent_reasoning"));
   console.log(JSON.stringify({event:"probability_seed_inventory",fixtureDatabase:true,objectiveDrafts:38,lessons:2,independentOpen:4,productionPublications:0}));
   // The 30 external links have complete independent-review metadata and
   // remain invisible until explicit publication. Publish only in this disposable DB.
@@ -158,8 +168,6 @@ test('official-source curriculum drafts load idempotently with distinct phases a
   assert.equal(submitted.result?.blank,48);assert.equal(submitted.result?.institutional?.complete,true);
   assert.equal((await contentAudit(pool)).metrics.find(m=>m.metric==="verified_exam_blueprints")?.actual,1);
   // Full ENEM authored form, published exclusively in the disposable database.
-  const {rows:[enem]}=await pool.query("SELECT id FROM curriculum_matrix WHERE objective='ENEM' AND edition='2026'");
-  await matrixAction(pool,owner,enem.id,"submit");await matrixAction(pool,reviewer,enem.id,"publish");
   const {rows:enemItems}=await pool.query("SELECT id FROM diagnostic_item WHERE family LIKE 'enem-day2-%'");
   assert.equal(enemItems.length,90);
   for(const item of enemItems)await publishDiagnosticItem(pool,reviewer,item.id);

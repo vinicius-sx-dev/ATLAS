@@ -654,3 +654,31 @@ e correção independente com limiares de terceiro avaliador e junta,
 sem converter correção pendente em zero. [4/4 testes de domínio](evidencias/ita-written-policy/domain.log.txt).
 Não é integração de simulado discursivo: persistência, corpus,
 interface, revisão e E2E continuam por implementar. C04 não aprovado.
+
+### Reconstrução limpa 5e469cc e endurecimento do gate v3
+
+SHA testado no clone remoto em `/tmp/atlas-clean-build`:
+`5e469ccd2f604a517bf1f3202fe05c636e449d8b`. Instalação congelada
+de 72 pacotes, TypeScript aprovado, PostgreSQL 17.5 novo: 40 migrations,
+replay 0. Suite Node: 41, 38 pass, 0 fail, 3 skips condicionais
+(backup/seed/Poppler), seed explicitamente reexecutado 1/1. Chromium
+desktop/mobile 19 casos, 18 pass, 0 fail, 1 skip (Firefox nativo).
+Backup/restore não executado com sucesso localmente neste ambiente
+porque a distribuição PostgreSQL embutida não inclui pg_dump/pg_restore;
+não se confunde execução local com o CI. A execução anterior
+[CI 50217020305](https://github.com/vinicius-sx-dev/ATLAS/actions/runs/50217020305)
+do código 4954419 concluiu success. 
+[Evidências locais](evidencias/5e469cc/).
+
+Gate v3: requer uma matriz ENEM completa e as duas fases ITA de mesma
+edição completas, não apenas uma fase. Habilidades marcadas para
+raciocínio precisam de duas famílias discursivas independentes
+verificadas para módulo e proficiência; o painel apresenta ambas as
+contagens, sem confundir prática formativa com avaliação inédita.
+Revisões previamente vinculadas ao digest v2 não são reutilizadas.
+Teste de banco com publicação e retirada exclusivamente descartáveis
+comprova que H28 deixa de ter cobertura discursiva ao retirar as
+quatro questões; teste de política verifica fase ou edição faltante.
+[Integração](evidencias/coverage-v3/tests.log.txt) e [editorial em
+Chromium](evidencias/coverage-v3/browser.log.txt).
+C01, C04 e C06 continuam reprovados.
