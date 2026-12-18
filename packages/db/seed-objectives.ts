@@ -10,12 +10,14 @@ import {objectiveProbability} from "./seeds/objetivas-probabilidade.ts";
 import {itaPortugueseDrafts} from "./seeds/ita-portugues.ts";
 import {portugueseOperational} from "./seeds/objetivas-portugues.ts";
 import {redacaoOperational} from "./seeds/objetivas-redacao.ts";
+import {objectiveArithmetic} from "./seeds/objetivas-aritmetica.ts";
 const banks=[
  {code:"ENEM-MT-16",prefix:"prop-obj-",stablePrefix:"",source:"https://openstax.org/books/elementary-algebra-2e/pages/8-9-use-direct-and-inverse-variation",rows:objectiveProportion},
  {code:"ENEM-MT-19",prefix:"afim-obj-",stablePrefix:"linear:",source:"https://openstax.org/books/college-algebra-2e/pages/4-2-modeling-with-linear-functions",rows:objectiveLinear},
  {code:"ENEM-MT-27",prefix:"estat-obj-",stablePrefix:"statistics:",source:"https://openstax.org/books/introductory-statistics-2e/pages/2-formula-review",rows:objectiveStatistics},
  {code:"ITA-FIS-04",prefix:"dinamica-obj-",stablePrefix:"dynamics:",source:"https://openstax.org/books/university-physics-volume-1/pages/5-summary",rows:objectiveDynamics},
  {code:"ENEM-MT-28",prefix:"prob-obj-",stablePrefix:"probability:",source:"https://openstax.org/books/introductory-statistics-2e/pages/3-formula-review",rows:objectiveProbability},
+ {code:"ITA-MAT-01",prefix:"ita-arith-",stablePrefix:"ita-arith:",source:"https://richardhammack.github.io/BookOfProof/",rows:objectiveArithmetic},
  ...[...new Set(portugueseOperational.map(r=>r.skill))].map(code=>({code,prefix:"por-operational-",stablePrefix:"portuguese-operational:",source:"https://www.vestibular.ita.br/instrucoes/edital_2027.pdf",rows:portugueseOperational.filter(r=>r.skill===code)})),
  ...[...new Set(redacaoOperational.map(r=>r.skill))].map(code=>({code,prefix:"red-operational-",stablePrefix:"writing-operational:",source:"https://www.vestibular.ita.br/instrucoes/edital_2027.pdf",rows:redacaoOperational.filter(r=>r.skill===code)})),
  ...[...new Set(itaPhase1Drafts.map(r=>r.skill))].map(code=>({code,prefix:"ita-phase1-",stablePrefix:"ita2027-phase1:",source:"https://www.vestibular.ita.br/instrucoes/edital_2027.pdf",rows:itaPhase1Drafts.filter(r=>r.skill===code)})),

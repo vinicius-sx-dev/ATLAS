@@ -142,3 +142,17 @@ O navegador real validou o percurso integral de ITA-POR-02 com os itens
 e rubricas do acervo, em desktop/mobile, com 32 famílias objetivas e duas
 discursivas, incluindo retenção. Notas e revisões são fixtures de
 engenharia, não aprovação editorial de produção.
+
+### Aritmética discreta e conjuntos ITA
+
+`objetivas-aritmetica.ts` acrescenta 38 questões originais da habilidade
+ITA-MAT-01 (conjuntos, divisibilidade, congruências, indução), em seis
+pools distintos, com soluções justificadas e classificação editorial
+de nível. `aritmetica-ita.ts` acrescenta duas lições e quatro problemas
+de raciocínio independente, com rubricas analíticas e referência ao
+*Book of Proof*, de Richard Hammack. Os exemplos e problemas são autorais.
+As classificações de dificuldade são propostas, não medidas empíricas.
+Com este lote, o inventário de sementes contém 723 itens objetivos,
+82 abertos e 18 lições. A publicação continua condicionada à revisão
+independente; contagem de candidatos não equivale ao mínimo de 800
+questões publicadas e diversificadas exigido pela matriz.
