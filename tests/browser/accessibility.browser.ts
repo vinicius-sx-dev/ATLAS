@@ -43,8 +43,8 @@ test("WCAG automated checks of authenticated student/editorial routes at desktop
     const context=await browser.newContext(width===320?{...devices["Pixel 7"],viewport:{width,height:844}}:{viewport:{width,height:900}});
     const page=await context.newPage();page.on("pageerror",err=>errors.push({path:page.url(),message:err.message}));await page.goto(url.href);await page.getByRole("heading",{name:"Entre no Atlas"}).waitFor();await scan(page,"login "+width);
     for(const [role,id,routes] of [
-     ["student",user,["/","/diagnostico","/trilha","/perfil","/planejamento","/avisos","/materiais","/simulados","/redacao","/assistente","/privacidade","/questao?id="+question.id]],
-     ["admin",editor,["/editorial","/matrizes","/editorial/cartoes","/editorial/diagnostico","/editorial/simulados","/editorial/raciocinio","/correcoes"]]
+     ["student",user,["/","/diagnostico","/trilha","/perfil","/planejamento","/avisos","/materiais","/simulados","/simulados/discursivos","/redacao","/assistente","/privacidade","/questao?id="+question.id]],
+     ["admin",editor,["/editorial","/matrizes","/editorial/cartoes","/editorial/diagnostico","/editorial/simulados","/editorial/simulados-discursivos","/editorial/correcao-discursiva","/editorial/raciocinio","/correcoes"]]
     ] as const){
      assert.equal((await context.request.post(new URL("/api/v1/login",url).href,{headers:{origin:url.origin},form:{email:id+"@example.test",password}})).status(),204);
      for(const path of routes){

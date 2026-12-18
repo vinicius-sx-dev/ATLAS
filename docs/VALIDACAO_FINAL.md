@@ -765,3 +765,24 @@ ITA Português/redação, demais formatos institucionais, licenças de provas
 históricas para reprodução, revisão humana independente do acervo completo
 e a decisão vinculada ao hash. Não foram inventados pareceres, métricas de
 aprendizagem nem calibração científica.
+
+### Reconstrução remota e reforço de segurança
+Clone limpo em `/tmp/atlas-clean-build` do SHA
+`a8ab7e928b1b47ac6f350a848479efbf83620814`: instalação frozen pnpm 11.25.0
+(72 entradas), TypeScript aprovado, 42 migrations aplicadas e zero no replay.
+Primeira execução/replay dos seeds: 6/0 matrizes, 136/0 materiais,
+328/0 objetivas, 100/0 cartões, 3/0 registros históricos, 2/0 provas
+objetivas e 3/0 provas discursivas, todas com `publishedBySeed:0`.
+Quatro testes locais (auditoria, seed real e navegador) aprovados, zero
+falhas. [CI desse commit](https://github.com/vinicius-sx-dev/ATLAS/actions/runs/50285068555).
+
+Reforços posteriores: o revisor acessa a revisão exata vinculada ao blueprint,
+não apenas a versão mais nova. Rubrica resolvida e fontes aparecem ao aluno
+apenas após resolução ou entrega em branco; jamais durante a avaliação.
+Diagnóstico não inicia enquanto a sessão discursiva está ativa; a seleção
+de raciocínio independente exclui famílias institucionais. O teste de
+navegador verifica acesso negado ao material reservado, versão fixada
+para o revisor, diagnóstico concorrente, nota e evidências. O axe-core
+abrange as três telas novas em 1440 e 320 px: execução local aprovada,
+sem violação automatizada nem overflow detectado. Isso não equivale a
+auditoria humana integral de acessibilidade.

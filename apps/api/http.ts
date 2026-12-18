@@ -325,7 +325,9 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
         const id = url.searchParams.get("id");
         if (id) {
           if (!uuid.test(id)) throw new HttpError(400);
-          const entry = await readEditorial(pool, id, actor);
+          const pinned=url.searchParams.get("revision"),rev=pinned===null?undefined:Number(pinned);
+          if(rev!==undefined&&(!actor||!Number.isInteger(rev)||rev<1||rev>=2147483647))throw new HttpError(400);
+          const entry = await readEditorial(pool, id, actor,rev);
           if (!entry) throw new HttpError(404);
           json(response, 200, { entry });
           return;

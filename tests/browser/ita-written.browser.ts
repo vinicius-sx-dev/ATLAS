@@ -61,8 +61,14 @@ test("ITA written: timed 10-question form, mobile persistence, blind grading, th
    await page.getByRole("article").filter({hasText:"Sessão Matemática"}).getByRole("button",{name:"Iniciar prova"}).click();
    await page.getByText("0 de 10 respostas salvas").waitFor();const id=new URL(page.url()).searchParams.get("id")!;
    const read=async()=>await (await sc.request.get(new URL(ep+"?id="+id,url).href)).json();
-   const live=await read();assert.equal(live.items.length,10);assert.equal(live.attempt.remainingSeconds,14400);assert.equal(live.result,null);assert.ok(live.items.every((x:any)=>x.feedback===null&&x.score===null));
+   const live=await read();assert.equal(live.items.length,10);assert.equal(live.attempt.remainingSeconds,14400);assert.equal(live.result,null);assert.ok(live.items.every((x:any)=>x.feedback===null&&x.solution===null&&x.score===null));
    assert.equal((await oc.request.get(new URL(ep+"?id="+id,url).href)).status(),403);
+   const pinned=items[0][0].split(":")[0];
+   const staffResponse=await rc.request.get(new URL("/api/v1/editorial?id="+pinned+"&revision=1",url).href);assert.equal(staffResponse.status(),200);
+   assert.equal((await staffResponse.json()).entry.revision,1);
+   assert.equal((await sc.request.get(new URL("/api/v1/materials?id="+pinned,url).href)).status(),404);
+   assert.equal((await sc.request.get(new URL("/api/v1/materials?id="+pinned+"&revision=1",url).href)).status(),400);
+   assert.equal((await post(sc,"/api/v1/diagnostic",{goal,operation:"start"})).status(),409);
    await page.getByLabel("Resolução e cálculos").fill("Resposta estrutural A");await page.getByRole("button",{name:"Salvar resposta"}).click();await page.getByText("1 de 10 respostas salvas").waitFor();
    const phone=await mc.newPage();phone.on("pageerror",e=>errors.push(e.message));await phone.goto(new URL("/simulados/discursivos?id="+id,url).href);await phone.getByText("1 de 10 respostas salvas").waitFor();
    await phone.getByRole("button",{name:"Questão 2",exact:true}).click();await phone.getByLabel("Resolução e cálculos").fill("Resposta estrutural B");await phone.getByRole("button",{name:"Salvar resposta"}).click();await phone.getByText("2 de 10 respostas salvas").waitFor();
@@ -77,7 +83,7 @@ test("ITA written: timed 10-question form, mobile persistence, blind grading, th
    assert.equal((await grade(rc,1,80)).status(),409);
    for(const [ctx,pos,score] of [[rc2,1,90],[rc,2,40],[rc2,2,90]] as const){const r=await grade(ctx,pos,score);assert.equal(r.status(),200,await r.text());}
    assert.equal((await read()).result.score,null);assert.equal((await read()).items[1].correction_state,"third_required");
-   assert.equal((await grade(rc3,2,80)).status(),200);const done=await read();assert.equal(done.result.score,1.7);assert.equal(done.result.blank,8);assert.equal(done.items[0].score,8.5);assert.equal(done.items[1].score,8.5);
+   assert.equal((await grade(rc3,2,80)).status(),200);const done=await read();assert.equal(done.result.score,1.7);assert.equal(done.result.blank,8);assert.equal(done.items[0].score,8.5);assert.equal(done.items[1].score,8.5);assert.ok(done.items[0].solution.some((x:any)=>x.kind==="rubric"));
    assert.equal((await pool.query("SELECT count(*)::int n FROM learning_evidence_event WHERE user_id=$1 AND context='institutional_written'",[student])).rows[0].n,2);
    await phone.getByRole("button",{name:"Atualizar correção"}).click();await phone.getByText("Nota orientativa: 1,7/10").waitFor();assert.ok(await phone.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert.deepEqual(errors,[]);
    if(process.env.ATLAS_BROWSER_EVIDENCE){await mkdir(process.env.ATLAS_BROWSER_EVIDENCE,{recursive:true});await phone.screenshot({path:join(process.env.ATLAS_BROWSER_EVIDENCE,"ita-written-mobile.png"),fullPage:true});}

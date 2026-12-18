@@ -8,7 +8,7 @@ type Actor={id:string;role:string};
 type Clock=Date|(()=>Date);
 const nowOf=(clock:Clock)=>typeof clock==="function"?clock():clock;
 const hash=(x:unknown)=>createHash("sha256").update(JSON.stringify(x)).digest("hex");
-const uuid=/^[0-9a-f-]{36}$/i;
+const uuid=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const subjects=itaWrittenFormat.sessions.filter(s=>s.written===10).map(s=>s.subject);
 const owner=(a:Actor)=>{if(!["editor","reviewer","admin"].includes(a.role))throw new EditorialDenied();};
 const reviewer=(a:Actor)=>{if(!["reviewer","admin"].includes(a.role))throw new EditorialDenied();};
@@ -63,6 +63,7 @@ async function view(c:PoolClient,user:string,id:string,now:Date){
  const {rows:items}=await c.query(`SELECT r.position,v.title,r.answer,r.saved_at,
  (SELECT string_agg(body,E'\\n' ORDER BY position) FROM editorial_block WHERE entry_id=r.entry_id AND revision=r.question_revision AND kind='prompt') prompt,
  x.score::float8 score,x.correction_state,
+ CASE WHEN $2 AND x.correction_state IN('resolved','blank') THEN (SELECT jsonb_agg(jsonb_build_object('kind',b.kind,'body',b.body,'points',b.points,'url',b.url,'rights',b.rights) ORDER BY b.position) FROM editorial_block b WHERE b.entry_id=r.entry_id AND b.revision=r.question_revision AND b.kind IN('rubric','reference')) ELSE NULL END solution,
  CASE WHEN $2 AND x.correction_state='resolved' THEN (SELECT jsonb_agg(jsonb_build_object('marks',g.marks,'score',g.score::numeric/10) ORDER BY g.sequence) FROM written_exam_grade g WHERE g.attempt_id=r.attempt_id AND g.position=r.position) ELSE NULL END feedback
  FROM written_exam_response r JOIN editorial_revision v ON v.entry_id=r.entry_id AND v.revision=r.question_revision
  LEFT JOIN written_exam_resolved x ON x.attempt_id=r.attempt_id AND x.position=r.position WHERE r.attempt_id=$1 ORDER BY r.position`,[id,done]);
@@ -88,7 +89,8 @@ export async function startWrittenExam(pool:Pool,user:string,input:{goal:string;
   if((await c.query(`SELECT 1 FROM written_exam_attempt WHERE user_id=$1 AND status='active'
     UNION ALL SELECT 1 FROM exam_attempt WHERE user_id=$1 AND status='active' AND deadline_at>$2
     UNION ALL SELECT 1 FROM reasoning_assignment WHERE user_id=$1 AND submitted_at IS NULL AND deadline_at>$2
-    UNION ALL SELECT 1 FROM learning_assessment a JOIN student_goal g ON g.id=a.goal_id WHERE g.user_id=$1 AND a.status='active' AND a.deadline_at>$2`,[user,now])).rowCount)throw new ExamConflict("ASSESSMENT_ALREADY_ACTIVE");
+    UNION ALL SELECT 1 FROM learning_assessment a JOIN student_goal g ON g.id=a.goal_id WHERE g.user_id=$1 AND a.status='active' AND a.deadline_at>$2
+    UNION ALL SELECT 1 FROM diagnostic_session d JOIN student_goal g ON g.id=d.goal_id WHERE g.user_id=$1 AND d.status='active' AND d.active_since+(d.budget_seconds-d.consumed_seconds)*interval '1 second'>$2`,[user,now])).rowCount)throw new ExamConflict("ASSESSMENT_ALREADY_ACTIVE");
   const {rows:[b]}=await c.query("SELECT b.* FROM written_exam_blueprint b JOIN student_goal g ON g.matrix_id=b.matrix_id JOIN curriculum_matrix m ON m.id=b.matrix_id WHERE g.id=$1 AND g.user_id=$2 AND b.id=$3 AND b.published_at IS NOT NULL AND b.retired_at IS NULL AND m.retired_at IS NULL FOR SHARE OF b",[input.goal,user,input.blueprint]);
   if(!b)throw new ExamConflict("WRITTEN_BLUEPRINT_UNAVAILABLE");
   const f=await form(c,b.id);

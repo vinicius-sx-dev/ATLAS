@@ -29,8 +29,9 @@ export async function reasoningCandidate(c:PoolClient,user:string,skill:string){
  const {rows:[candidate]}=await c.query(`SELECT e.id,r.revision,e.family FROM editorial_entry e JOIN editorial_revision r ON r.entry_id=e.id AND r.state='published'
  WHERE e.skill_id=$1 AND e.kind='open_question' AND e.assessment_purpose='independent_reasoning' AND e.retired_at IS NULL
  AND r.author_id IS NOT NULL AND r.reviewer_id IS NOT NULL AND r.author_id<>r.reviewer_id
- AND NOT EXISTS(SELECT 1 FROM editorial_entry f WHERE f.family=e.family AND f.assessment_purpose='formative')
+ AND NOT EXISTS(SELECT 1 FROM editorial_entry f WHERE f.family=e.family AND f.assessment_purpose<>'independent_reasoning')
  AND NOT EXISTS(SELECT 1 FROM objective_family_exposure x WHERE x.user_id=$2 AND x.family=e.family)
+ AND NOT EXISTS(SELECT 1 FROM written_exam_response x WHERE x.user_id=$2 AND x.family=e.family)
  AND NOT EXISTS(SELECT 1 FROM reasoning_assignment x WHERE x.user_id=$2 AND x.family=e.family)
  AND NOT EXISTS(SELECT 1 FROM open_attempt a JOIN editorial_entry x ON x.id=a.entry_id WHERE a.owner_id=$2 AND x.family=e.family)
  ORDER BY e.id LIMIT 1 FOR SHARE OF e,r`,[skill,user]);

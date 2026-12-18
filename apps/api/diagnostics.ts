@@ -88,6 +88,7 @@ export async function diagnosticOperation(pool:Pool,user:string,input:{goal:stri
     await client.query('SELECT id FROM atlas_user WHERE id=$1 FOR UPDATE',[user]);
     const goal=(await client.query('SELECT id FROM student_goal WHERE id=$1 AND user_id=$2',[input.goal,user])).rows[0];
     if(!goal) throw new EditorialDenied();
+    if((await client.query("SELECT 1 FROM written_exam_attempt WHERE user_id=$1 AND status='active' AND deadline_at>$2",[user,now])).rowCount)throw new DiagnosticConflict("ASSESSMENT_ALREADY_ACTIVE");
     let s=(await client.query<Session>('SELECT * FROM diagnostic_session WHERE goal_id=$1 ORDER BY created_at DESC,id DESC LIMIT 1 FOR UPDATE',[input.goal])).rows[0];
     if(input.operation==='start' && !s) {
       const budget=input.budget??1200;

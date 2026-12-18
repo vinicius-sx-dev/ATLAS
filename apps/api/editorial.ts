@@ -162,8 +162,8 @@ export async function listEditorial(pool: Pool, kind: Kind, actor?: Actor, page=
   return {entries:rows.slice(0,page.limit),hasMore:rows.length>page.limit,offset:page.offset};
 }
 
-export async function readEditorial(pool: Pool, entryId: string, actor?: Actor) {
-  if (actor && !isEditor(actor)) throw new EditorialDenied();
+export async function readEditorial(pool: Pool, entryId: string, actor?: Actor, pinnedRevision?:number) {
+  if (actor && !isEditor(actor) || pinnedRevision!==undefined&&!actor) throw new EditorialDenied();
   const { rows: [entry] } = await pool.query(`
     SELECT e.id,e.kind,e.skill_id,e.family,e.assessment_purpose,e.retired_at,r.revision,r.title,r.state,r.academic_level,CASE WHEN $2::text IS NOT NULL THEN r.level_reason ELSE NULL END AS level_reason,
       (SELECT jsonb_agg(jsonb_build_object('kind',b.kind,'body',b.body,'url',b.url,'rights',b.rights,'points',b.points)
@@ -171,10 +171,10 @@ export async function readEditorial(pool: Pool, entryId: string, actor?: Actor) 
         AND ($2::text IS NOT NULL OR b.kind <> 'rubric')) AS blocks
     FROM editorial_entry e
     JOIN LATERAL (SELECT revision,title,state,academic_level,level_reason FROM editorial_revision WHERE entry_id = e.id
-      AND ($2::text IS NOT NULL OR state = 'published') ORDER BY revision DESC LIMIT 1) r ON true
+      AND ($2::text IS NOT NULL OR state = 'published') AND ($4::int IS NULL OR revision=$4) ORDER BY revision DESC LIMIT 1) r ON true
     WHERE e.id = $1 AND ($2::text IS NOT NULL OR (e.retired_at IS NULL AND e.assessment_purpose='formative'))
       AND ($2::text IS DISTINCT FROM 'editor' OR e.owner_id = $3)
-  `, [entryId, actor?.role ?? null, actor?.id ?? null]);
+  `, [entryId, actor?.role ?? null, actor?.id ?? null,pinnedRevision??null]);
   return entry ?? null;
 }
 

@@ -99,10 +99,10 @@ function draw(entry) {
   }
 }
 
-async function inspect(id) {
+async function inspect(id,pinned) {
   const revision = ++generation;
   try {
-    const { entry } = await request(endpoint + "?" + new URLSearchParams({ id }));
+    const { entry } = await request(endpoint + "?" + new URLSearchParams({ id,...(pinned?{revision:pinned}:{}) }));
     if (revision === generation) draw(entry);
   } catch (error) { if (revision === generation) status(errorMessage(error)); }
 }
@@ -266,6 +266,8 @@ try {
   actor = await request("/api/v1/session");
   const staff = ["editor", "reviewer", "admin"].includes(actor.role);
   byId("editorial-link").hidden = !staff;
+  byId("written-blueprint-link").hidden = !staff;
+  byId("written-correction-link").hidden = !["reviewer","admin"].includes(actor.role);
   byId("matrices-link").hidden = !staff;
   byId("diagnostic-link").hidden = !staff;
   byId("cards-link").hidden = !staff;
@@ -280,9 +282,9 @@ try {
     }
   }
   await list();
-  if (!editorial) {
+  {
     const id = new URLSearchParams(location.search).get("id");
-    if (id) await inspect(id);
+    if (id) await inspect(id,editorial?new URLSearchParams(location.search).get("revision"):undefined);
   }
   await refreshCoverage();
 } catch (error) { status(errorMessage(error)); }
