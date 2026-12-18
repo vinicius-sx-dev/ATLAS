@@ -2,16 +2,16 @@
 
 **SHA de implementação validado anteriormente:** `b6c7726cdc1d979a04c68230cf8a3ab2d882f23c`. Branch [feat/atlas-mvp-rebuild](https://github.com/vinicius-sx-dev/ATLAS/tree/feat/atlas-mvp-rebuild), pushes progressivos confirmados por fetch remoto e igualdade de árvores Git. [Execução GitHub Actions vinculada ao SHA](https://github.com/vinicius-sx-dev/ATLAS/actions/runs/50044976398). Não existe tag de release aprovado.
 
-## Estado atualizado — validação técnica até a27e596
+## Estado atualizado — implementação até 7469ab4
 
 | ID | Estado | Evidência e pendência |
 |---|---|---|
 | C01 | REPROVADO | Matrizes candidatas oficiais e proteção de escopo testadas; cobertura e acervo publicado insuficientes, revisão das fontes/retificações pendente. |
 | C02 | APROVADO | SMTP e scheduler real, inscrição Web Push nativa Firefox local e revogação; não alegada entrega externa. |
 | C03 | APROVADO | BKT/FSRS, DKT/AKT, diagnóstico, retificação e registry testados; sem promoção neural não calibrada. |
-| C04 | REPROVADO | DAG, provas inéditas, revisão, reforço e proficiência combinada implementados/testados; faltam simulados institucionais completos e cobertura curricular. |
+| C04 | REPROVADO | DAG, provas inéditas, revisão, reforço e proficiência combinada implementados/testados; quatro sessões ITA segunda fase e duas formas objetivas completas implementadas; faltam os demais formatos e cobertura curricular. |
 | C05 | APROVADO | Calendário persistente, estados, mouse/toque/teclado e responsividade. |
-| C06 | REPROVADO | CMS e recursos estruturados; corpus de rascunhos insuficiente (114 objetivas, 21 abertas, 3 lições, 30 cartões, 3 recursos), metas de outros formatos e revisão independente real pendentes. |
+| C06 | REPROVADO | CMS e recursos estruturados; corpus de rascunhos insuficiente (343 objetivas, 78 abertas, 16 lições, 100 cartões, 30 recursos), metas de outros formatos e revisão independente real pendentes. |
 | C07 | APROVADO | PDF, texto, fórmulas, duas fotos autênticas licenciadas, nota parcial e confirmação; integração local, sem validação externa. |
 | C08 | APROVADO | Rubricas e reescrita longitudinal, integração local comprovada. |
 | C09 | APROVADO | Tools reais, dados conciliados, replanejamento determinístico. |
@@ -797,3 +797,75 @@ navegador real desktop/mobile e WCAG automatizado. Logs e hashes:
 do commit anterior terminou com sucesso; a automação
 [50285619359](https://github.com/vinicius-sx-dev/ATLAS/actions/runs/50285619359)
 corresponde ao SHA deste clone. O aceite do projeto não foi declarado.
+
+## Continuação de 18/12/2026 — ITA Português/redação e ampliação pedagógica
+
+- `3990400796df84bdbdf623bd1eb920a719948d98`: migration 43, sessão
+  mista de 15 questões de cinco alternativas e redação, 240 minutos,
+  duas correções cegas, terceira por divergência de critério, decisão
+  colegiada fundamentada e unanimidade, rejeição de versões, persistência,
+  separação de pools e ledger. [CI 50288647262](https://github.com/vinicius-sx-dev/ATLAS/actions/runs/50288647262): success.
+- `2feb95cb1bd4a70bee471be382293ae3ea69bfae`: 15 questões e redação
+  autorais reservadas, quarto blueprint em rascunho, auditoria v5 com
+  indicador separado para sessão mista, cálculo orientativo da primeira
+  e segunda fases por tentativas persistidas. [CI 50289525627](https://github.com/vinicius-sx-dev/ATLAS/actions/runs/50289525627): success.
+- `e6b577ad3201168d457a5ab99067631f796fc04b`: teste real Chromium
+  do painel de revisão e resumo por fases. [CI 50289735629](https://github.com/vinicius-sx-dev/ATLAS/actions/runs/50289735629): success.
+  Clone remoto limpo, frozen lockfile, TypeScript, 43 migrations e replay
+  zero; 38 testes Node pass, 3 skips locais; seed isolado pass. A suíte
+  Chromium local sobre o banco **já semeado** teve 19 pass, uma falha
+  no seletor ambíguo do teste de diagnóstico (50 rascunhos visíveis)
+  e um skip de Firefox. A falha foi preservada no log, corrigida
+  mediante busca da família específica e reexecutada com sucesso no
+  banco semeado, não ocultada. [Logs](evidencias/e6b577a/).
+- `7469ab4a7d4a0c488ad2122b24396c2b3fe3cd6b`: nove lições de
+  Português/Redação e 18 questões abertas de raciocínio independente,
+  revisão em banco de engenharia comprovando uma lição e duas famílias
+  discursivas em cada uma das nove skills. Correção do seletor de
+  diagnóstico. [CI 50290677982](https://github.com/vinicius-sx-dev/ATLAS/actions/runs/50290677982).
+
+Inventário candidato após a última seed: 164 materiais (16 lições, 78
+questões abertas, 20 diagramas, 10 leituras, 10 vídeos, 30 recursos),
+343 objetivas e 100 cartões; 421 questões no total **antes do gate
+independente**. 4 blueprints da segunda fase do ITA (46 itens incluindo
+redação) e 2 formas objetivas institucionais. Nenhuma publicação automática.
+Os exemplos hipotéticos são enunciados pedagógicos, não registros
+inventados de alunos, avaliações ou experimentos reais.
+
+### Reconstrução remota verificada — 7469ab4
+
+- Clone novo em `/tmp/atlas-clean-build`, da branch remota, SHA exato
+  `7469ab4a7d4a0c488ad2122b24396c2b3fe3cd6b`.
+- Instalação pnpm 11.25.0 frozen em store novo (72 pacotes), TypeScript
+  sem erros, PostgreSQL 17.5 com banco novo, 43 migrations e replay zero.
+- CLI dos sete seeds executados duas vezes: 6/0 matrizes, 164/0 materiais,
+  343/0 objetivas, 100/0 cartões, 2/0 provas objetivas, 3/0 históricos,
+  4/0 sessões ITA segunda fase. Zero publicações por seed.
+- Suite Node: 38 passaram, 0 falhas, 3 skips condicionais; seed
+  integrado reexecutado isoladamente: 1/1 aprovado, incluindo as nove
+  skills de Português/Redação. Backup e Poppler ficam para CI.
+- Suite de navegador real Chromium sobre banco semeado: 20 passaram,
+  0 falhas, 1 skip local Firefox; caso de restauração criptografada da
+  jornada e push nativo não executados localmente. O fluxo de redação
+  mista testou proposta e voto no navegador desktop, resposta mobile,
+  seis objetivas corretas, nota de redação 6/10, média 5/10 e sete
+  evidências reais persistidas, com identidades exclusivamente de teste.
+  Resumo por fases mostrou estado pendente quando primeira fase ausente.
+  Axe automatizado sem violações detectadas nas rotas testadas.
+- `content:validate` retornou 1: gate bloqueado corretamente por falta de
+  corpus publicado e revisão humana independente. Sem liberação.
+- [Logs e checksums](evidencias/7469ab4/). CI do SHA anterior e dos dois
+  commits de implementação da forma mista: success. CI do SHA 7469ab4
+  em execução ao registrar o resultado local; não alegar aprovação
+  externa deste run enquanto não concluir.
+
+**Autoavaliação cumulativa permanece 7/10: C01, C04 e C06 REPROVADOS.**
+A segunda fase ITA tem os quatro formatos de sessão e resultado orientativo,
+mas ainda falta o acervo pedagógico abrangente e seus pools operacionais
+por skill (421/800 questões candidatas, 16/100 lições candidatas), outros
+processos e formatos completos (2/12 templates objetivos completos,
+apenas ENEM/ITA entre as 20 famílias exigidas), classificação dos níveis
+e revisão das licenças de provas históricas (0 cópias autorizadas; 3 links).
+Esses bloqueios não são exclusivamente testes humanos. A revisão real é
+obrigatória e não pode ser substituída por log de publicação fixture.
+Sem release aprovado, sem nota científica calibrada fictícia.

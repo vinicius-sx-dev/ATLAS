@@ -1,0 +1,28 @@
+$ node seed-curriculum.ts
+{"created":6,"matrices":6,"publishedBySeed":0}
+$ node seed-curriculum.ts
+{"created":0,"matrices":6,"publishedBySeed":0}
+$ node seed-content.ts
+{"created":137,"materials":137,"publishedBySeed":0}
+$ node seed-content.ts
+{"created":0,"materials":137,"publishedBySeed":0}
+$ node seed-objectives.ts
+{"created":343,"items":343,"publishedBySeed":0}
+$ node seed-objectives.ts
+{"created":0,"items":343,"publishedBySeed":0}
+$ node seed-flashcards.ts
+{"created":100,"cards":100,"publishedBySeed":0}
+$ node seed-flashcards.ts
+{"created":0,"cards":100,"publishedBySeed":0}
+$ node seed-exams.ts
+{"created":2,"blueprints":2,"publishedBySeed":0}
+$ node seed-exams.ts
+{"created":0,"blueprints":2,"publishedBySeed":0}
+$ node seed-historical.ts
+{"created":3,"records":3,"publishedBySeed":0}
+$ node seed-historical.ts
+{"created":0,"records":3,"publishedBySeed":0}
+$ node seed-written-exams.ts
+{"created":4,"blueprints":4,"publishedBySeed":0}
+$ node seed-written-exams.ts
+{"created":0,"blueprints":4,"publishedBySeed":0}

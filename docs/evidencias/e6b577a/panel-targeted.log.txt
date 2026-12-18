@@ -1,0 +1,10 @@
+{"event":"ita_mixed_e2e","fixture":true,"questions":15,"essay":1,"seconds":14400,"objectiveCorrect":6,"essayScore":6,"score":5,"committee":4,"committeeBrowser":true,"aggregateBrowser":true,"objectiveEvidence":6,"essayEvidence":1,"desktop":true,"mobile":true}
+✔ ITA mixed Portuguese: shared timer, objective keys hidden, criterion discrepancy, unanimous panel, evidence and privacy (3252.620112ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3880.160859
