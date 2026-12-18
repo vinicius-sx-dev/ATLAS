@@ -156,3 +156,23 @@ Com este lote, o inventário de sementes contém 723 itens objetivos,
 82 abertos e 18 lições. A publicação continua condicionada à revisão
 independente; contagem de candidatos não equivale ao mínimo de 800
 questões publicadas e diversificadas exigido pela matriz.
+
+### Sequências e números complexos ITA
+
+Os arquivos `objetivas-sequencias.ts`, `objetivas-complexos.ts` e
+`sequencias-complexos.ts` acrescentam 76 questões objetivas, quatro
+lições e oito questões abertas com rubricas de 100 pontos, para
+ITA-MAT-02 e ITA-MAT-05. Cada habilidade tem seis pools distintos
+(diagnóstico, prática, módulo, proficiência, retenção, simulado parcial).
+Os capítulos aprofundam recorrências, convergência, plano complexo,
+lugares geométricos, forma polar e raízes. São referenciados os capítulos
+11 e 8.5 de OpenStax Precalculus 2e, consultados em 18/12/2026;
+os enunciados, exemplos e soluções são autoria Atlas.
+
+O teste integrado avalia o inventário candidato completo por
+família/prompt normalizado, confirma o mínimo bruto de 800 e a
+existência de pelo menos 100 candidatos de nível militar avançado,
+classificados editorialmente. Não é revisão científica, não elimina
+semelhança semântica e não significa publicação real. As duas habilidades
+novas são publicadas somente em banco descartável e testadas pelo seletor
+real em quatro propósitos independentes (64 slots em total).

@@ -11,6 +11,8 @@ import {itaPortugueseDrafts} from "./seeds/ita-portugues.ts";
 import {portugueseOperational} from "./seeds/objetivas-portugues.ts";
 import {redacaoOperational} from "./seeds/objetivas-redacao.ts";
 import {objectiveArithmetic} from "./seeds/objetivas-aritmetica.ts";
+import {objectiveSequences} from "./seeds/objetivas-sequencias.ts";
+import {objectiveComplex} from "./seeds/objetivas-complexos.ts";
 const banks=[
  {code:"ENEM-MT-16",prefix:"prop-obj-",stablePrefix:"",source:"https://openstax.org/books/elementary-algebra-2e/pages/8-9-use-direct-and-inverse-variation",rows:objectiveProportion},
  {code:"ENEM-MT-19",prefix:"afim-obj-",stablePrefix:"linear:",source:"https://openstax.org/books/college-algebra-2e/pages/4-2-modeling-with-linear-functions",rows:objectiveLinear},
@@ -18,6 +20,8 @@ const banks=[
  {code:"ITA-FIS-04",prefix:"dinamica-obj-",stablePrefix:"dynamics:",source:"https://openstax.org/books/university-physics-volume-1/pages/5-summary",rows:objectiveDynamics},
  {code:"ENEM-MT-28",prefix:"prob-obj-",stablePrefix:"probability:",source:"https://openstax.org/books/introductory-statistics-2e/pages/3-formula-review",rows:objectiveProbability},
  {code:"ITA-MAT-01",prefix:"ita-arith-",stablePrefix:"ita-arith:",source:"https://richardhammack.github.io/BookOfProof/",rows:objectiveArithmetic},
+ {code:"ITA-MAT-02",prefix:"ita-seq-",stablePrefix:"ita-seq:",source:"https://openstax.org/books/precalculus-2e/pages/11-key-concepts",rows:objectiveSequences},
+ {code:"ITA-MAT-05",prefix:"ita-cx-",stablePrefix:"ita-cx:",source:"https://openstax.org/books/precalculus-2e/pages/8-5-polar-form-of-complex-numbers",rows:objectiveComplex},
  ...[...new Set(portugueseOperational.map(r=>r.skill))].map(code=>({code,prefix:"por-operational-",stablePrefix:"portuguese-operational:",source:"https://www.vestibular.ita.br/instrucoes/edital_2027.pdf",rows:portugueseOperational.filter(r=>r.skill===code)})),
  ...[...new Set(redacaoOperational.map(r=>r.skill))].map(code=>({code,prefix:"red-operational-",stablePrefix:"writing-operational:",source:"https://www.vestibular.ita.br/instrucoes/edital_2027.pdf",rows:redacaoOperational.filter(r=>r.skill===code)})),
  ...[...new Set(itaPhase1Drafts.map(r=>r.skill))].map(code=>({code,prefix:"ita-phase1-",stablePrefix:"ita2027-phase1:",source:"https://www.vestibular.ita.br/instrucoes/edital_2027.pdf",rows:itaPhase1Drafts.filter(r=>r.skill===code)})),
