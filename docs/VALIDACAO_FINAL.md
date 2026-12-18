@@ -899,7 +899,8 @@ backup/restauração por falta de binários, seed reexecutado separadamente
 com 1/1 aprovado). Chromium real: 21 pass, zero fail, 1 skip Firefox
 nativo, desktop e mobile; o subcaso de restauração criptografada da
 jornada não foi executado localmente. As quatro CIs anteriores deste
-lote terminaram success; a CI deste SHA estava em andamento na coleta.
+lote terminaram success; a CI deste SHA também concluiu success,
+confirmado por consulta ao GitHub após a coleta local.
 
 Auditoria complementar somente dos registros candidatos do autor
 fixture no banco reconstruído: 805 grupos distintos pelo algoritmo
