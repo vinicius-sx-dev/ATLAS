@@ -45,13 +45,20 @@ const itaPortuguese=groups('ITA-POR','Português',['Formação e classes das pal
 const itaWriting=groups('ITA-RED','Redação',['Tese e desenvolvimento argumentativo','Organização, coerência e coesão','Adequação à escrita padrão'],()=> 'Anexo D, Redação');
 export const sourceSets={
   enem:{url:'https://download.inep.gov.br/download/enem/matriz_referencia.pdf',title:'Matriz de referência ENEM',publisher:'INEP',edition:'Documento histórico; reconferir publicação 2026',rights:'Referência por link; rótulos originais Atlas; não redistribui prova nem documento.',consulted:'2026-12-16'},
-  ita:{url:'https://www.vestibular.ita.br/instrucoes/edital_2027.pdf',title:'Edital de admissão ITA 2027',publisher:'Instituto Tecnológico de Aeronáutica',edition:'Edital 2027 — Anexo D traz cabeçalho 2026',rights:'Referência por link; rótulos originais Atlas; verificar retificações e discrepância antes da publicação.',consulted:'2026-12-16'}
+  ita:{url:'https://www.vestibular.ita.br/instrucoes/edital_2027.pdf',title:'Edital de admissão ITA 2027',publisher:'Instituto Tecnológico de Aeronáutica',edition:'Edital 2027 — Anexo D traz cabeçalho 2026',rights:'Referência por link; rótulos originais Atlas; verificar retificações e discrepância antes da publicação.',consulted:'2026-12-16'},
+  enem2026:{url:'https://download.inep.gov.br/download/enem/matriz_referencia.pdf',title:'Matriz de referência ENEM',publisher:'INEP',edition:'ENEM 2026 — conferência no catálogo INEP atualizado em 18/09/2026',rights:'Apenas referência por link; rótulos Atlas autorais. Revisão humana de todas as habilidades e edital 2026 obrigatória.',consulted:'2026-12-17'},
+  ita2027:{url:'https://www.vestibular.ita.br/instrucoes/edital_2027.pdf',title:'Edital de admissão ITA 2027',publisher:'Instituto Tecnológico de Aeronáutica',edition:'2027 — §§ 4.1–4.6 e Anexo D (cabeçalho 2026 no documento)',rights:'Apenas referência por link; rótulos Atlas autorais; confirmar retificações e divergência de cabeçalho na revisão independente.',consulted:'2026-12-17'}
 } as const;
 export type SeedMatrix={key:string;objective:string;edition:string;phase:string;source:keyof typeof sourceSets;skills:SeedSkill[]};
 export const seedMatrices:SeedMatrix[]=[
   {key:'enem-matriz-referencia-historica',objective:'ENEM',edition:'Referência histórica — revisão 2026 pendente',phase:'Prova objetiva — matriz de referência',source:'enem',skills:enem},
   {key:'ita-2027-fase1',objective:'ITA',edition:'2027 — Anexo D a verificar',phase:'Primeira fase',source:'ita',skills:[...itaMath,...itaPhysics,...itaChem,...itaEnglish]},
-  {key:'ita-2027-fase2',objective:'ITA',edition:'2027 — Anexo D a verificar',phase:'Segunda fase',source:'ita',skills:[...itaMath,...itaPhysics,...itaChem,...itaPortuguese,...itaWriting]}
+  {key:'ita-2027-fase2',objective:'ITA',edition:'2027 — Anexo D a verificar',phase:'Segunda fase',source:'ita',skills:[...itaMath,...itaPhysics,...itaChem,...itaPortuguese,...itaWriting]},
+  // Exact edition candidates. Old draft identities remain unchanged; the
+  // independent reviewer must confirm the source and choose the active edition.
+  {key:'enem-2026-candidato-edicao',objective:'ENEM',edition:'2026',phase:'Prova objetiva — matriz de referência',source:'enem2026',skills:enem},
+  {key:'ita-edicao-2027-fase1',objective:'ITA',edition:'2027',phase:'Primeira fase',source:'ita2027',skills:[...itaMath,...itaPhysics,...itaChem,...itaEnglish]},
+  {key:'ita-edicao-2027-fase2',objective:'ITA',edition:'2027',phase:'Segunda fase',source:'ita2027',skills:[...itaMath,...itaPhysics,...itaChem,...itaPortuguese,...itaWriting]}
 ];
 
 // Atlas pedagogical proposals; NOT prescribed institutional prerequisite edges.

@@ -1,4 +1,4 @@
-export type ObjectiveRow={source?:string;level?:string;levelReason?:string;slug:string;prompt:string;answer:string;distractors:[string,string,string];solution:string;difficulty:1|2|3;dimension:"application"|"transfer";purpose:"diagnostic"|"practice"|"module_check"|"proficiency"|"retention"|"simulation"};
+export type ObjectiveRow={source?:string;level?:string;levelReason?:string;slug:string;prompt:string;answer:string;distractors:[string,string,string]|[string,string,string,string];solution:string;difficulty:1|2|3;dimension:"application"|"transfer";purpose:"diagnostic"|"practice"|"module_check"|"proficiency"|"retention"|"simulation"};
 const rows:ObjectiveRow[]=[];
 function add(purpose:ObjectiveRow["purpose"],difficulty:ObjectiveRow["difficulty"],dimension:ObjectiveRow["dimension"],slug:string,prompt:string,answer:string,distractors:ObjectiveRow["distractors"],solution:string){
  rows.push({purpose,difficulty,dimension,slug,prompt,answer,distractors,solution});

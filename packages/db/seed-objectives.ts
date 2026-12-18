@@ -4,11 +4,13 @@ import {objectiveProportion} from "./seeds/objetivas-proporcao.ts";
 import {objectiveLinear} from "./seeds/objetivas-afim.ts";
 import {objectiveStatistics} from "./seeds/objetivas-estatistica.ts";
 import {objectiveDynamics} from "./seeds/objetivas-dinamica.ts";
+import {itaPhase1Drafts} from "./seeds/objetivas-ita-fase1.ts";
 const banks=[
  {code:"ENEM-MT-16",prefix:"prop-obj-",stablePrefix:"",source:"https://openstax.org/books/elementary-algebra-2e/pages/8-9-use-direct-and-inverse-variation",rows:objectiveProportion},
  {code:"ENEM-MT-19",prefix:"afim-obj-",stablePrefix:"linear:",source:"https://openstax.org/books/college-algebra-2e/pages/4-2-modeling-with-linear-functions",rows:objectiveLinear},
  {code:"ENEM-MT-27",prefix:"estat-obj-",stablePrefix:"statistics:",source:"https://openstax.org/books/introductory-statistics-2e/pages/2-formula-review",rows:objectiveStatistics},
- {code:"ITA-FIS-04",prefix:"dinamica-obj-",stablePrefix:"dynamics:",source:"https://openstax.org/books/university-physics-volume-1/pages/5-summary",rows:objectiveDynamics}
+ {code:"ITA-FIS-04",prefix:"dinamica-obj-",stablePrefix:"dynamics:",source:"https://openstax.org/books/university-physics-volume-1/pages/5-summary",rows:objectiveDynamics},
+ ...[...new Set(itaPhase1Drafts.map(r=>r.skill))].map(code=>({code,prefix:"ita-phase1-",stablePrefix:"ita2027-phase1:",source:"https://www.vestibular.ita.br/instrucoes/edital_2027.pdf",rows:itaPhase1Drafts.filter(r=>r.skill===code)}))
 ];
 const rights="LINK_ONLY — referência conceitual; enunciado, alternativas e solução originais Atlas.";
 function stable(key:string){const h=createHash("sha256").update("atlas-objectives-v1:"+key).digest("hex");return h.slice(0,8)+"-"+h.slice(8,12)+"-8"+h.slice(13,16)+"-a"+h.slice(17,20)+"-"+h.slice(20,32);}
@@ -22,8 +24,8 @@ export async function seedObjectives(pool:Pool,email:string){
   const {rows:[skill]}=await c.query("SELECT id FROM curriculum_skill WHERE code=$1",[bank.code]);
   if(!skill)throw new Error("Run curriculum seed first");
   for(const [index,row] of bank.rows.entries()){
-   const id=stable(bank.stablePrefix+row.slug),family=bank.prefix+row.slug,options=[...row.distractors];const correct=index%4;options.splice(correct,0,row.answer);
-   if(new Set(options).size!==4||row.solution.length<20)throw new Error("Invalid authored item "+row.slug);
+   const id=stable(bank.stablePrefix+row.slug),family=bank.prefix+row.slug,options=[...row.distractors];const correct=index%(options.length+1);options.splice(correct,0,row.answer);
+   if(![4,...(row.purpose==="simulation"?[5]:[])].includes(options.length)||new Set(options).size!==options.length||row.solution.length<20)throw new Error("Invalid authored item "+row.slug);
    const result=await c.query(`INSERT INTO diagnostic_item(id,skill_id,family,prompt,options,correct_index,difficulty,expected_seconds,source_url,rights,author_id,purpose,dimension,solution,academic_level,level_reason)
      VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) ON CONFLICT(id) DO NOTHING`,[id,skill.id,family,row.prompt,options,correct,row.difficulty,row.difficulty===1?60:row.difficulty===2?90:150,row.source??bank.source,rights,author.id,row.purpose,row.dimension,row.solution,row.level??"unclassified",row.levelReason??""]);
    if(result.rowCount)created++;

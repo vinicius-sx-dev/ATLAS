@@ -7,3 +7,32 @@ O comando `node --env-file=.env packages/db/seed-curriculum.ts` carrega três ra
 - As arestas são propostas pedagógicas do Atlas, não relações estabelecidas pelas bancas. Não equivalem a módulos, lições ou banco de questões verificado. A tela editorial mostra as fontes, locatores e pré-requisitos para revisão.
 
 Consulta: 16/12/2026. O seed não contém transcrições de provas, cópia de documentos, fake data, conteúdo de livro, usuários, gabaritos ou aprovação automática. **Não cumpre o gate de acervo publicado** até verificação independente, expansão editorial e validação de cobertura.
+
+## Forma autoral ITA (2027, primeira fase)
+
+Além dos três rascunhos históricos preservados, o seed curricular cria
+três candidatos de edição explícita (ENEM 2026, ITA 2027 fases 1 e 2).
+O catálogo atual do INEP (18/09/2026) continua a apontar a matriz de
+referência; no ITA, os itens numerados de Matemática, Física e Química
+do Anexo D foram confrontados com os códigos Atlas. O cabeçalho
+divergente do Anexo D e as retificações continuam sinalizados para
+revisão independente. Não são seis processos seletivos: são duas
+famílias, com três escopos por versão candidata.
+
+O lote `objetivas-ita-fase1.ts` tem 48 itens originais, 12 de cada
+disciplina, cinco alternativas, soluções e justificativas. Os textos
+em inglês são autorais sobre tópicos apoiados em NASA, USGS e NOAA;
+não são excertos de cadernos oficiais. OpenStax é referenciado por
+link conceitual; não há redistribuição do texto dos livros.
+A dificuldade e o nível são propostas, não equivalência comprovada
+à seleção real. O lote é suficiente para uma primeira forma de
+48 itens, não para uma segunda tentativa inédita nem para toda a
+cobertura pedagógica.
+
+Após `seed:curriculum` e `seed:objectives`, execute
+`pnpm --filter @atlas/db seed:exams` com o editor real configurado.
+Isso cria **um rascunho** de blueprint com 48 quotas agregadas por
+skill e dificuldade (soma 48), sem publicar nada. O revisor humano
+precisa publicar a matriz exata, aprovar as questões e publicar o
+blueprint. O banco e o serviço rejeitam publicação incompleta.
+A seed é idempotente e não sobrescreve correções publicadas.

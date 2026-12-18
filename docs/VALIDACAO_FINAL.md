@@ -449,3 +449,19 @@ do browser encontrou wrapper Chromium sem binário; repetição com
 Chromium real instalado passou. [Log](evidencias/institutional-format/checks.log.txt).
 C01, C04 e C06 ainda não aprovados: pool real insuficiente,
 revisão editorial e outros formatos necessários.
+
+### Forma autoral completa ITA e candidatos de edição
+
+CI do commit a9afbb0ff78785ef75b7479344812efdd6b9bd91:
+[50206916722](https://github.com/vinicius-sx-dev/ATLAS/actions/runs/50206916722),
+success. Seed adiciona 48 questões de reserva autorais (total 200
+objetivas), 3 matrizes candidatas de edição explícita além das 3
+candidatas históricas, e 1 blueprint completo ITA em rascunho. O lote
+passou testes PostgreSQL 3/3: 12 itens distintos por disciplina,
+carga e replay, zero publicações pelo seed; publicação exclusivamente
+no banco de teste descartável e execução real de uma forma de 48
+itens, sem exposição de chave ativa; score e contagens reconciliados.
+[Log](evidencias/ita-authored/seed-db.log.txt). Não constitui revisão
+humana independente nem validação de dificuldade. Não há corpus
+suficiente para segunda forma independente, ENEM completo, nem
+todas as habilidades. C01/C04/C06 permanecem reprovados.

@@ -1,3 +1,6 @@
+import {matrixAction} from "../../apps/api/matrix-editorial.ts";
+import {blueprintAction,startExam,updateExam} from "../../apps/api/exams.ts";
+import {seedExams} from "./seed-exams.ts";
 import {publishDiagnosticItem} from "../../apps/api/diagnostics.ts";
 import {contentAudit} from "./content-audit.ts";
 import {saveEditorial,editorialAction,readEditorial} from "../../apps/api/editorial.ts";
@@ -28,18 +31,18 @@ test('official-source curriculum drafts load idempotently with distinct phases a
   await assert.rejects(seedCurriculum(pool,author),/Verified editorial author/);
   await pool.query("INSERT INTO atlas_user(email,password_hash,verified_at,role) VALUES($1,'fixture-only',now(),'editor')",[author]);
   const first=await seedCurriculum(pool,author);
-  assert.deepEqual(first,{created:3,matrices:3,publishedBySeed:0});
+  assert.deepEqual(first,{created:6,matrices:6,publishedBySeed:0});
   const counts=await pool.query(`SELECT m.objective,m.phase,count(ms.skill_id)::int AS skills FROM curriculum_matrix m JOIN curriculum_matrix_skill ms ON ms.matrix_id=m.id GROUP BY m.id ORDER BY m.phase`);
-  assert.equal(counts.rows.length,3);
+  assert.equal(counts.rows.length,6);
   assert.equal(counts.rows.find(r=>r.objective==='ENEM').skills,120);
   assert.equal(counts.rows.find(r=>r.phase==='Primeira fase').skills,49);
   assert.equal(counts.rows.find(r=>r.phase==='Segunda fase').skills,55);
   assert.equal((await pool.query("SELECT count(*)::int AS count FROM curriculum_matrix WHERE published_at IS NOT NULL")).rows[0].count,0);
-  assert.equal((await pool.query("SELECT count(*)::int AS count FROM curriculum_matrix_editorial WHERE state='draft'")).rows[0].count,3);
+  assert.equal((await pool.query("SELECT count(*)::int AS count FROM curriculum_matrix_editorial WHERE state='draft'")).rows[0].count,6);
   assert.equal((await pool.query(`SELECT count(*)::int AS count FROM curriculum_matrix_skill ms JOIN curriculum_matrix m ON m.id=ms.matrix_id JOIN curriculum_skill s ON s.id=ms.skill_id WHERE (m.objective='ITA' AND s.subject='Biologia') OR (m.objective='ENEM' AND s.subject='Computação')`)).rows[0].count,0);
   assert.equal((await pool.query('SELECT count(*)::int AS count FROM curriculum_skill')).rows[0].count,new Set(seedMatrices.flatMap(m=>m.skills.map(s=>s.code))).size);
   const replay=await seedCurriculum(pool,author);
-  assert.deepEqual(replay,{created:0,matrices:3,publishedBySeed:0});
+  assert.deepEqual(replay,{created:0,matrices:6,publishedBySeed:0});
   assert.deepEqual((await pool.query(`SELECT m.objective,m.phase,count(ms.skill_id)::int AS skills FROM curriculum_matrix m JOIN curriculum_matrix_skill ms ON ms.matrix_id=m.id GROUP BY m.id ORDER BY m.phase`)).rows,counts.rows);
   assert.deepEqual(await seedContent(pool,author),{created:39,materials:39,publishedBySeed:0});
   assert.deepEqual(await seedContent(pool,author),{created:0,materials:39,publishedBySeed:0});
@@ -49,12 +52,18 @@ test('official-source curriculum drafts load idempotently with distinct phases a
   assert.deepEqual(await seedFlashcards(pool,author),{created:0,cards:30,publishedBySeed:0});
   assert.equal((await pool.query("SELECT count(*)::int n FROM flashcard WHERE published_at IS NOT NULL")).rows[0].n,0);
   assert.equal((await pool.query("SELECT count(*)::int n FROM editorial_entry WHERE assessment_purpose='independent_reasoning'")).rows[0].n,16);
-  assert.deepEqual(await seedObjectives(pool,author),{created:152,items:152,publishedBySeed:0});
-  assert.deepEqual(await seedObjectives(pool,author),{created:0,items:152,publishedBySeed:0});
+  assert.deepEqual(await seedObjectives(pool,author),{created:200,items:200,publishedBySeed:0});
+  assert.deepEqual(await seedObjectives(pool,author),{created:0,items:200,publishedBySeed:0});
   assert.equal((await pool.query("SELECT count(*)::int n FROM diagnostic_item WHERE published_at IS NOT NULL")).rows[0].n,0);
-  const objectiveCounts=await pool.query("SELECT s.code,i.purpose,count(*)::int n,count(DISTINCT i.family)::int families FROM diagnostic_item i JOIN curriculum_skill s ON s.id=i.skill_id GROUP BY s.code,i.purpose ORDER BY s.code,i.purpose");
+  const objectiveCounts=await pool.query("SELECT s.code,i.purpose,count(*)::int n,count(DISTINCT i.family)::int families FROM diagnostic_item i JOIN curriculum_skill s ON s.id=i.skill_id WHERE cardinality(i.options)=4 GROUP BY s.code,i.purpose ORDER BY s.code,i.purpose");
   assert.equal(objectiveCounts.rowCount,24);
   for(const row of objectiveCounts.rows){assert.equal(row.n,["simulation","diagnostic"].includes(row.purpose)?3:8);assert.equal(row.families,row.n);}
+  const full=await pool.query("SELECT s.subject,count(*)::int n,count(DISTINCT i.family)::int families FROM diagnostic_item i JOIN curriculum_skill s ON s.id=i.skill_id WHERE i.purpose='simulation' AND cardinality(i.options)=5 GROUP BY s.subject ORDER BY s.subject");
+  assert.equal(full.rowCount,4);assert.ok(full.rows.every(r=>r.n===12&&r.families===12));
+  assert.deepEqual(await seedExams(pool,author),{created:1,blueprints:1,publishedBySeed:0});
+  assert.deepEqual(await seedExams(pool,author),{created:0,blueprints:1,publishedBySeed:0});
+  assert.equal((await pool.query("SELECT count(*)::int n FROM exam_blueprint WHERE published_at IS NOT NULL")).rows[0].n,0);
+  assert.equal((await pool.query("SELECT sum(quantity)::int n FROM exam_blueprint_quota")).rows[0].n,48);
   const rubrics=await pool.query("SELECT b.entry_id,sum(b.points)::int total FROM editorial_block b WHERE b.kind='rubric' GROUP BY b.entry_id");
   assert.equal(rubrics.rowCount,25);assert.ok(rubrics.rows.every(r=>r.total===100));
   // Only in this disposable test database: exercise the real editorial transition.
@@ -87,6 +96,26 @@ test('official-source curriculum drafts load idempotently with distinct phases a
   audited=await contentAudit(pool);
   assert.equal(audited.metrics.find(m=>m.metric==="advanced_military_questions_verified")?.actual,1);
   assert.equal(audited.releaseApproved,false);
+  // Exercise the actual 48 authored questions with test identities in this
+  // disposable database only; this is not independent pedagogical approval.
+  const {rows:[ita]}=await pool.query("SELECT id FROM curriculum_matrix WHERE objective='ITA' AND edition='2027' AND phase='Primeira fase'");
+  await matrixAction(pool,owner,ita.id,"submit");
+  await matrixAction(pool,reviewer,ita.id,"publish");
+  const {rows:simItems}=await pool.query("SELECT id FROM diagnostic_item WHERE family LIKE 'ita-phase1-%'");
+  assert.equal(simItems.length,48);
+  for(const item of simItems)await publishDiagnosticItem(pool,reviewer,item.id);
+  const {rows:[blueprint]}=await pool.query("SELECT id FROM exam_blueprint WHERE format_policy='ita-2027-phase1'");
+  await blueprintAction(pool,reviewer,blueprint.id,"publish");
+  const {rows:[student]}=await pool.query("INSERT INTO atlas_user(email,password_hash,verified_at,role) VALUES('seed-student@example.test','fixture-only',now(),'student') RETURNING id");
+  const {rows:[goal]}=await pool.query("INSERT INTO student_goal(user_id,matrix_id,target_date) VALUES($1,$2,current_date+30) RETURNING id",[student.id,ita.id]);
+  await pool.query("INSERT INTO student_goal_skill(goal_id,matrix_id,skill_id) SELECT $1,$2,skill_id FROM curriculum_matrix_skill WHERE matrix_id=$2",[goal.id,ita.id]);
+  const started=await startExam(pool,student.id,{goal:goal.id,blueprint:blueprint.id,request:randomUUID()});
+  assert.equal(started.items.length,48);assert.ok(started.items.every(i=>i.correct_index===null&&i.options.length===5));
+  const submitted=await updateExam(pool,student.id,{id:started.attempt.id,operation:"submit",revision:started.attempt.revision,request:randomUUID()});
+  assert.equal(submitted.result?.blank,48);assert.equal(submitted.result?.institutional?.complete,true);
+  assert.equal((await contentAudit(pool)).metrics.find(m=>m.metric==="verified_exam_blueprints")?.actual,1);
+  assert.equal((await contentAudit(pool)).releaseApproved,false);
+  console.log(JSON.stringify({event:"authored_ita_seed_form",fixtureDatabase:true,questions:48,blank:48,productionPublications:0}));
   console.log(JSON.stringify({event:'seed_draft_validation',matrixCounts:counts.rows,seedPublications:0,replay:0}));
  } finally {
   await pool?.end();
