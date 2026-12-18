@@ -1,0 +1,18 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {institutionalPolicy,matchInstitutionalFormat,institutionalResult} from "./institutional-exam.ts";
+test("official objective structures enforce edition, duration and exact section counts",()=>{
+ const p=institutionalPolicy("ita-2027-phase1")!;
+ assert.equal(institutionalPolicy("__proto__"),null);
+ assert.ok(matchInstitutionalFormat("ita-2027-phase1",p,p.seconds,p.optionCount,p.sections));
+ assert.ok(!matchInstitutionalFormat("ita-2027-phase1",{...p,edition:"2026"},p.seconds,p.optionCount,p.sections));
+ assert.ok(!matchInstitutionalFormat("ita-2027-phase1",p,p.seconds,4,p.sections));
+ assert.ok(!matchInstitutionalFormat("ita-2027-phase1",p,p.seconds,5,{...p.sections,Inglês:11}));
+ const e=institutionalPolicy("enem-2026-day2")!;
+ assert.ok(matchInstitutionalFormat("enem-2026-day2",e,e.seconds,5,e.sections));
+ assert.ok(!matchInstitutionalFormat("enem-2026-day2",e,e.seconds,5,{Matemática:90}));
+ const items=Object.entries(p.sections).flatMap(([subject,n])=>Array.from({length:n},(_,i)=>({subject,choice:subject==="Inglês"?0:i<6?0:null,correct_index:0})));
+ const result=institutionalResult("ita-2027-phase1",items)!;
+ assert.equal(result.itaIndicativeMean,5);assert.ok(result.complete);assert.equal(result.sections[3].correct,12);
+ assert.equal(institutionalResult("ita-2027-phase1",items.slice(1))!.itaIndicativeMean,null);
+});

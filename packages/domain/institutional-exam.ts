@@ -1,0 +1,41 @@
+/** Official structure only. No copied exam questions, admissions prediction,
+ * official TRI or assertion of empirical equivalence in difficulty. */
+export const institutionalObjectiveFormats={
+ "ita-2027-phase1":{
+  objective:"ITA",edition:"2027",phase:"Primeira fase",seconds:18000,optionCount:5,
+  sections:{"Matemática":12,"Física":12,"Química":12,"Inglês":12},
+  source:"https://www.vestibular.ita.br/instrucoes/edital_2027.pdf",
+  locator:"4.1.2, 4.2.1, 4.6.5",
+  confirmation:"https://vestibular.ita.br/provas/gabarito_2027.pdf",
+  checked:"2026-12-17",
+  scoring:"Média orientativa: acertos de Matemática, Física e Química / 36 × 10. Inglês reportado separadamente."
+ },
+ "enem-2026-day2":{
+  objective:"ENEM",edition:"2026",phase:"Prova objetiva — matriz de referência",seconds:18000,optionCount:5,
+  sections:{"Ciências da Natureza":45,"Matemática":45},
+  source:"https://www.gov.br/inep/pt-br/acesso-a-informacao/perguntas-frequentes/exame-nacional-do-ensino-medio-enem/no-dia-do-exame-orientacoes/em-que-horario-serao-aplicadas",
+  locator:"Segundo dia",
+  confirmation:"https://www.gov.br/inep/pt-br/centrais-de-conteudo/noticias/enem/enem-2026-segundo-dia-de-prova-chega-ao-fim-neste-domingo-15-1/",
+  checked:"2026-12-17",
+  scoring:"Acertos por área; não estima TRI oficial."
+ }
+} as const;
+export type InstitutionalFormat=keyof typeof institutionalObjectiveFormats;
+export function institutionalPolicy(value:unknown){
+ return typeof value==="string"&&Object.hasOwn(institutionalObjectiveFormats,value)?institutionalObjectiveFormats[value as InstitutionalFormat]:null;
+}
+export function matchInstitutionalFormat(key:unknown,matrix:{objective:string;edition:string;phase:string},duration:number,options:number,counts:Record<string,number>){
+ const p=institutionalPolicy(key);
+ return !!p&&matrix.objective===p.objective&&matrix.edition===p.edition&&matrix.phase===p.phase&&duration===p.seconds&&options===p.optionCount
+  &&Object.keys(counts).length===Object.keys(p.sections).length&&Object.entries(p.sections).every(([s,n])=>counts[s]===n);
+}
+export function institutionalResult(key:unknown,items:{subject:string;choice:number|null;correct_index:number}[]){
+ const p=institutionalPolicy(key);
+ if(!p)return null;
+ const sections=Object.entries(p.sections).map(([subject,total])=>{
+  const rows=items.filter(i=>i.subject===subject);
+  return {subject,total,correct:rows.filter(i=>i.choice!==null&&i.choice===i.correct_index).length,blank:rows.filter(i=>i.choice===null).length};
+ });
+ const complete=sections.every(s=>items.filter(i=>i.subject===s.subject).length===s.total)&&items.length===sections.reduce((n,s)=>n+s.total,0);
+ return {sections,complete,scoring:p.scoring,itaIndicativeMean:key==="ita-2027-phase1"&&complete?sections.filter(s=>s.subject!=="Inglês").reduce((n,s)=>n+s.correct,0)*10/36:null};
+}

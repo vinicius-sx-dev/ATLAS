@@ -114,6 +114,15 @@ export async function contentAudit(pool:Pool){
     skillsWithLesson:eligibleSkills.filter(s=>s.lessons>0).length,skillsWithOperationalPools:eligibleSkills.filter(s=>s.deficits.length===0).length,
     independentQuestionGroups:normalized.groups.filter(g=>g.some(i=>members.has(i.skill_id))).length};
   });
+  const {rows:[verified]}=await c.query(`SELECT count(DISTINCT b.format_policy)::int n
+    FROM exam_blueprint b JOIN curriculum_matrix m ON m.id=b.matrix_id
+    JOIN curriculum_matrix_editorial w ON w.matrix_id=m.id JOIN curriculum_source src ON src.id=m.source_id
+    WHERE b.kind='institutional_full_objective' AND b.published_at IS NOT NULL AND b.retired_at IS NULL
+    AND b.reviewer_id IS NOT NULL AND b.author_id<>b.reviewer_id
+    AND m.published_at IS NOT NULL AND m.retired_at IS NULL AND w.state='published' AND w.author_id<>w.reviewer_id
+    AND b.source_url !~* '^https://([^/]*\\.)?(example\\.(com|org|net|test)|localhost)([:/]|$)'
+    AND src.url !~* '^https://([^/]*\\.)?(example\\.(com|org|net|test)|localhost)([:/]|$)'
+    AND b.rights_note !~* '(unknown|desconhecid|fixture|lorem ipsum)' AND src.rights_note !~* '(unknown|desconhecid|fixture|lorem ipsum)'`);
   const metrics=[
    {metric:"published_canonical_skills",actual:skills.length,target:150},
    {metric:"reviewed_lesson_candidates",actual:usableLessons.length,target:100},
@@ -125,8 +134,8 @@ export async function contentAudit(pool:Pool){
    {metric:"licensed_diagrams_verified",actual:mediaCounts.diagram,target:20},
    {metric:"licensed_videos_verified",actual:mediaCounts.video,target:10},
    {metric:"licensed_readings_verified",actual:mediaCounts.reading,target:10},
-   {metric:"verified_process_families",actual:null,target:20},
-   {metric:"verified_exam_blueprints",actual:null,target:12},
+   {metric:"verified_process_families",actual:new Set(matrixMembership.map(m=>m.objective)).size,target:20},
+   {metric:"verified_exam_blueprints",actual:verified.n,target:12},
    {metric:"authorized_historical_exams",actual:null,target:3},
    {metric:"reviewed_external_resources_verified",actual:reviewedResources,target:30}
   ].map(m=>({...m,minimumReached:m.actual!==null&&m.actual>=m.target}));

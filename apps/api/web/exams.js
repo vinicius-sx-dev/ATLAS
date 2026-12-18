@@ -7,7 +7,7 @@ async function request(path,body){
 }
 const status=t=>el('status').textContent=t;
 const button=(label,action)=>{let b=node('button',label);b.type='button';b.onclick=action;return b;};
-const labelKind=k=>k==='institutional_partial_objective'?'Treino parcial por instituição, não réplica oficial':'Simulado objetivo personalizado';
+const labelKind=k=>k==='institutional_full_objective'?'Formato institucional completo (questões autorais, sem equivalência psicométrica)':k==='institutional_partial_objective'?'Treino parcial por instituição, não réplica oficial':'Simulado objetivo personalizado';
 function message(e){return ({EXAM_QUOTA_UNAVAILABLE:'O acervo não possui famílias inéditas suficientes para este simulado.',EXAM_ALREADY_ACTIVE:'Há uma prova ativa. Retome pelo histórico.',STALE_EXAM:'A prova foi alterada em outra aba; recarregue para conferir.',BLUEPRINT_OUTSIDE_GOAL_OR_UNAVAILABLE:'Simulado indisponível para este objetivo.',EXAM_DURATION_INSUFFICIENT:'Não há uma composição viável no tempo previsto.'})[e.message]??e.message;}
 async function catalog(){
  if(busy||pending)return;state=null;el('workspace').hidden=true;el('catalog').hidden=false;
@@ -31,7 +31,7 @@ function paint(data){
  state=data;deadline=performance.now()+data.attempt.remainingSeconds*1000;history.replaceState(null,'','/simulados?'+new URLSearchParams({id:data.attempt.id}));
  el('catalog').hidden=true;el('workspace').hidden=false;el('title').textContent=data.attempt.title+' · v'+data.attempt.version;el('confirmation').hidden=true;
  const done=data.attempt.status!=='active';el('result').hidden=!done;
- if(done){const r=data.result;el('result').replaceChildren(node('h3',data.attempt.status==='expired'?'Prazo encerrado':'Prova entregue'),node('p',r.correct+' acertos de '+r.total+' · '+r.wrong+' erros · '+r.blank+' em branco'),node('p','Pontuação bruta: não equivale à nota oficial ou TRI.'),node('h3','Desempenho por habilidade'));for(const s of r.skills){const p=node('p',s.title+': '+s.correct+'/'+s.total+' acertos, '+s.blank+' em branco');const meter=document.createElement('meter');meter.min=0;meter.max=s.total;meter.value=s.correct;meter.setAttribute('aria-label','Acertos em '+s.title);el('result').append(p,meter);}}
+ if(done){const r=data.result;el('result').replaceChildren(node('h3',data.attempt.status==='expired'?'Prazo encerrado':'Prova entregue'),node('p',r.correct+' acertos de '+r.total+' · '+r.wrong+' erros · '+r.blank+' em branco'),node('p','Pontuação bruta: não equivale à nota oficial ou TRI.'),node('h3','Desempenho por habilidade'));if(r.institutional){el('result').append(node('h3','Resultado por área'),node('p',r.institutional.scoring));for(const s of r.institutional.sections)el('result').append(node('p',s.subject+': '+s.correct+'/'+s.total+' acertos · '+s.blank+' em branco'));if(r.institutional.itaIndicativeMean!==null)el('result').append(node('p','Média orientativa ITA: '+r.institutional.itaIndicativeMean.toLocaleString('pt-BR',{maximumFractionDigits:2})));}for(const s of r.skills){const p=node('p',s.title+': '+s.correct+'/'+s.total+' acertos, '+s.blank+' em branco');const meter=document.createElement('meter');meter.min=0;meter.max=s.total;meter.value=s.correct;meter.setAttribute('aria-label','Acertos em '+s.title);el('result').append(p,meter);}}
  question();controls();tick();
 }
 function question(){

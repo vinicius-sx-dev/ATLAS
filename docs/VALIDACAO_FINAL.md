@@ -430,3 +430,22 @@ Total de rascunhos sem publicação automática: 152 questões objetivas,
 TypeScript validado localmente; execução de regressão PostgreSQL/navegador
 do novo lote delegada ao workflow remoto, ainda sem resultado no momento
 deste registro. C01, C04 e C06 não aprovados.
+
+### Formatos institucionais objetivos completos
+
+CI do SHA c2a2c1934a4ad47d9f8b1dedb7ea48c14d7d0241:
+[50205567823](https://github.com/vinicius-sx-dev/ATLAS/actions/runs/50205567823),
+success. Migration 0038 e CMS permitem os formatos objetivos completos por
+edição ITA 2027 (primeira fase) e ENEM 2026 (segundo dia), com quotas
+por disciplina/área, cinco alternativas, 300 minutos, fonte oficial,
+validação do serviço e do banco, e resultado por área. ITA: média
+orientativa sem Inglês, não nota oficial. O auditor separa formatos
+completos de parciais e deduplica políticas. Teste com banco
+PostgreSQL 17.5 limpo e Chromium 133 real: 6/6, incluindo 48 itens
+exclusivamente fixtures, rejeição de quotas incorretas, revisão
+independente no CMS, proteção de gabarito, autosave desktop/mobile,
+entrega, cálculo e exclusão do inventário editorial. Primeira tentativa
+do browser encontrou wrapper Chromium sem binário; repetição com
+Chromium real instalado passou. [Log](evidencias/institutional-format/checks.log.txt).
+C01, C04 e C06 ainda não aprovados: pool real insuficiente,
+revisão editorial e outros formatos necessários.

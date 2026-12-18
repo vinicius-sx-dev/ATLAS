@@ -1,14 +1,15 @@
 import {createHash,randomUUID} from "node:crypto";
 import type {Pool,PoolClient} from "pg";
 import {composeExam,type Quota,type ExamCandidate} from "../../packages/domain/exam.ts";
+import {institutionalPolicy,matchInstitutionalFormat,institutionalResult} from "../../packages/domain/institutional-exam.ts";
 import {EditorialDenied} from "./editorial.ts";
 export class ExamConflict extends Error {}
 type Actor={id:string;role:string};
-type Kind="personalized_objective"|"institutional_partial_objective";
+type Kind="personalized_objective"|"institutional_partial_objective"|"institutional_full_objective";
 const hash=(input:unknown)=>createHash("sha256").update(JSON.stringify(input)).digest("hex");
 const time=(clock:Date|(()=>Date))=>typeof clock==="function"?clock():clock;
 const uuid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
-type Blueprint={id:string;matrix_id:string;title:string;version:number;kind:Kind;duration_seconds:number;option_count:number;author_id:string;published_at:Date|null;retired_at:Date|null};
+type Blueprint={id:string;matrix_id:string;title:string;version:number;kind:Kind;format_policy:string|null;duration_seconds:number;option_count:number;author_id:string;published_at:Date|null;retired_at:Date|null};
 type Item=ExamCandidate&{prompt:string;options:string[];correct_index:number;source_url:string;rights:string;solution:string|null};
 type Attempt={id:string;user_id:string;goal_id:string;blueprint_id:string;status:string;revision:number;started_at:Date;deadline_at:Date;finished_at:Date|null;form_sha256:string};
 async function transaction<T>(pool:Pool,run:(c:PoolClient)=>Promise<T>){
@@ -34,19 +35,36 @@ async function select(c:PoolClient,b:Blueprint,user:string|null,seed:string){
  const form=composeExam(q,items);
  if(!form?.length)throw new ExamConflict("EXAM_QUOTA_UNAVAILABLE");
  if(form.reduce((sum,i)=>sum+i.expected_seconds,0)>b.duration_seconds)throw new ExamConflict("EXAM_DURATION_INSUFFICIENT");
+ const policy=institutionalPolicy(b.format_policy);
+ if(policy){
+  const {rows}=await c.query<{id:string;subject:string}>("SELECT id,subject FROM curriculum_skill WHERE id=ANY($1::uuid[])",[form.map(i=>i.skill_id)]);
+  const subject=new Map(rows.map(s=>[s.id,s.subject]));
+  const order=Object.keys(policy.sections);
+  form.sort((a,b)=>order.indexOf(subject.get(a.skill_id)!)-order.indexOf(subject.get(b.skill_id)!));
+ }
  return form;
 }
-export async function draftBlueprint(pool:Pool,actor:Actor,input:{matrix:string;title:string;kind:string;duration:number;optionCount?:number;source:string;rights:string;scope:string;quotas:Quota[]}){
+export async function draftBlueprint(pool:Pool,actor:Actor,input:{matrix:string;title:string;kind:string;duration:number;optionCount?:number;formatPolicy?:string;source:string;rights:string;scope:string;quotas:Quota[]}){
  if(!["editor","admin"].includes(actor.role))throw new EditorialDenied();
  const url=URL.parse(input.source);
- if(!uuid.test(input.matrix)||!input.title.trim()||input.title.length>160||!["personalized_objective","institutional_partial_objective"].includes(input.kind)||!Number.isInteger(input.duration)||input.duration<300||input.duration>21600||![4,5].includes(input.optionCount??4)||!url||url.protocol!=="https:"||url.username||url.password||input.source.length>2048||input.rights.trim().length<8||input.rights.length>1000||input.scope.trim().length<20||input.scope.length>2000||!input.quotas.length||input.quotas.length>180||input.quotas.some(q=>!uuid.test(q.skill_id)||![1,2,3].includes(q.difficulty)||!Number.isInteger(q.quantity)||q.quantity<1||q.quantity>40)||new Set(input.quotas.map(q=>q.skill_id+":"+q.difficulty)).size!==input.quotas.length||input.quotas.reduce((n,q)=>n+q.quantity,0)>180)throw new RangeError("INVALID_EXAM_BLUEPRINT");
+ if(!uuid.test(input.matrix)||!input.title.trim()||input.title.length>160||!["personalized_objective","institutional_partial_objective","institutional_full_objective"].includes(input.kind)||!Number.isInteger(input.duration)||input.duration<300||input.duration>21600||![4,5].includes(input.optionCount??4)||!url||url.protocol!=="https:"||url.username||url.password||input.source.length>2048||input.rights.trim().length<8||input.rights.length>1000||input.scope.trim().length<20||input.scope.length>2000||!input.quotas.length||input.quotas.length>180||input.quotas.some(q=>!uuid.test(q.skill_id)||![1,2,3].includes(q.difficulty)||!Number.isInteger(q.quantity)||q.quantity<1||q.quantity>40)||new Set(input.quotas.map(q=>q.skill_id+":"+q.difficulty)).size!==input.quotas.length||input.quotas.reduce((n,q)=>n+q.quantity,0)>180)throw new RangeError("INVALID_EXAM_BLUEPRINT");
+ const policy=institutionalPolicy(input.formatPolicy);
+ if((input.kind==="institutional_full_objective")!==!!policy||(input.kind!=="institutional_full_objective"&&input.formatPolicy)||policy&&url.href!==policy.source)throw new RangeError("INVALID_INSTITUTIONAL_FORMAT");
  return transaction(pool,async c=>{
   await c.query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))",[JSON.stringify([input.matrix,input.title.trim()])]); // stable lock per blueprint series
-  if(!(await c.query("SELECT 1 FROM curriculum_matrix WHERE id=$1 AND published_at IS NOT NULL AND retired_at IS NULL",[input.matrix])).rowCount)throw new ExamConflict("MATRIX_UNAVAILABLE");
+  const {rows:[matrix]}=await c.query("SELECT objective,edition,phase FROM curriculum_matrix WHERE id=$1 AND published_at IS NOT NULL AND retired_at IS NULL",[input.matrix]);
+  if(!matrix)throw new ExamConflict("MATRIX_UNAVAILABLE");
   const distinct=[...new Set(input.quotas.map(q=>q.skill_id))];
-  if((await c.query("SELECT skill_id FROM curriculum_matrix_skill WHERE matrix_id=$1 AND skill_id=ANY($2::uuid[])",[input.matrix,distinct])).rowCount!==distinct.length)throw new ExamConflict("EXAM_QUOTA_OUTSIDE_MATRIX");
-  const {rows:[b]}=await c.query(`INSERT INTO exam_blueprint(matrix_id,title,version,kind,duration_seconds,source_url,rights_note,scope_note,author_id,option_count)
-  SELECT $1,$2,coalesce(max(version),0)+1,$3,$4,$5,$6,$7,$8,$9 FROM exam_blueprint WHERE matrix_id=$1 AND title=$2 RETURNING id,version`,[input.matrix,input.title.trim(),input.kind,input.duration,url.href,input.rights.trim(),input.scope.trim(),actor.id,input.optionCount??4]);
+  const {rows:members}=await c.query<{skill_id:string;subject:string}>("SELECT ms.skill_id,s.subject FROM curriculum_matrix_skill ms JOIN curriculum_skill s ON s.id=ms.skill_id WHERE matrix_id=$1 AND skill_id=ANY($2::uuid[])",[input.matrix,distinct]);
+  if(members.length!==distinct.length)throw new ExamConflict("EXAM_QUOTA_OUTSIDE_MATRIX");
+  if(policy){
+   const subjects=new Map(members.map(s=>[s.skill_id,s.subject])),counts:Record<string,number>=Object.create(null);
+   for(const q of input.quotas){const subject=subjects.get(q.skill_id)!;counts[subject]=(counts[subject]??0)+q.quantity;}
+   if(!matchInstitutionalFormat(input.formatPolicy,matrix,input.duration,input.optionCount??4,counts))throw new ExamConflict("INSTITUTIONAL_FORMAT_MISMATCH");
+   if(!(await c.query("SELECT 1 FROM curriculum_matrix_editorial WHERE matrix_id=$1 AND state='published' AND author_id IS NOT NULL AND reviewer_id<>author_id",[input.matrix])).rowCount)throw new ExamConflict("INSTITUTIONAL_MATRIX_REVIEW_REQUIRED");
+  }
+  const {rows:[b]}=await c.query(`INSERT INTO exam_blueprint(matrix_id,title,version,kind,duration_seconds,source_url,rights_note,scope_note,author_id,option_count,format_policy)
+  SELECT $1,$2,coalesce(max(version),0)+1,$3,$4,$5,$6,$7,$8,$9,$10 FROM exam_blueprint WHERE matrix_id=$1 AND title=$2 RETURNING id,version`,[input.matrix,input.title.trim(),input.kind,input.duration,url.href,input.rights.trim(),input.scope.trim(),actor.id,input.optionCount??4,input.formatPolicy??null]);
   for(const q of input.quotas)await c.query("INSERT INTO exam_blueprint_quota VALUES($1,$2,$3,$4,$5)",[b.id,input.matrix,q.skill_id,q.difficulty,q.quantity]);
   return b;
  });
@@ -69,6 +87,11 @@ export async function blueprintAction(pool:Pool,actor:Actor,id:string,operation:
    if(b.author_id===actor.id)throw new EditorialDenied();
    if(b.published_at||b.retired_at)throw new ExamConflict("BLUEPRINT_UNAVAILABLE");
    if((await c.query("SELECT 1 FROM exam_blueprint WHERE matrix_id=$1 AND title=$2 AND version>$3 AND published_at IS NOT NULL",[b.matrix_id,b.title,b.version])).rowCount)throw new ExamConflict("NEWER_BLUEPRINT_PUBLISHED");
+   if(b.format_policy){
+    const {rows:[matrix]}=await c.query("SELECT objective,edition,phase FROM curriculum_matrix WHERE id=$1 AND published_at IS NOT NULL AND retired_at IS NULL",[b.matrix_id]);
+    const {rows:totals}=await c.query("SELECT s.subject,sum(q.quantity)::int n FROM exam_blueprint_quota q JOIN curriculum_skill s ON s.id=q.skill_id WHERE q.blueprint_id=$1 GROUP BY s.subject",[b.id]);
+    if(!matrix||!matchInstitutionalFormat(b.format_policy,matrix,b.duration_seconds,b.option_count,Object.fromEntries(totals.map(r=>[r.subject,r.n]))))throw new ExamConflict("INSTITUTIONAL_FORMAT_MISMATCH");
+   }
    await select(c,b,null,"editorial-check");
    await c.query("UPDATE exam_blueprint SET retired_at=now() WHERE matrix_id=$1 AND title=$2 AND published_at IS NOT NULL AND retired_at IS NULL",[b.matrix_id,b.title]);
    await c.query("UPDATE exam_blueprint SET published_at=now(),reviewer_id=$2 WHERE id=$1",[id,actor.id]);
@@ -92,10 +115,10 @@ async function lockUser(c:PoolClient,user:string){
  if(!(await c.query("SELECT id FROM atlas_user WHERE id=$1 AND role='student' AND verified_at IS NOT NULL FOR UPDATE",[user])).rowCount)throw new EditorialDenied();
 }
 async function view(c:PoolClient,user:string,id:string,now:Date){
- const {rows:[a]}=await c.query("SELECT a.*,b.title,b.version,b.kind FROM exam_attempt a JOIN exam_blueprint b ON b.id=a.blueprint_id WHERE a.id=$1 AND a.user_id=$2",[id,user]);
+ const {rows:[a]}=await c.query("SELECT a.*,b.title,b.version,b.kind,b.format_policy FROM exam_attempt a JOIN exam_blueprint b ON b.id=a.blueprint_id WHERE a.id=$1 AND a.user_id=$2",[id,user]);
  if(!a)throw new EditorialDenied();
  const finished=a.status!=="active";
- const {rows:items}=await c.query(`SELECT position,skill_id,s.title AS skill,difficulty,prompt,options,choice,flagged,expected_seconds,
+ const {rows:items}=await c.query(`SELECT position,skill_id,s.title AS skill,s.subject,difficulty,prompt,options,choice,flagged,expected_seconds,
  CASE WHEN $2 THEN correct_index ELSE NULL END AS correct_index,
  CASE WHEN $2 THEN source_url ELSE NULL END AS source_url,
  CASE WHEN $2 THEN rights ELSE NULL END AS rights,CASE WHEN $2 THEN solution ELSE NULL END AS solution
@@ -105,15 +128,16 @@ async function view(c:PoolClient,user:string,id:string,now:Date){
   wrong:items.filter(i=>i.choice!==null&&i.choice!==i.correct_index).length,
   blank:items.filter(i=>i.choice===null).length,
   total:items.length,
+  institutional:institutionalResult(a.format_policy,items),
   skills:[...new Set(items.map(i=>i.skill_id))].map(id=>{const rows=items.filter(i=>i.skill_id===id);return {id,title:rows[0].skill,total:rows.length,correct:rows.filter(i=>i.choice===i.correct_index&&i.choice!==null).length,blank:rows.filter(i=>i.choice===null).length};})
  }:null;
- return {attempt:{id:a.id,title:a.title,version:a.version,kind:a.kind,goal:a.goal_id,status:a.status,revision:a.revision,startedAt:a.started_at,deadlineAt:a.deadline_at,finishedAt:a.finished_at,remainingSeconds:Math.max(0,Math.ceil((a.deadline_at.getTime()-now.getTime())/1000)),formHash:finished?a.form_sha256:null},items,result};
+ return {attempt:{id:a.id,title:a.title,version:a.version,kind:a.kind,formatPolicy:a.format_policy,goal:a.goal_id,status:a.status,revision:a.revision,startedAt:a.started_at,deadlineAt:a.deadline_at,finishedAt:a.finished_at,remainingSeconds:Math.max(0,Math.ceil((a.deadline_at.getTime()-now.getTime())/1000)),formHash:finished?a.form_sha256:null},items,result};
 }
 export async function examCatalog(pool:Pool,user:string,goal:string,clock:Date|(()=>Date)=()=>new Date()){
  return transaction(pool,async c=>{
   await lockUser(c,user);const now=time(clock);await active(c,user,now);
   if(!(await c.query("SELECT 1 FROM student_goal WHERE id=$1 AND user_id=$2",[goal,user])).rowCount)throw new EditorialDenied();
-  const {rows:blueprints}=await c.query(`SELECT b.id,b.title,b.version,b.kind,b.duration_seconds,b.option_count,b.scope_note,b.source_url,
+  const {rows:blueprints}=await c.query(`SELECT b.id,b.title,b.version,b.kind,b.format_policy,b.duration_seconds,b.option_count,b.scope_note,b.source_url,
    (SELECT sum(quantity)::int FROM exam_blueprint_quota WHERE blueprint_id=b.id) AS questions,
    NOT EXISTS(SELECT 1 FROM exam_blueprint_quota q WHERE q.blueprint_id=b.id AND NOT EXISTS(SELECT 1 FROM student_goal_skill s WHERE s.goal_id=g.id AND s.skill_id=q.skill_id)) AS in_scope
    FROM exam_blueprint b JOIN student_goal g ON g.matrix_id=b.matrix_id WHERE g.id=$1 AND b.published_at IS NOT NULL AND b.retired_at IS NULL ORDER BY b.title,b.version`,[goal]);

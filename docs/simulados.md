@@ -43,3 +43,28 @@ snapshot imutável, ausência de gabarito ativo, salvamento em desktop e retomad
 em mobile, retries/revisão, expiração pelo worker, famílias não repetidas e
 conciliação de ledger. Contas/conteúdos são exclusivamente fixtures de teste
 em banco efêmero, não acervo Atlas.
+
+## Formatos objetivos completos por edição (migration 0038)
+
+O CMS agora oferece a categoria `institutional_full_objective` e as políticas
+`ita-2027-phase1` e `enem-2026-day2`, vinculadas à matriz exata revisada
+(ITA 2027 / Primeira fase; ENEM 2026 / Prova objetiva — matriz de referência).
+A primeira exige 12 questões de cada uma das quatro disciplinas, a segunda
+45 de cada uma das duas áreas; ambas exigem cinco alternativas e 300 minutos.
+O banco rejeita uma publicação com composição incorreta, inclusive por SQL
+direto; a API valida antes de gravar, e verifica novamente na publicação.
+A seleção reserva famílias, ordena por área e apresenta resultado por
+disciplina. No ITA, a média orientativa usa apenas os acertos das três
+disciplinas exatas, multiplicados por 10/36; Inglês é relatado em separado.
+Nenhuma classificação, equivalência psicométrica ou TRI oficial é inferida.
+
+Fontes consultadas em 17/12/2026:
+- ITA: [edital 2027, §§ 4.1.2, 4.2.1, 4.6.5](https://www.vestibular.ita.br/instrucoes/edital_2027.pdf), [gabarito definitivo](https://vestibular.ita.br/provas/gabarito_2027.pdf), [comunicados oficiais](https://www.vestibular.ita.br/principal.htm). O caderno 2027 não abriu na consulta; o gabarito mostra alternativa E, e a composição e o tempo constam do edital e das estatísticas. A matriz candidata ainda requer revisão integral do Anexo D.
+- INEP: [FAQ atualizado em 22/05/2026](https://www.gov.br/inep/pt-br/acesso-a-informacao/perguntas-frequentes/exame-nacional-do-ensino-medio-enem/no-dia-do-exame-orientacoes/em-que-horario-serao-aplicadas), [encerramento segundo dia 2026](https://www.gov.br/inep/pt-br/centrais-de-conteudo/noticias/enem/enem-2026-segundo-dia-de-prova-chega-ao-fim-neste-domingo-15-1/).
+A política versionada não é autorização de reproduzir prova histórica.
+
+A auditoria conta políticas completas com blueprint publicado, matriz e
+fonte elegíveis, sem multiplicar a mesma edição/formato por versões.
+Famílias de processos são objetivos distintos das matrizes publicadas.
+Continuam pendentes os formatos com discursivas/redação, a curadoria
+independente do banco autoral suficiente e os outros templates.

@@ -1,3 +1,4 @@
+import {institutionalObjectiveFormats} from "../../packages/domain/institutional-exam.ts";
 import {ExamConflict,examCatalog,readExam,startExam,updateExam,draftBlueprint,listBlueprints,blueprintAction} from "./exams.ts";
 import {pushConfig,savePushSubscription,removePushSubscription,removeAllPushSubscriptions} from "./review-push.ts";
 import {researchPreference} from "./research-preference.ts";
@@ -357,7 +358,7 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
       }
       if(request.method==="GET"&&url.pathname==="/api/v1/editorial/exams"){
         const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);
-        json(response,200,{blueprints:await listBlueprints(pool,actor)});return;
+        json(response,200,{blueprints:await listBlueprints(pool,actor),formats:institutionalObjectiveFormats});return;
       }
       if(request.method==="GET"&&url.pathname==="/api/v1/exams"){
         const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);
@@ -439,7 +440,7 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
         if(operation!=="draft")throw new HttpError(400);
         const skills=f.getAll("skill"),difficulty=f.getAll("difficulty"),quantity=f.getAll("quantity");
         if(skills.length!==difficulty.length||skills.length!==quantity.length)throw new HttpError(400);
-        json(response,201,await draftBlueprint(pool,actor,{matrix:f.get("matrix")??"",title:f.get("title")??"",kind:f.get("kind")??"",duration:Number(f.get("minutes"))*60,optionCount:f.has("optionCount")?Number(f.get("optionCount")):4,source:f.get("source")??"",rights:f.get("rights")??"",scope:f.get("scope")??"",quotas:skills.map((skill_id,i)=>({skill_id,difficulty:Number(difficulty[i]),quantity:Number(quantity[i])}))}));return;
+        json(response,201,await draftBlueprint(pool,actor,{matrix:f.get("matrix")??"",title:f.get("title")??"",kind:f.get("kind")??"",duration:Number(f.get("minutes"))*60,optionCount:f.has("optionCount")?Number(f.get("optionCount")):4,formatPolicy:f.get("formatPolicy")||undefined,source:f.get("source")??"",rights:f.get("rights")??"",scope:f.get("scope")??"",quotas:skills.map((skill_id,i)=>({skill_id,difficulty:Number(difficulty[i]),quantity:Number(quantity[i])}))}));return;
       }
       if(url.pathname==="/api/v1/exams"){
         const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);
