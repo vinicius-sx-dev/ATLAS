@@ -14,3 +14,25 @@ O seed `pnpm --filter @atlas/db seed:objectives` requer `DATABASE_URL` e `ATLAS_
 Os níveis de dificuldade são juízos editoriais iniciais; aplicação e transferência são categorizadas explicitamente. Todos entram como rascunho. O teste de seed verifica replay, autoria e zero publicação. O CMS exige solução de pelo menos 20 caracteres para novas publicações. O aluno vê a solução apenas na revisão de prática já encerrada ou após encerrar o simulado, quando o snapshot congelado é servido. Não há gabarito de prova ativa no payload.
 
 Este banco cobre duas habilidades e não oferece reserva suficiente para retentativas completas nem o volume mínimo da matriz. Expansão por habilidades, revisão científica/pedagógica independente e publicação por revisor autorizado continuam obrigatórias. Nenhum seed substitui revisão humana.
+
+## ENEM 2026 — segundo dia, forma autoral Atlas
+
+O mesmo seed inclui 90 itens originais adicionais, distribuídos em 45 de
+Matemática (30 habilidades) e 45 de Ciências da Natureza (15 Física, 15
+Química, 15 Biologia), com cinco alternativas e solução comentada. As
+cotas do blueprint de 300 minutos correspondem à estrutura de segundo
+dia descrita pelo INEP, não a uma reprodução de caderno. Referências
+conceituais: OpenStax Precalculus 2e, Introductory Statistics 2e, College
+Physics 2e, Chemistry 2e e Biology 2e (links em cada item). O banco usa
+situações hipotéticas explicitamente autorais; não introduz estatísticas
+observacionais inventadas, TRI, equivalência psicométrica ou notas de
+admissão. Dificuldade é classificação editorial provisória. Uma forma
+não garante uma segunda tentativa inédita. Total do seed: 290 objetivas.
+
+A integração com banco novo verifica os 90 itens, replay, publicação
+exclusivamente em banco descartável, ocultação de gabaritos e contagem
+por área. A regressão Chromium desktop/mobile comprova retomada do
+mesmo simulado, entrega e 88 itens em branco quando dois foram
+respondidos. Não é revisão pedagógica independente. Evidências:
+[evidencias/enem-day2/seed.log.txt](evidencias/enem-day2/seed.log.txt) e
+[evidencias/enem-day2/browser.log.txt](evidencias/enem-day2/browser.log.txt).

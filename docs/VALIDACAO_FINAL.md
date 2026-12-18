@@ -618,3 +618,19 @@ Evidências: [rebuild](evidencias/89f2d96/rebuild.log.txt),
 [hashes](evidencias/89f2d96/SHA256SUMS.txt). As capturas locais são de
 bancos efêmeros com fixtures: apenas evidência de funcionamento do
 software, não qualidade do acervo de produção.
+
+### Expansão — forma objetiva ENEM segundo dia
+
+90 novas objetivas autorais, com solução e referências científicas,
+dois setores e cinco alternativas. Total: 290 objetivas + 25 abertas
+(315 candidatos), dois blueprints candidatos, sem publicação automática.
+Teste de integração em PostgreSQL 17.5 real: 1/1; Chromium 133
+desktop/mobile: 1/1, 90 itens, dois respondidos de dispositivos
+diferentes, 88 em branco, zero erros de página, sem TRI. Ambos usam banco
+isolado e identidades de engenharia, não aprovação humana.
+[Seed](evidencias/enem-day2/seed.log.txt),
+[navegador](evidencias/enem-day2/browser.log.txt).
+C01/C04/C06 continuam reprovados; nem o volume, nem cobertura integral,
+nem as formas discursivas institucionais foram concluídos. 7/10 é a
+última avaliação global comprovada, sujeita a nova regressão integral
+deste código.
