@@ -80,8 +80,24 @@ test("ITA mixed Portuguese: shared timer, objective keys hidden, criterion discr
    assert.equal((await vote(rc,"approve")).status(),200);
    assert.equal((await vote(rc2,"reject")).status(),200);
    assert.equal((await vote(rc3,"approve")).status(),409);
-   assert.equal((await post(cc,grades,{...panel,version:"2"})).status(),200);
-   for(const ctx of [rc,rc2]){const v=await vote(ctx,"approve","2");assert.equal(v.status(),200,await v.text());}
+   const coordinatorPage=await cc.newPage();await coordinatorPage.goto(new URL("/editorial/correcao-discursiva",url).href);
+   await coordinatorPage.getByRole("button",{name:"Propor decisão colegiada"}).click();
+   for(let i=0;i<5;i++){
+    await coordinatorPage.getByLabel("Pontuação",{exact:true}).nth(i).fill("12");
+    await coordinatorPage.getByLabel("Justificativa",{exact:true}).nth(i).fill("Justificativa de engenharia "+i);
+    await coordinatorPage.locator("#answer").evaluate((e:HTMLTextAreaElement)=>{e.focus();e.setSelectionRange(0,6);});
+    await coordinatorPage.getByRole("button",{name:"Usar trecho selecionado na resposta"}).nth(i).click();
+   }
+   await coordinatorPage.getByLabel("Fundamentação colegiada").fill("Nova proposta do coordenador de engenharia após rejeição.");
+   await coordinatorPage.getByRole("button",{name:"Registrar proposta colegiada"}).click();
+   await coordinatorPage.getByText("Correção registrada.",{exact:true}).waitFor();
+   const reviewerPage=await rc.newPage();await reviewerPage.goto(new URL("/editorial/correcao-discursiva",url).href);
+   await reviewerPage.getByRole("button",{name:"Examinar proposta colegiada"}).click();
+   await reviewerPage.getByText("Proposta v2 · 6/10").waitFor();
+   await reviewerPage.getByLabel("Fundamentação colegiada").fill("Fundamentação do voto de engenharia pelo navegador.");
+   await reviewerPage.getByRole("button",{name:"Aprovar proposta colegiada"}).click();
+   await reviewerPage.getByText("Voto registrado.",{exact:true}).waitFor();
+   const v=await vote(rc2,"approve","2");assert.equal(v.status(),200,await v.text());
    assert.equal((await read()).result.score,null);
    const final=await vote(rc3,"approve","2");assert.equal(final.status(),200,await final.text());
    const done=await read();assert.equal(done.result.score,5);assert.equal(done.result.essayScore,6);assert.equal(done.result.portugueseThreshold,true);
@@ -89,9 +105,12 @@ test("ITA mixed Portuguese: shared timer, objective keys hidden, criterion discr
    assert.equal((await pool.query("SELECT count(*)::int n FROM learning_evidence_event WHERE user_id=$1 AND context='institutional_mixed'",[student])).rows[0].n,6);
    assert.equal((await pool.query("SELECT count(*)::int n FROM learning_evidence_event WHERE user_id=$1 AND context='institutional_essay'",[student])).rows[0].n,1);
    await phone.getByRole("button",{name:"Atualizar correção"}).click();await phone.getByText("Nota orientativa: 5/10").waitFor();assert.ok(await phone.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+   await page.goto(new URL("/simulados/discursivos",url).href);await page.getByRole("heading",{name:"Resultado orientativo das fases"}).waitFor();
+   await page.getByText("Português: 5/10",{exact:true}).waitFor();await page.getByText("Média das fases: Pendente",{exact:true}).waitFor();
+   const aggregate=await (await sc.request.get(new URL(ep+"?goal="+goal,url).href)).json();assert.equal(aggregate.phaseSummary.firstPhaseAttempt,null);assert.equal(aggregate.phaseSummary.indicativeOverall,null);assert.equal(aggregate.phaseSummary.secondComplete,false);
    if(process.env.ATLAS_BROWSER_EVIDENCE){await mkdir(process.env.ATLAS_BROWSER_EVIDENCE,{recursive:true});await phone.screenshot({path:join(process.env.ATLAS_BROWSER_EVIDENCE,"ita-mixed-mobile.png"),fullPage:true});}
    await pool.query("DELETE FROM atlas_user WHERE id=$1",[student]);assert.equal((await pool.query("SELECT count(*)::int n FROM written_essay_panel_vote")).rows[0].n,0);
-   console.log(JSON.stringify({event:"ita_mixed_e2e",fixture:true,questions:15,essay:1,seconds:14400,objectiveCorrect:6,essayScore:6,score:5,committee:4,objectiveEvidence:6,essayEvidence:1,desktop:true,mobile:true}));
+   console.log(JSON.stringify({event:"ita_mixed_e2e",fixture:true,questions:15,essay:1,seconds:14400,objectiveCorrect:6,essayScore:6,score:5,committee:4,committeeBrowser:true,aggregateBrowser:true,objectiveEvidence:6,essayEvidence:1,desktop:true,mobile:true}));
   }finally{await browser.close();}
  }finally{if(server)await new Promise<void>(resolve=>{server!.close(()=>resolve());server!.closeAllConnections();});await pool?.end();await admin.query("DROP DATABASE IF EXISTS "+db);await admin.end();}
 });
