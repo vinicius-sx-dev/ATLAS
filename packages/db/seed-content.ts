@@ -19,7 +19,8 @@ import {cpnuMeasuresContent} from "./seeds/cpnu-medidas.ts";
 import {approximationContent} from "./seeds/calculo-aproximacao.ts";
 import {cpnuProportionsContent} from "./seeds/cpnu-proporcoes.ts";
 import {itaFunctionsContent} from "./seeds/funcoes-ita.ts";
-const materials=[...itaFunctionsContent,...approximationContent,...cpnuProportionsContent,...implicitContent,...cpnuMeasuresContent,...initialMath,...reasoningMath,...resourcesMath,...initialMedia,...originalDiagrams,...dynamicsContent,...probabilityContent,...itaWrittenDrafts,itaEssayDraft,...portugueseLessons,...arithmeticContent,...sequenceComplexContent,...calculusLimitsContent,...cpnuNumbersContent];
+import {modelingContent} from "./seeds/enem-modelagem.ts";
+const materials=[...modelingContent,...itaFunctionsContent,...approximationContent,...cpnuProportionsContent,...implicitContent,...cpnuMeasuresContent,...initialMath,...reasoningMath,...resourcesMath,...initialMedia,...originalDiagrams,...dynamicsContent,...probabilityContent,...itaWrittenDrafts,itaEssayDraft,...portugueseLessons,...arithmeticContent,...sequenceComplexContent,...calculusLimitsContent,...cpnuNumbersContent];
 export function contentId(slug:string){
  const hex=createHash("sha256").update("atlas-mvp-content-v1:"+slug).digest("hex").slice(0,32);
  return hex.slice(0,8)+"-"+hex.slice(8,12)+"-5"+hex.slice(13,16)+"-a"+hex.slice(17,20)+"-"+hex.slice(20);

@@ -1,3 +1,5 @@
+import {objectiveModeling} from "./objetivas-enem-modelagem.ts";
+import {modelingContent} from "./enem-modelagem.ts";
 import {objectiveItaFunctions} from "./objetivas-funcoes-ita.ts";
 import {itaFunctionsContent} from "./funcoes-ita.ts";
 import {test} from "node:test";
@@ -16,6 +18,7 @@ import {seedMatrices} from "./curriculum.ts";
 
 test("extended calculus, CPNU and ITA packs have complete independent assessment pools and referenced lessons",()=>{
  const packs=[
+  {skill:"ENEM-MT-21",level:undefined,rows:objectiveModeling,materials:modelingContent},
   {skill:"ITA-MAT-03",level:undefined,rows:objectiveItaFunctions,materials:itaFunctionsContent},
   {skill:"MIT1801-CALC-03",level:"higher_education",rows:objectiveApproximation,materials:approximationContent},
   {skill:"CPNU8-MT-03",level:"civil_service",rows:objectiveCpnuProportions,materials:cpnuProportionsContent},

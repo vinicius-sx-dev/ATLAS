@@ -251,3 +251,10 @@ a cobertura publicada permanece condicionada à revisão independente.
 `ITA-MAT-03` (funções, equações e desigualdades): duas lições, 38
 objetivas e quatro abertas autorais. Inventário candidato 1183 grupos,
 37 lições. Revisão independente e cobertura integral continuam pendentes.
+
+## Continuação — lote 05 (19/12/2026)
+
+`ENEM-MT-21` (modelagem algébrica): 38 objetivas, quatro abertas e duas
+lições autorais. Inventário candidato 1225 grupos e 39 lições.
+Pool inicial completo em fixture; pré-requisitos restantes e acervo real
+dependem de expansão e revisão independente.

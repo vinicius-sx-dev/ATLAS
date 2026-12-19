@@ -1,0 +1,52 @@
+$ node --test --test-concurrency=1
+✔ real HTTP harness exercises vision, embedding, tool calls and bounded retry (153.470661ms)
+✔ disabled integration and rejected production HTTP configuration (0.513218ms)
+✔ real evidence ledger matches source observations, isolates users and preserves unknowns (2413.592578ms)
+✔ rejects cross-matrix skills atomically and enrolls in prerequisites in order (169.045511ms)
+✔ verification GET preserves token, POST enables login and logout revokes session (2100.693215ms)
+✔ hashes credentials with an independent salt and verifies without storing the password (947.047113ms)
+✔ issues independent 256-bit tokens with deterministic storage digests (0.745038ms)
+✔ cross-module gate requires all selected skills of prerequisite module (439.624492ms)
+✔ partial rubric scores retain correct work and enforce anchor bounds (1.44008ms)
+✔ rasterizes both pages of a PDF fixture using Poppler (50.857865ms)
+✔ calendar status follows review evidence and the learner civil day (14.795676ms)
+✔ delivers multipart email to a real loopback SMTP listener (376.199117ms)
+✔ fails closed for insecure production SMTP (0.340786ms)
+✔ registration to SMTP delivery and atomic verification (430.545439ms)
+✔ Web Push adapter sends VAPID-authenticated RFC8291 encrypted payload over verified TLS (93.44671ms)
+✔ review push outbox uses real TLS provider, retry, dedupe and subscription revocation (148.365595ms)
+﹣ authenticated PostgreSQL archive restores fixture identity, artifacts and migration ledger; rejects tampering and nonempty targets (0.518795ms) # SKIP
+✔ cross-format exact duplicate and shared family are counted once, numerical variants flagged (1.285246ms)
+✔ coverage audit reads actual PostgreSQL and does not mistake empty/incomplete corpus for release (32.673408ms)
+✔ eight objective families without selector dimensions and difficulty bands cannot satisfy coverage (0.447337ms)
+✔ the 18 distinct authored diagrams are present with reproducible hashes and assigned skills (10.384701ms)
+﹣ official-source curriculum drafts load idempotently with distinct phases and no automatic publication (0.602843ms) # SKIP
+✔ extended calculus, CPNU and ITA packs have complete independent assessment pools and referenced lessons (4.488196ms)
+✔ conditions on the first observation before applying learning (1.013405ms)
+✔ uses the current estimate when one exists, including zero (0.220714ms)
+✔ rejects invalid priors and impossible observations (0.513598ms)
+✔ content review requires full ENEM and both same-edition ITA phases, provenance and family checks (1.331246ms)
+✔ adds each prerequisite before its dependents exactly once (1.091673ms)
+✔ rejects selection and dependencies outside the supplied matrix (0.432375ms)
+✔ rejects cycles and duplicate IDs (0.132811ms)
+✔ module graph groups subjects, preserves prerequisites and rejects cycles introduced by grouping (0.406966ms)
+✔ diagnostic: missing skills remain unassessed and divergent observations select different difficulty (7.069846ms)
+✔ BKT information is nonnegative and balances fields under equal candidate utility (0.276438ms)
+✔ quota composition reassigns shared families and rejects insufficient independent pools (1.217133ms)
+✔ official objective structures enforce edition, duration and exact section counts (0.976729ms)
+✔ ITA 2027 second phase has four separate four-hour sessions with exact format counts (1.365238ms)
+✔ written discrepancy at boundary, mandatory third and independent reviewer checks (0.659509ms)
+✔ essay criterion-level disagreement and panel escalation even when totals alone mislead (0.330791ms)
+✔ section score preserves pending corrections and uses exact separate Portuguese portions (0.500147ms)
+✔ matches the pinned FSRS-6 initial Good reference vector (2.649322ms)
+✔ replays deterministically and reacts differently to retention outcomes (1.991616ms)
+✔ planner prioritizes due reviews, never crosses occupied windows, and is deterministic (8.336584ms)
+✔ global weekly budget is shared across disjoint days, without leaking to another week (0.359113ms)
+ℹ tests 43
+ℹ suites 0
+ℹ pass 41
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 2
+ℹ todo 0
+ℹ duration_ms 10855.929516

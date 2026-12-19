@@ -1112,3 +1112,23 @@ Na primeira rodada a consulta de teste incluía dois diagramas; corrigido o
 filtro para verificar apenas lições e questões abertas, e reexecutado.
 [evidências](evidencias/continuacao-2026-12-19-lote04/).
 C01/C04/C06 permanecem pendentes; nenhuma publicação de produção.
+
+### Continuação — lote 05 (19/12/2026)
+
+Lote 04 confirmado no remoto em `d23c14ade26526a97afdcb2844c1096391db6775`,
+árvore idêntica à local. CI lote 03 (50550954452) concluído com success.
+ENEM-MT-21 recebe 38 objetivas, quatro abertas e duas lições de modelagem
+algébrica. Inventário candidato: 1225 grupos distintos (1103 objetivas,
+122 abertas), 39 lições, ENEM 5/120 habilidades com mínimo candidato,
+ITA 5/49 e 14/55, MIT 3/13 e CPNU 3/49. Auditoria verifica zero duplicatas
+exatas, variantes numéricas detectadas ou grupos cruzados pela heurística
+atual; isto não garante ausência de similaridade semântica. ENEM-MT-21
+tem pool inicial completo na fixture editorial; a trilha depende ainda
+dos demais pré-requisitos curriculares e da publicação independente.
+PostgreSQL 17.5, seed integração 1/1, Node 41/43, zero falhas,
+dois condicionais, pnpm check e teste de pools aprovados.
+[evidências](evidencias/continuacao-2026-12-19-lote05/).
+A avaliação histórica de 7/10 não mudou: C01, C04 e C06 permanecem
+reprovados. Ainda faltam pelo menos 61 lições candidatas, cobertura por
+habilidade, famílias de processos, formatos institucionais e revisão
+independente efetiva. Nenhuma publicação de produção foi efetuada.
