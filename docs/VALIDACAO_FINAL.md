@@ -1078,3 +1078,19 @@ CI do SHA: https://github.com/vinicius-sx-dev/ATLAS/actions/runs/50547217837
 (estado em andamento na consulta). Logs sanitizados e hashes:
 [evidencias/09be70c/](evidencias/09be70c/). Trabalho técnico/editorial ainda pendente;
 não há release 10/10.
+
+### Continuação — lote 03 (19/12/2026)
+
+Novos packs MIT1801-CALC-03 e CPNU8-MT-03: aproximação linear/análise
+de curvas e proporções/porcentagens/juros. Inventário candidato isolado:
+1141 famílias por heurística (1027 objetivas, 114 abertas), 35 lições,
+126 questões superiores e 126 de concurso; mínimos brutos desses dois
+níveis alcançados, não aprovação editorial. Os testes usam aprovação
+simulada somente em fixtures isoladas e verificam a permanência dos
+bloqueios de lições e blueprints. Nenhum item publicado automaticamente.
+PostgreSQL 17.5: 44 migrations, replay 0; seed 1/1; suíte Node 41/43,
+zero falhas, dois condicionais tratados separadamente ou não executados.
+pnpm check aprovado. Evidências:
+[evidencias/continuacao-2026-12-19-lote03/](evidencias/continuacao-2026-12-19-lote03/).
+C01, C04 e C06 continuam pendentes de cobertura integral e revisão real;
+não há certificação 10/10.

@@ -238,3 +238,10 @@ medidas). Cada um tem 38 objetivas, 4 abertas independentes e 2 lições no seed
 O inventário PostgreSQL isolado contém 1057 famílias distintas pela heurística atual, 31 lições,
 84 questões superiores e 84 de concurso. Não houve publicação automática nem revisão humana.
 Lacunas restantes estão no relatório de validação.
+
+## Continuação — lote 03 (19/12/2026)
+
+`MIT1801-CALC-03` e `CPNU8-MT-03`: 38 objetivas, 4 abertas e 2 lições
+autorais em cada pack, em estado de rascunho. Total candidato 1141 famílias
+e 35 lições. Ensino superior e concurso têm 126 questões candidatas cada;
+a cobertura publicada permanece condicionada à revisão independente.

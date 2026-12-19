@@ -17,7 +17,11 @@ import {objectiveCalcLimits} from "./seeds/objetivas-calculo-limites.ts";
 import {objectiveCpnuNumbers} from "./seeds/objetivas-cpnu-numeros.ts";
 import {objectiveImplicit} from "./seeds/objetivas-calculo-implicita.ts";
 import {objectiveCpnuMeasures} from "./seeds/objetivas-cpnu-medidas.ts";
+import {objectiveApproximation} from "./seeds/objetivas-calculo-aproximacao.ts";
+import {objectiveCpnuProportions} from "./seeds/objetivas-cpnu-proporcoes.ts";
 const banks=[
+ {code:"MIT1801-CALC-03",prefix:"grad-approx-obj-",stablePrefix:"grad-approx:",source:"https://ocw.mit.edu/courses/18-01sc-single-variable-calculus-fall-2010/",rows:objectiveApproximation},
+ {code:"CPNU8-MT-03",prefix:"cpnu-ratio-obj-",stablePrefix:"cpnu-ratio:",source:"https://www.gov.br/gestao/pt-br/concursonacional/editais/edital_bloco8_versaoretificada01out2024.pdf#page=43",rows:objectiveCpnuProportions},
  {code:"MIT1801-CALC-02",prefix:"grad-implicit-obj-",stablePrefix:"grad-implicit:",source:"https://ocw.mit.edu/courses/18-01sc-single-variable-calculus-fall-2010/",rows:objectiveImplicit},
  {code:"CPNU8-MT-02",prefix:"cpnu-measures-obj-",stablePrefix:"cpnu-measures:",source:"https://www.gov.br/gestao/pt-br/concursonacional/editais/edital_bloco8_versaoretificada01out2024.pdf#page=43",rows:objectiveCpnuMeasures},
  {code:"CPNU8-MT-01",prefix:"cpnu-num-obj-",stablePrefix:"cpnu-num:",source:"https://www.gov.br/gestao/pt-br/concursonacional/editais/edital_bloco8_versaoretificada-21nov2024.pdf",rows:objectiveCpnuNumbers},

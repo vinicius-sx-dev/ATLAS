@@ -4,12 +4,18 @@ import {objectiveImplicit} from "./objetivas-calculo-implicita.ts";
 import {objectiveCpnuMeasures} from "./objetivas-cpnu-medidas.ts";
 import {implicitContent} from "./calculo-implicita.ts";
 import {cpnuMeasuresContent} from "./cpnu-medidas.ts";
+import {objectiveApproximation} from "./objetivas-calculo-aproximacao.ts";
+import {objectiveCpnuProportions} from "./objetivas-cpnu-proporcoes.ts";
+import {approximationContent} from "./calculo-aproximacao.ts";
+import {cpnuProportionsContent} from "./cpnu-proporcoes.ts";
 import {supportsAssessmentForm} from "../../domain/assessment-form.ts";
 import {distinctGroups} from "../content-audit.ts";
 import {seedMatrices} from "./curriculum.ts";
 
 test("new calculus and CPNU packs have complete independent assessment pools and referenced lessons",()=>{
  const packs=[
+  {skill:"MIT1801-CALC-03",level:"higher_education",rows:objectiveApproximation,materials:approximationContent},
+  {skill:"CPNU8-MT-03",level:"civil_service",rows:objectiveCpnuProportions,materials:cpnuProportionsContent},
   {skill:"MIT1801-CALC-02",level:"higher_education",rows:objectiveImplicit,materials:implicitContent},
   {skill:"CPNU8-MT-02",level:"civil_service",rows:objectiveCpnuMeasures,materials:cpnuMeasuresContent}
  ];
