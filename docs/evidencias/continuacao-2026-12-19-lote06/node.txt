@@ -1,0 +1,54 @@
+$ node --test --test-concurrency=1
+✔ real HTTP harness exercises vision, embedding, tool calls and bounded retry (153.060658ms)
+✔ disabled integration and rejected production HTTP configuration (0.347427ms)
+✔ real evidence ledger matches source observations, isolates users and preserves unknowns (2449.623289ms)
+✔ rejects cross-matrix skills atomically and enrolls in prerequisites in order (196.336082ms)
+✔ verification GET preserves token, POST enables login and logout revokes session (1869.570494ms)
+✔ hashes credentials with an independent salt and verifies without storing the password (962.541764ms)
+✔ issues independent 256-bit tokens with deterministic storage digests (0.946863ms)
+✔ cross-module gate requires all selected skills of prerequisite module (470.385104ms)
+✔ partial rubric scores retain correct work and enforce anchor bounds (1.475003ms)
+✔ rasterizes both pages of a PDF fixture using Poppler (55.113563ms)
+✔ calendar status follows review evidence and the learner civil day (12.842797ms)
+✔ delivers multipart email to a real loopback SMTP listener (369.692664ms)
+✔ fails closed for insecure production SMTP (0.30393ms)
+✔ registration to SMTP delivery and atomic verification (415.58595ms)
+✔ Web Push adapter sends VAPID-authenticated RFC8291 encrypted payload over verified TLS (82.068558ms)
+✔ review push outbox uses real TLS provider, retry, dedupe and subscription revocation (130.616589ms)
+﹣ authenticated PostgreSQL archive restores fixture identity, artifacts and migration ledger; rejects tampering and nonempty targets (0.512987ms) # SKIP
+✔ cross-format exact duplicate and shared family are counted once, numerical variants flagged (2.940563ms)
+✔ coverage audit reads actual PostgreSQL and does not mistake empty/incomplete corpus for release (33.848844ms)
+✔ eight objective families without selector dimensions and difficulty bands cannot satisfy coverage (0.353655ms)
+✔ the 18 distinct authored diagrams are present with reproducible hashes and assigned skills (8.858082ms)
+﹣ official-source curriculum drafts load idempotently with distinct phases and no automatic publication (0.516642ms) # SKIP
+✔ extended calculus, CPNU and ITA packs have complete independent assessment pools and referenced lessons (3.96948ms)
+✔ conditions on the first observation before applying learning (0.724367ms)
+✔ uses the current estimate when one exists, including zero (0.17176ms)
+✔ rejects invalid priors and impossible observations (0.33694ms)
+✔ candidate prerequisite closure distinguishes local minimum from transitive blockers (1.346168ms)
+✔ malformed draft prerequisite graphs fail closed only as planning indicators (0.374827ms)
+✔ content review requires full ENEM and both same-edition ITA phases, provenance and family checks (1.143051ms)
+✔ adds each prerequisite before its dependents exactly once (1.066805ms)
+✔ rejects selection and dependencies outside the supplied matrix (0.386185ms)
+✔ rejects cycles and duplicate IDs (0.161885ms)
+✔ module graph groups subjects, preserves prerequisites and rejects cycles introduced by grouping (0.371843ms)
+✔ diagnostic: missing skills remain unassessed and divergent observations select different difficulty (8.07071ms)
+✔ BKT information is nonnegative and balances fields under equal candidate utility (0.318111ms)
+✔ quota composition reassigns shared families and rejects insufficient independent pools (1.311075ms)
+✔ official objective structures enforce edition, duration and exact section counts (0.946012ms)
+✔ ITA 2027 second phase has four separate four-hour sessions with exact format counts (1.086525ms)
+✔ written discrepancy at boundary, mandatory third and independent reviewer checks (0.639288ms)
+✔ essay criterion-level disagreement and panel escalation even when totals alone mislead (0.303219ms)
+✔ section score preserves pending corrections and uses exact separate Portuguese portions (0.447598ms)
+✔ matches the pinned FSRS-6 initial Good reference vector (5.068534ms)
+✔ replays deterministically and reacts differently to retention outcomes (1.543497ms)
+✔ planner prioritizes due reviews, never crosses occupied windows, and is deterministic (9.651154ms)
+✔ global weekly budget is shared across disjoint days, without leaking to another week (0.267545ms)
+ℹ tests 45
+ℹ suites 0
+ℹ pass 43
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 2
+ℹ todo 0
+ℹ duration_ms 10705.266007

@@ -1,6 +1,7 @@
 // Planning-only inventory, never fed into release approval or student eligibility.
 import type {Pool} from "pg";
 import {distinctGroups} from "./content-audit.ts";
+import {candidatePrerequisites} from "../domain/candidate-prerequisites.ts";
 import {supportsAssessmentForm} from "../domain/assessment-form.ts";
 
 const purposes=["diagnostic","practice","module_check","proficiency","retention","simulation"] as const;
@@ -57,8 +58,9 @@ export async function draftCoverage(pool:Pool){
   const crossPoolGroups=normalized.groups.filter(g=>new Set(g.map(i=>i.purpose??i.format)).size>1).length;
   const levels=Object.fromEntries(["higher_education","military_advanced","civil_service"].map(level=>[level,
    qualified.filter(g=>g.every(i=>i.academic_level===level&&i.level_reason?.trim()&&i.level_reason.length>=20)).length]));
-  const {rows:members}=await c.query<{matrix_id:string;objective:string;edition:string;phase:string;published:boolean;id:string;code:string;title:string;reasoning_required:boolean}>(`
-   SELECT m.id matrix_id,m.objective,m.edition,m.phase,(m.published_at IS NOT NULL) published,s.id,s.code,s.title,ms.reasoning_required
+  const {rows:members}=await c.query<{matrix_id:string;objective:string;edition:string;phase:string;published:boolean;id:string;code:string;title:string;reasoning_required:boolean;prerequisite_codes:string[]}>(`
+   SELECT m.id matrix_id,m.objective,m.edition,m.phase,(m.published_at IS NOT NULL) published,s.id,s.code,s.title,ms.reasoning_required,
+   ARRAY(SELECT p.code FROM curriculum_prerequisite e JOIN curriculum_skill p ON p.id=e.prerequisite_id WHERE e.matrix_id=m.id AND e.skill_id=s.id ORDER BY p.code) prerequisite_codes
    FROM curriculum_matrix m JOIN curriculum_matrix_skill ms ON ms.matrix_id=m.id JOIN curriculum_skill s ON s.id=ms.skill_id
    WHERE m.retired_at IS NULL ORDER BY m.objective,m.edition,m.phase,s.code`);
   const bySkill=new Map<string,typeof independent>();
@@ -78,13 +80,15 @@ export async function draftCoverage(pool:Pool){
     }
     const independentReasoning=groups.filter(g=>g[0].format==="open"&&g[0].purpose==="independent_reasoning").length;
     if(s.reasoning_required&&independentReasoning<2)deficits.push("independent_reasoning");
-    return {code:s.code,title:s.title,lessons,pools,independentReasoning,deficits};
+    return {code:s.code,title:s.title,lessons,pools,independentReasoning,deficits,prerequisiteCodes:s.prerequisite_codes};
    });
+   const closure=candidatePrerequisites(skills.map(s=>({id:s.code,prerequisiteIds:s.prerequisiteCodes,deficits:s.deficits})));
+   const byCode=new Map(closure.skills.map(s=>[s.id,s.blockedBy]));
    return {id,objective:m.objective,edition:m.edition,phase:m.phase,published:m.published,total:skills.length,
-    withMinimum:skills.filter(s=>!s.deficits.length).length,skills};
+    withMinimum:skills.filter(s=>!s.deficits.length).length,withPrerequisiteClosure:closure.withPrerequisiteClosure,prerequisiteGraphVerified:closure.verified,prerequisiteGraphError:closure.error,skills:skills.map(s=>({...s,blockedBy:byCode.get(s.code)??null}))};
   });
   await c.query("COMMIT");
-  return {policy:"candidate-coverage-v1",planningOnly:true,rawQuestions:candidates.length,distinctGroups:normalized.groups.length,
+  return {policy:"candidate-coverage-v2",planningOnly:true,rawQuestions:candidates.length,distinctGroups:normalized.groups.length,
    qualifiedCandidateGroups:qualified.length,excludedGroups:normalized.groups.length-qualified.length,levels,
    activeLessons:activeLessons.length,lessonsWithTheoryExampleAndSource:usableLessons.length,
    exactDuplicates:normalized.duplicates.length,possibleNumericVariants:normalized.possibleNumericVariants.length,crossPoolGroups,matrices};

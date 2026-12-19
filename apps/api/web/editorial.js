@@ -127,8 +127,10 @@ async function refreshCoverage() {
   byId("candidate-matrices").replaceChildren(...candidates.matrices.map(m=>{
     const item=document.createElement("li"),details=document.createElement("details"),summary=document.createElement("summary"),gaps=document.createElement("ul");
     summary.textContent=m.objective+" · "+m.edition+" · "+m.phase+": "+m.withMinimum+"/"+m.total+" habilidades com pools e lição mínimos";
-    gaps.replaceChildren(...m.skills.filter(s=>s.deficits.length).map(s=>node("li",s.code+" — "+s.title+": "+s.deficits.map(d=>({lesson:"lição",diagnostic:"diagnóstico",practice:"prática",module_check:"verificação de módulo",proficiency:"proficiência",retention:"retenção",independent_reasoning:"raciocínio independente"})[d]??d).join(", "))));
-    details.append(summary,gaps);item.append(details);return item;
+    const closure=node("p",m.prerequisiteGraphVerified?m.withPrerequisiteClosure+"/"+m.total+" habilidades com mínimo candidato também em todos os pré-requisitos (não é domínio do aluno).":"Grafo de pré-requisitos não verificável; corrija a matriz antes de estimar a continuidade.");
+    const deficitLabels={lesson:"lição",diagnostic:"diagnóstico",practice:"prática",module_check:"verificação de módulo",proficiency:"proficiência",retention:"retenção",independent_reasoning:"raciocínio independente"};
+    gaps.replaceChildren(...m.skills.filter(s=>s.deficits.length||s.blockedBy?.length).map(s=>node("li",s.code+" — "+s.title+": "+[s.deficits.length?"Falta: "+s.deficits.map(d=>deficitLabels[d]??d).join(", "):"Mínimo local disponível",s.blockedBy?.length?"Pré-requisitos sem mínimo: "+s.blockedBy.join(", "):""].filter(Boolean).join(". "))));
+    details.append(summary,closure,gaps);item.append(details);return item;
   }));
   const f=byId("corpus-review"),allowed=["reviewer","admin"].includes(actor?.role)&&audit.eligibleForReview;
   f.hidden=!allowed;f.elements.snapshot.value=audit.snapshotSha256;

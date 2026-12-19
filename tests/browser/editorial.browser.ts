@@ -198,6 +198,7 @@ test("editor drafts structured lesson, independent reviewer publishes and studen
       const candidate=reviewer.locator("#candidate-matrices details").filter({hasText:"Matriz de teste"});
       await candidate.locator("summary").click();
       assert.match(await candidate.locator("summary").innerText(),/0\/1 habilidades/);
+      assert.match(await candidate.locator("p").innerText(),/0\/1 habilidades com mínimo candidato também em todos os pré-requisitos/);
       assert.match(await candidate.locator("li").innerText(),/lição.*diagnóstico.*proficiência/);
       for(const width of [390,320]){
         await reviewer.setViewportSize({width,height:844});

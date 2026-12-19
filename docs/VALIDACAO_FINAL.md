@@ -1132,3 +1132,18 @@ A avaliação histórica de 7/10 não mudou: C01, C04 e C06 permanecem
 reprovados. Ainda faltam pelo menos 61 lições candidatas, cobertura por
 habilidade, famílias de processos, formatos institucionais e revisão
 independente efetiva. Nenhuma publicação de produção foi efetuada.
+
+### Continuação — lote 06 (19/12/2026)
+
+A auditoria candidata v2 calcula o fechamento transitivo dos pré-requisitos
+por versão de matriz em um único snapshot de leitura. Distingue cobertura
+local da continuidade planejável, lista pré-requisitos com lacunas e falha
+fechada em grafos inválidos. Não interfere na auditoria de publicação,
+proficiência ou seleção de itens. ENEM-MT-21, apesar do pool mínimo local,
+é bloqueada por ENEM-MT-20 na fixture de acervo candidato; testes unitários
+verificam cadeias, diamantes, ciclos e membro externo.
+TypeScript aprovado; PostgreSQL 17.5 em cluster novo UTF-8, 44 migrações,
+replay zero, seed 1/1; Node 43/45, zero falhas, dois condicionais;
+Chromium real 158.0.8127.0 teste editorial 1/1 (incluindo 390 e 320 px).
+[evidências](evidencias/continuacao-2026-12-19-lote06/).
+C01/C04/C06 continuam reprovados: cobertura integral e revisão real pendentes.

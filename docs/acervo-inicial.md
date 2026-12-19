@@ -258,3 +258,10 @@ objetivas e quatro abertas autorais. Inventário candidato 1183 grupos,
 lições autorais. Inventário candidato 1225 grupos e 39 lições.
 Pool inicial completo em fixture; pré-requisitos restantes e acervo real
 dependem de expansão e revisão independente.
+
+### Auditoria de continuidade candidata
+
+O painel editorial diferencia acervo mínimo local e acervo mínimo em
+toda a cadeia de pré-requisitos da mesma versão. Um grafo inválido não
+recebe estimativa positiva de continuidade. O painel não mede domínio
+do aluno, nem publica rascunhos ou certifica equivalência pedagógica.

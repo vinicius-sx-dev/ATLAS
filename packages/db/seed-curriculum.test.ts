@@ -92,6 +92,13 @@ test('official-source curriculum drafts load idempotently with distinct phases a
    assert.equal(candidate.withMinimum,3);
    assert.equal(candidate.published,false);
   }
+  const enemCandidate=candidates.matrices.find(m=>m.objective==="ENEM")!;
+  assert.equal(enemCandidate.prerequisiteGraphVerified,true);
+  const modeling= enemCandidate.skills.find(s=>s.code==="ENEM-MT-21")!;
+  assert.deepEqual(modeling.deficits,[]);
+  assert.deepEqual(modeling.blockedBy,["ENEM-MT-20"]);
+  assert.ok(enemCandidate.withPrerequisiteClosure<enemCandidate.withMinimum);
+  assert.ok(candidates.matrices.every(m=>m.prerequisiteGraphVerified&&m.withPrerequisiteClosure<=m.withMinimum));
   assert.ok(!JSON.stringify(candidates).includes("correct_index"));
   assert.equal((await contentAudit(pool)).snapshotSha256,publishedBeforeDraftAudit.snapshotSha256);
   assert.equal(publishedBeforeDraftAudit.rawPublishedQuestions,0);
