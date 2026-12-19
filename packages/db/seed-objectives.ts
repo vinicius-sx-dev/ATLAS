@@ -15,7 +15,11 @@ import {objectiveSequences} from "./seeds/objetivas-sequencias.ts";
 import {objectiveComplex} from "./seeds/objetivas-complexos.ts";
 import {objectiveCalcLimits} from "./seeds/objetivas-calculo-limites.ts";
 import {objectiveCpnuNumbers} from "./seeds/objetivas-cpnu-numeros.ts";
+import {objectiveImplicit} from "./seeds/objetivas-calculo-implicita.ts";
+import {objectiveCpnuMeasures} from "./seeds/objetivas-cpnu-medidas.ts";
 const banks=[
+ {code:"MIT1801-CALC-02",prefix:"grad-implicit-obj-",stablePrefix:"grad-implicit:",source:"https://ocw.mit.edu/courses/18-01sc-single-variable-calculus-fall-2010/",rows:objectiveImplicit},
+ {code:"CPNU8-MT-02",prefix:"cpnu-measures-obj-",stablePrefix:"cpnu-measures:",source:"https://www.gov.br/gestao/pt-br/concursonacional/editais/edital_bloco8_versaoretificada01out2024.pdf#page=43",rows:objectiveCpnuMeasures},
  {code:"CPNU8-MT-01",prefix:"cpnu-num-obj-",stablePrefix:"cpnu-num:",source:"https://www.gov.br/gestao/pt-br/concursonacional/editais/edital_bloco8_versaoretificada-21nov2024.pdf",rows:objectiveCpnuNumbers},
  {code:"MIT1801-CALC-01",prefix:"grad-calc-obj-",stablePrefix:"grad-calc:",source:"https://ocw.mit.edu/courses/18-01sc-single-variable-calculus-fall-2010/",rows:objectiveCalcLimits},
  {code:"ENEM-MT-16",prefix:"prop-obj-",stablePrefix:"",source:"https://openstax.org/books/elementary-algebra-2e/pages/8-9-use-direct-and-inverse-variation",rows:objectiveProportion},

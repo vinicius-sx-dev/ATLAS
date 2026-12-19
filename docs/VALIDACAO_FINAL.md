@@ -989,3 +989,39 @@ Não se presume validação externa de SMTP, IA ou visão. O gate editorial
 não publicado. [Logs e checksums](evidencias/b6df067/).
 [CI do commit corretivo](https://github.com/vinicius-sx-dev/ATLAS/actions/runs/50371193648)
 concluído com sucesso após a coleta: jobs `checks`, `knowledge-model` e `compose-smoke` aprovados.
+
+### Continuação — expansão de dois módulos (19/12/2026)
+
+A branch foi retomada do HEAD remoto `a5c3cd136bba617d09ab4615dece0ff6c9c86234`,
+sem reconstruir ou substituir o código. Lote original Atlas, ainda rascunho:
+- MIT 18.01SC histórico, unidade 1B: derivação implícita, inversas e diferenciação logarítmica.
+- CPNU Bloco 8 histórico, Anexo IV Matemática item 2: unidades de comprimento, área, volume, massa e tempo.
+- Cada skill recebeu 38 questões objetivas (3 diagnóstico, 8 prática, 8 verificação de módulo,
+  8 proficiência, 8 retenção, 3 simulado parcial) e 4 questões abertas independentes com rubricas
+  analíticas, além de 2 lições com teoria, exemplos, contraexemplos e referências.
+- Referências reconferidas: MIT OCW unidade 1B e edital CPNU retificado de 01/10/2024, p.43.
+  Conferência de todas as retificações, revisão pedagógica e de direitos ainda obrigatórias.
+
+Inventário candidato medido no PostgreSQL descartável: 1057 grupos distintos (951 objetivos e
+106 abertos), 31 lições, 84 questões superiores, 84 de concurso e 103 militares avançadas.
+Zero duplicatas exatas, zero variantes numéricas sinalizadas pela heurística, zero grupos
+cross-pool; isso não certifica diversidade semântica. Nenhum seed publicou conteúdo.
+No teste isolado de workflow editorial, cobertura mínima de graduação passou de 1/13 para 2/13,
+e CPNU de 1/49 para 2/49. Os respectivos módulos dispõem de pools separados; não representam
+simulados institucionais completos. Ainda faltam pelo menos 69 lições, 16 questões superiores,
+16 de concurso, ampla cobertura ENEM/ITA, outras famílias, blueprints e revisão real.
+
+Validação: Node 24.24.0, pnpm 11.25.0, install congelado, typecheck aprovado, PostgreSQL real
+17.5 isolado (binários distribuídos por @embedded-postgres/linux-x64@17.5.0-beta.15, sem alteração
+de dependências do Atlas). 44 migrations/replay zero, seed integration 1/1 passou, suite Node
+com DB: 43 testes, 40 aprovados, zero falhas, 3 skips condicionais (backup, seed separado
+e Poppler). Na primeira execução do teste de seed, a expectativa antiga de déficit do mínimo de
+800 questões deixou de ser verdadeira no banco de teste após publicação de fixtures. A asserção
+foi atualizada para confirmar o mínimo de questões atingido e exigir bloqueio pelos déficits reais
+de lições, níveis e blueprints; o gate de produção não foi alterado.
+Uma tentativa de suite de DB sem migration prévia foi interrompida; a execução após migrations
+é a que está registrada como válida. Navegador/Compose/restore e CI desta revisão não foram
+validados localmente. Logs e checksums: [lote 01](evidencias/continuacao-2026-12-19-lote01/).
+
+C01, C04 e C06 continuam REPROVADOS. O status cumulativo anterior de 7/10 não constitui
+nova execução integral da matriz, nem autorização de release.

@@ -230,3 +230,11 @@ promessa de acervo inexistente. O navegador verifica 1/55 habilidades
 cobertas na fixture ITA e a queda para 0/55 após retirada de um item de
 retenção, mantendo as evidências históricas. O indicador não garante
 retentativas ilimitadas, revisão humana real ou proficiência.
+
+## Continuação — dois packs operacionais (19/12/2026)
+
+Adicionados `MIT1801-CALC-02` (derivação implícita/inversas) e `CPNU8-MT-02` (sistemas de
+medidas). Cada um tem 38 objetivas, 4 abertas independentes e 2 lições no seed de rascunhos.
+O inventário PostgreSQL isolado contém 1057 famílias distintas pela heurística atual, 31 lições,
+84 questões superiores e 84 de concurso. Não houve publicação automática nem revisão humana.
+Lacunas restantes estão no relatório de validação.
