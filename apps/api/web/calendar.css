@@ -102,3 +102,9 @@ header button:not([type=submit]) { color: #192a26; }
 
 #skills .skill-coverage-label { min-width: 0; overflow-wrap: anywhere; }
 #skills .skill-coverage-label small { display: block; font-weight: 400; margin: -3px 0 8px 36px; }
+
+/* Coverage hashes and skill identifiers must wrap even in nested lists. */
+#coverage { min-width: 0; overflow-wrap: anywhere; }
+#candidate-matrices, #candidate-matrices ul { padding-inline-start: clamp(16px, 4vw, 28px); }
+#candidate-matrices details { min-width: 0; margin-block: 8px; }
+#candidate-matrices summary { cursor: pointer; }

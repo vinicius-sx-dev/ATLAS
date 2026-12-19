@@ -109,7 +109,7 @@ async function inspect(id,pinned) {
 
 async function refreshCoverage() {
   if (!editorial) return;
-  const { totals, subjects,audit } = await request("/api/v1/editorial/coverage");
+  const { totals, subjects,audit,candidates } = await request("/api/v1/editorial/coverage");
   byId("coverage").hidden = false;
   byId("coverage-totals").textContent = totals.lessons + " lições, " + totals.questions +
     " questões em " + totals.question_families + " famílias, " + totals.resources +
@@ -123,6 +123,13 @@ async function refreshCoverage() {
   byId("coverage-audit").textContent="Questões publicadas brutas: "+audit.rawPublishedQuestions+" · excluídas do cálculo por proveniência: "+audit.excludedQuestions.length+" · duplicatas exatas: "+audit.exactDuplicates.length+" · grupos potencialmente variantes numéricas: "+audit.possibleNumericVariants.length+". "+(audit.releaseApproved?"Corpus aprovado neste snapshot.":"Revisão humana independente continua obrigatória.");
   byId("coverage-snapshot").textContent="SHA-256 do acervo publicado: "+audit.snapshotSha256;
   byId("coverage-blockers").replaceChildren(...audit.blockers.map(b=>node("li",b.startsWith("MINIMUM:")?"Meta não atingida: "+(labels[b.slice(8)]??b.slice(8)):b)));
+  byId("candidate-totals").textContent=candidates.qualifiedCandidateGroups+" famílias candidatas com estrutura e fonte registradas · "+candidates.lessonsWithTheoryExampleAndSource+" lições candidatas. Inclui rascunhos: não é publicação, revisão independente nem aprovação.";
+  byId("candidate-matrices").replaceChildren(...candidates.matrices.map(m=>{
+    const item=document.createElement("li"),details=document.createElement("details"),summary=document.createElement("summary"),gaps=document.createElement("ul");
+    summary.textContent=m.objective+" · "+m.edition+" · "+m.phase+": "+m.withMinimum+"/"+m.total+" habilidades com pools e lição mínimos";
+    gaps.replaceChildren(...m.skills.filter(s=>s.deficits.length).map(s=>node("li",s.code+" — "+s.title+": "+s.deficits.map(d=>({lesson:"lição",diagnostic:"diagnóstico",practice:"prática",module_check:"verificação de módulo",proficiency:"proficiência",retention:"retenção",independent_reasoning:"raciocínio independente"})[d]??d).join(", "))));
+    details.append(summary,gaps);item.append(details);return item;
+  }));
   const f=byId("corpus-review"),allowed=["reviewer","admin"].includes(actor?.role)&&audit.eligibleForReview;
   f.hidden=!allowed;f.elements.snapshot.value=audit.snapshotSha256;
   byId("corpus-decision").textContent=audit.releaseApproved?"Revogar aprovação editorial":"Registrar aprovação editorial";

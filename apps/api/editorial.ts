@@ -1,3 +1,4 @@
+import {draftCoverage} from "../../packages/db/draft-coverage.ts";
 import {contentAudit} from "../../packages/db/content-audit.ts";
 import {validateQuestionLevel} from "./question-level.ts";
 import type { Pool } from "pg";
@@ -206,7 +207,7 @@ export async function editorialCoverage(pool: Pool, actor: Actor) {
     GROUP BY s.subject ORDER BY s.subject
   `);
   const audit=await contentAudit(pool);
-  return { totals, subjects,audit };
+  return { totals, subjects,audit,candidates:await draftCoverage(pool) };
 }
 
 

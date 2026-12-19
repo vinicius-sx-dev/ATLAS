@@ -33,3 +33,12 @@ retirada, queda de contador do blueprint e impossibilidade de
 iniciar nova prova incompleta; a prova anterior termina com 88
 respostas em branco após dois dispositivos responderem. 
 [Log](evidencias/objective-retirement/browser.log.txt).
+
+### Diagnóstico de candidatos (planejamento, não gate)
+
+`pnpm --filter @atlas/db content:drafts` lê rascunhos, itens publicados ativos e a versão
+mais recente de cada entrada, sem os contar como publicações ou mudar o hash de release.
+A lista de matrizes no CMS permite abrir as lacunas de lição/pools por habilidade.
+O relatório é estrutural: URLs e direitos registrados não são uma verificação humana da fonte.
+Não expõe enunciados ou chaves. `content:validate` continua exclusivamente sobre o corpus
+publicado e revisado; a opção de rascunhos é incompatível com validação de release.

@@ -1025,3 +1025,38 @@ validados localmente. Logs e checksums: [lote 01](evidencias/continuacao-2026-12
 
 C01, C04 e C06 continuam REPROVADOS. O status cumulativo anterior de 7/10 não constitui
 nova execução integral da matriz, nem autorização de release.
+
+### Continuação — diagnóstico editorial de rascunhos (lote 02)
+
+O lote 01 foi enviado sem force por objetos GitHub, com árvore local/remota idêntica
+(`52237a77cf846aaee949b6fdb85e535068b72beb`), commit remoto
+`77eb1ed5d4efca70534ca202644a83d4ac9055bf`. CI desse commit concluída com sucesso:
+https://github.com/vinicius-sx-dev/ATLAS/actions/runs/50546720847.
+
+Implementada função `draftCoverage` e comando `pnpm --filter @atlas/db content:drafts`:
+inventário de candidatos ativos, com a última revisão, agrupamento independente,
+proveniência estrutural, lacunas por habilidade e contagem por matriz/edição/fase.
+O comando recusa combinar `--drafts` e `--validate`. A API administrativa e o CMS
+mostram a mesma informação, sem devolver enunciados, respostas ou rubricas pelo relatório.
+A cobertura de rascunhos não integra a elegibilidade do aluno, nem altera o hash de release,
+nem substitui a auditoria publicada. Acesso de estudante continua 403.
+
+Inventário de candidato novo: ENEM 4/120; ITA primeira fase 4/49 e segunda 13/55;
+MIT 2/13; CPNU 2/49. Estes números são estruturais (mínimo de lição e pools), não
+aprovação editorial, completude semântica, retake ilimitado ou revisão independente.
+A seed integration comprova hash de release inalterado pelo diagnóstico de rascunhos e
+zero publicações antes do exercício de workflow no DB descartável.
+
+Typecheck aprovado; Node com PostgreSQL real 40/43, zero falhas, três skips condicionais;
+seed integration 1/1. Chromium real 158.0.8127.0 isolado via binário npm (executável
+alternativo porque o Chromium do sistema está ausente e o CDN oficial Playwright retornou
+403); teste editorial real 1/1, incluindo cadastro de matriz rascunho, abertura das lacunas,
+controle RBAC e viewport 390 e 320. Na primeira execução móvel detectou-se overflow
+horizontal por IDs/hash longos; correção CSS de quebra de linha e nova execução aprovadas.
+Não foi executada aqui a suíte de navegador integral nem o restore/Compose; CI remota
+deve validar novamente o workflow completo. Evidências:
+[evidencias/continuacao-2026-12-19-lote02/](evidencias/continuacao-2026-12-19-lote02/).
+
+Autoavaliação: C01, C04, C06 continuam reprovados por conteúdo, cobertura, formatos e revisão.
+Os sete critérios anteriormente demonstrados não equivalem a uma nova certificação integral
+do sistema. Zero conteúdo promovido automaticamente.

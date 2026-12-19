@@ -6,6 +6,7 @@ import {matrixAction} from "../../apps/api/matrix-editorial.ts";
 import {blueprintAction,startExam,updateExam} from "../../apps/api/exams.ts";
 import {seedExams} from "./seed-exams.ts";
 import {publishDiagnosticItem} from "../../apps/api/diagnostics.ts";
+import {draftCoverage} from "./draft-coverage.ts";
 import {contentAudit,distinctGroups,matrixStudentCoverage} from "./content-audit.ts";
 import {saveEditorial,editorialAction,readEditorial,reviewContentRelease} from "../../apps/api/editorial.ts";
 import {initialMedia} from "./seeds/midias-iniciais.ts";
@@ -74,6 +75,28 @@ test('official-source curriculum drafts load idempotently with distinct phases a
   const {rows:drafts}=await pool.query(`SELECT d.id,d.skill_id,d.family,d.prompt,'objective' format,d.purpose,d.difficulty,d.dimension,d.academic_level,d.level_reason,true source_ok FROM diagnostic_item d
     UNION ALL SELECT e.id,e.skill_id,e.family,(SELECT string_agg(b.body,' ' ORDER BY b.position) FROM editorial_block b WHERE b.entry_id=e.id AND b.revision=r.revision AND b.kind='prompt'),'open',e.assessment_purpose,NULL,NULL,r.academic_level,r.level_reason,true
     FROM editorial_entry e JOIN editorial_revision r ON r.entry_id=e.id AND r.revision=1 WHERE e.kind='open_question' AND NOT EXISTS(SELECT 1 FROM essay_theme t WHERE t.entry_id=e.id AND t.revision=r.revision)`);
+  const publishedBeforeDraftAudit=await contentAudit(pool);
+  const candidates=await draftCoverage(pool);
+  assert.equal(candidates.planningOnly,true);
+  assert.equal(candidates.rawQuestions,1057);
+  assert.equal(candidates.distinctGroups,1057);
+  assert.equal(candidates.activeLessons,31);
+  assert.equal(candidates.exactDuplicates,0);
+  assert.equal(candidates.crossPoolGroups,0);
+  assert.equal(candidates.levels.higher_education,84);
+  assert.equal(candidates.levels.civil_service,84);
+  assert.equal(candidates.matrices.length,8);
+  for(const [objective,total] of [["Graduação — MIT 18.01SC",13],["CPNU — Bloco 8",49]] as const){
+   const candidate=candidates.matrices.find(m=>m.objective===objective)!;
+   assert.equal(candidate.total,total);
+   assert.equal(candidate.withMinimum,2);
+   assert.equal(candidate.published,false);
+  }
+  assert.ok(!JSON.stringify(candidates).includes("correct_index"));
+  assert.equal((await contentAudit(pool)).snapshotSha256,publishedBeforeDraftAudit.snapshotSha256);
+  assert.equal(publishedBeforeDraftAudit.rawPublishedQuestions,0);
+  assert.equal(publishedBeforeDraftAudit.releaseApproved,false);
+  console.log(JSON.stringify({event:"candidate_coverage_preflight",planningOnly:true,questionGroups:candidates.distinctGroups,matrices:candidates.matrices.map(m=>({objective:m.objective,phase:m.phase,total:m.total,covered:m.withMinimum})),publications:0}));
   const draftGroups=distinctGroups(drafts);
   assert.equal(drafts.length,1057);
   assert.equal(draftGroups.groups.length,1057);

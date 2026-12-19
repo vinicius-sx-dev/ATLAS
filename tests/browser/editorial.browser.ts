@@ -79,8 +79,10 @@ test("editor drafts structured lesson, independent reviewer publishes and studen
       assert.equal(audit.releaseApproved,false);
       assert.equal(audit.metrics.find((m:{metric:string;actual:number|null})=>m.metric==="reviewed_lesson_candidates").actual,0);
       assert.equal((await student.context().request.get(new URL("/api/v1/editorial/coverage",publicUrl).href)).status(),403);
-      await reviewer.locator("#coverage summary").click();
+      await reviewer.locator("#coverage > summary").click();
       await reviewer.getByText(/Questões nível superior: 0 \/ 100/).waitFor();
+      await reviewer.getByRole("heading",{name:"Planejamento editorial — candidatos"}).waitFor();
+      assert.match(await reviewer.locator("#candidate-totals").innerText(),/não é publicação/);
 
       await student.goto(new URL("/materiais", publicUrl).href);
       await student.getByRole("button", { name: /Derivada de uma potência/ }).click();
@@ -191,6 +193,18 @@ test("editor drafts structured lesson, independent reviewer publishes and studen
       await editor.getByText(/Matriz de teste.*Em revisão/).waitFor();
       const catalog = new URL("/api/v1/curriculum", publicUrl).href;
       assert.deepEqual(await (await student.context().request.get(catalog)).json(), { matrices: [] });
+      await reviewer.goto(new URL("/editorial",publicUrl).href);
+      await reviewer.locator("#coverage > summary").click();
+      const candidate=reviewer.locator("#candidate-matrices details").filter({hasText:"Matriz de teste"});
+      await candidate.locator("summary").click();
+      assert.match(await candidate.locator("summary").innerText(),/0\/1 habilidades/);
+      assert.match(await candidate.locator("li").innerText(),/lição.*diagnóstico.*proficiência/);
+      for(const width of [390,320]){
+        await reviewer.setViewportSize({width,height:844});
+        assert.ok(await candidate.locator("li").isVisible());
+        assert.ok(await reviewer.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
+      }
+      await reviewer.setViewportSize({width:1280,height:720});
       await reviewer.goto(new URL("/matrizes", publicUrl).href);
       await reviewer.getByText("Conferir fonte e 1 habilidades", { exact: true }).click();
       assert.equal(await reviewer.getByRole("link", {name:/Fonte de teste/}).getAttribute("href"),"https://example.test/"+scope);

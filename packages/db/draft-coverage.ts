@@ -1,0 +1,92 @@
+// Planning-only inventory, never fed into release approval or student eligibility.
+import type {Pool} from "pg";
+import {distinctGroups} from "./content-audit.ts";
+import {supportsAssessmentForm} from "../domain/assessment-form.ts";
+
+const purposes=["diagnostic","practice","module_check","proficiency","retention","simulation"] as const;
+type Candidate=Parameters<typeof distinctGroups>[0][number];
+const validSource=(url:string|null,rights:string|null)=>{
+ const parsed=URL.parse(url??"");
+ return !!parsed&&parsed.protocol==="https:"&&!parsed.username&&!parsed.password&&
+ !/(^|\.)(localhost|example\.(com|org|net|test))$/i.test(parsed.hostname)&&
+ !!rights?.trim()&&!/unknown|desconhecid|fixture|lorem ipsum/i.test(rights);
+};
+
+export async function draftCoverage(pool:Pool){
+ const c=await pool.connect();
+ try{
+  await c.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
+  const {rows:objectives}=await c.query<Candidate&{source_url:string;rights:string;solution:string;published_at:Date|null}>(`
+   SELECT d.id,d.skill_id,d.family,d.prompt,'objective' format,d.purpose,d.difficulty,d.dimension,
+   d.academic_level,d.level_reason,d.source_url,d.rights,d.solution,d.published_at
+   FROM diagnostic_item d WHERE NOT EXISTS(SELECT 1 FROM objective_item_retirement q WHERE q.item_id=d.id) ORDER BY d.id`);
+  // Only the latest revision of each active entry counts. A draft correction
+  // replaces the candidate representation, without changing published history.
+  const {rows:entries}=await c.query<{
+   id:string;skill_id:string;kind:string;family:string|null;purpose:string;state:string;
+   academic_level:string;level_reason:string;blocks:{kind:string;body:string;url:string|null;rights:string|null;points:number|null}[]
+  }>(`
+    SELECT e.id,e.skill_id,e.kind,e.family,e.assessment_purpose purpose,r.state,r.academic_level,r.level_reason,
+    (SELECT coalesce(jsonb_agg(jsonb_build_object('kind',b.kind,'body',b.body,'url',b.url,'rights',b.rights,'points',b.points) ORDER BY b.position),'[]'::jsonb)
+     FROM editorial_block b WHERE b.entry_id=e.id AND b.revision=r.revision) blocks
+    FROM editorial_entry e JOIN LATERAL
+     (SELECT * FROM editorial_revision r WHERE r.entry_id=e.id ORDER BY revision DESC LIMIT 1) r ON true
+    WHERE e.retired_at IS NULL AND e.kind IN('lesson','open_question')
+    AND NOT EXISTS(SELECT 1 FROM essay_theme t WHERE t.entry_id=e.id AND t.revision=r.revision)
+    ORDER BY e.id`);
+  const candidates:Candidate[]=objectives.map(r=>({
+   id:r.id,skill_id:r.skill_id,family:r.family,prompt:r.prompt,format:r.format,purpose:r.purpose,
+   difficulty:r.difficulty,dimension:r.dimension,academic_level:r.academic_level,level_reason:r.level_reason,
+   source_ok:validSource(r.source_url,r.rights)&&!!r.solution?.trim()
+  }));
+  const activeLessons=entries.filter(e=>e.kind==="lesson");
+  const hasReference=(e:typeof entries[number])=>e.blocks.some(b=>b.kind==="reference"&&validSource(b.url,b.rights));
+  const usableLessons=activeLessons.filter(e=>hasReference(e)&&e.blocks.some(b=>b.kind==="theory"&&b.body.trim())&&e.blocks.some(b=>b.kind==="example"&&b.body.trim())&&!e.blocks.some(b=>/lorem ipsum/i.test(b.body)));
+  for(const e of entries.filter(e=>e.kind==="open_question")){
+   const prompt=e.blocks.filter(b=>b.kind==="prompt").map(b=>b.body).join(" ");
+   const rubrics=e.blocks.filter(b=>b.kind==="rubric");
+   candidates.push({id:e.id,skill_id:e.skill_id,family:e.family??e.id,prompt,format:"open",purpose:e.purpose,
+    difficulty:null,dimension:null,academic_level:e.academic_level,level_reason:e.level_reason,
+    source_ok:hasReference(e)&&rubrics.length>0&&rubrics.every(b=>b.body.trim()&&Number.isInteger(b.points)&&b.points!>0)&&rubrics.reduce((n,b)=>n+b.points!,0)===100});
+  }
+  // Dedupe across all candidates including unqualified items, so an invalid
+  // copy cannot turn a cross-pool family into two good slots.
+  const normalized=distinctGroups(candidates);
+  const qualified=normalized.groups.filter(g=>g.every(i=>i.source_ok&&i.prompt.trim()&&!/lorem ipsum/i.test(i.prompt)));
+  const independent=qualified.filter(g=>g.every(i=>i.skill_id===g[0].skill_id&&i.purpose===g[0].purpose&&i.format===g[0].format&&i.dimension===g[0].dimension&&i.difficulty===g[0].difficulty));
+  const crossPoolGroups=normalized.groups.filter(g=>new Set(g.map(i=>i.purpose??i.format)).size>1).length;
+  const levels=Object.fromEntries(["higher_education","military_advanced","civil_service"].map(level=>[level,
+   qualified.filter(g=>g.every(i=>i.academic_level===level&&i.level_reason?.trim()&&i.level_reason.length>=20)).length]));
+  const {rows:members}=await c.query<{matrix_id:string;objective:string;edition:string;phase:string;published:boolean;id:string;code:string;title:string;reasoning_required:boolean}>(`
+   SELECT m.id matrix_id,m.objective,m.edition,m.phase,(m.published_at IS NOT NULL) published,s.id,s.code,s.title,ms.reasoning_required
+   FROM curriculum_matrix m JOIN curriculum_matrix_skill ms ON ms.matrix_id=m.id JOIN curriculum_skill s ON s.id=ms.skill_id
+   WHERE m.retired_at IS NULL ORDER BY m.objective,m.edition,m.phase,s.code`);
+  const bySkill=new Map<string,typeof independent>();
+  for(const g of independent){const bucket=bySkill.get(g[0].skill_id)??[];bucket.push(g);bySkill.set(g[0].skill_id,bucket);}
+  const lessonsBySkill=new Map<string,number>();
+  for(const l of usableLessons)lessonsBySkill.set(l.skill_id,(lessonsBySkill.get(l.skill_id)??0)+1);
+  const matrices=Array.from(new Set(members.map(m=>m.matrix_id))).map(id=>{
+   const rows=members.filter(m=>m.matrix_id===id),m=rows[0];
+   const skills=rows.map(s=>{
+    const groups=bySkill.get(s.id)??[],pools=Object.fromEntries(purposes.map(p=>[p,groups.filter(g=>g[0].format==="objective"&&g[0].purpose===p).length]));
+    const deficits:string[]=[];
+    const lessons=lessonsBySkill.get(s.id)??0;
+    if(!lessons)deficits.push("lesson");
+    for(const p of purposes.filter(p=>p!=="simulation")){
+     const pool=groups.filter(g=>g[0].format==="objective"&&g[0].purpose===p).map(g=>g[0]);
+     if(p==="diagnostic"?pool.length<1:!supportsAssessmentForm(pool))deficits.push(p);
+    }
+    const independentReasoning=groups.filter(g=>g[0].format==="open"&&g[0].purpose==="independent_reasoning").length;
+    if(s.reasoning_required&&independentReasoning<2)deficits.push("independent_reasoning");
+    return {code:s.code,title:s.title,lessons,pools,independentReasoning,deficits};
+   });
+   return {id,objective:m.objective,edition:m.edition,phase:m.phase,published:m.published,total:skills.length,
+    withMinimum:skills.filter(s=>!s.deficits.length).length,skills};
+  });
+  await c.query("COMMIT");
+  return {policy:"candidate-coverage-v1",planningOnly:true,rawQuestions:candidates.length,distinctGroups:normalized.groups.length,
+   qualifiedCandidateGroups:qualified.length,excludedGroups:normalized.groups.length-qualified.length,levels,
+   activeLessons:activeLessons.length,lessonsWithTheoryExampleAndSource:usableLessons.length,
+   exactDuplicates:normalized.duplicates.length,possibleNumericVariants:normalized.possibleNumericVariants.length,crossPoolGroups,matrices};
+ }catch(e){await c.query("ROLLBACK");throw e;}finally{c.release();}
+}
