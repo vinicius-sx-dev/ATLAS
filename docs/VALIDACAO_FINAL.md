@@ -1094,3 +1094,21 @@ pnpm check aprovado. Evidências:
 [evidencias/continuacao-2026-12-19-lote03/](evidencias/continuacao-2026-12-19-lote03/).
 C01, C04 e C06 continuam pendentes de cobertura integral e revisão real;
 não há certificação 10/10.
+
+### Continuação — lote 04 (19/12/2026)
+
+Lote anterior confirmado no remoto em `8ebe2e3013e4a6b5f7848f36664e1d92dabaaf9c`,
+árvore idêntica à local (CI 50550954452 em andamento na consulta).
+ITA-MAT-03 recebe 38 questões objetivas, quatro abertas independentes e
+duas lições aprofundadas sobre funções, equações e desigualdades. Inventário
+candidato: 1183 grupos (1065 objetivos e 118 abertos), 37 lições; ITA primeira
+fase 5/49 e segunda fase 14/55 habilidades com mínimo candidato. A aprovação
+em fixture isolada verifica zero déficit de pool inicial para ITA-MAT-03;
+não é revisão independente de produção. As questões novas não foram
+classificadas automaticamente como nível militar avançado.
+PostgreSQL 17.5: integração de seed 1/1, Node 41/43 (zero falhas,
+dois condicionais), pnpm check e teste de distribuição/deduplicação aprovados.
+Na primeira rodada a consulta de teste incluía dois diagramas; corrigido o
+filtro para verificar apenas lições e questões abertas, e reexecutado.
+[evidências](evidencias/continuacao-2026-12-19-lote04/).
+C01/C04/C06 permanecem pendentes; nenhuma publicação de produção.

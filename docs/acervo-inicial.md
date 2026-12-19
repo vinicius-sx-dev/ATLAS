@@ -245,3 +245,9 @@ Lacunas restantes estão no relatório de validação.
 autorais em cada pack, em estado de rascunho. Total candidato 1141 famílias
 e 35 lições. Ensino superior e concurso têm 126 questões candidatas cada;
 a cobertura publicada permanece condicionada à revisão independente.
+
+## Continuação — lote 04 (19/12/2026)
+
+`ITA-MAT-03` (funções, equações e desigualdades): duas lições, 38
+objetivas e quatro abertas autorais. Inventário candidato 1183 grupos,
+37 lições. Revisão independente e cobertura integral continuam pendentes.

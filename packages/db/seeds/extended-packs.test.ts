@@ -1,3 +1,5 @@
+import {objectiveItaFunctions} from "./objetivas-funcoes-ita.ts";
+import {itaFunctionsContent} from "./funcoes-ita.ts";
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {objectiveImplicit} from "./objetivas-calculo-implicita.ts";
@@ -12,8 +14,9 @@ import {supportsAssessmentForm} from "../../domain/assessment-form.ts";
 import {distinctGroups} from "../content-audit.ts";
 import {seedMatrices} from "./curriculum.ts";
 
-test("new calculus and CPNU packs have complete independent assessment pools and referenced lessons",()=>{
+test("extended calculus, CPNU and ITA packs have complete independent assessment pools and referenced lessons",()=>{
  const packs=[
+  {skill:"ITA-MAT-03",level:undefined,rows:objectiveItaFunctions,materials:itaFunctionsContent},
   {skill:"MIT1801-CALC-03",level:"higher_education",rows:objectiveApproximation,materials:approximationContent},
   {skill:"CPNU8-MT-03",level:"civil_service",rows:objectiveCpnuProportions,materials:cpnuProportionsContent},
   {skill:"MIT1801-CALC-02",level:"higher_education",rows:objectiveImplicit,materials:implicitContent},

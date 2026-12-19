@@ -1,3 +1,4 @@
+import {objectiveItaFunctions} from "./seeds/objetivas-funcoes-ita.ts";
 import {createHash} from "node:crypto";
 import {Pool} from "pg";
 import {objectiveProportion} from "./seeds/objetivas-proporcao.ts";
@@ -31,6 +32,7 @@ const banks=[
  {code:"ENEM-MT-27",prefix:"estat-obj-",stablePrefix:"statistics:",source:"https://openstax.org/books/introductory-statistics-2e/pages/2-formula-review",rows:objectiveStatistics},
  {code:"ITA-FIS-04",prefix:"dinamica-obj-",stablePrefix:"dynamics:",source:"https://openstax.org/books/university-physics-volume-1/pages/5-summary",rows:objectiveDynamics},
  {code:"ENEM-MT-28",prefix:"prob-obj-",stablePrefix:"probability:",source:"https://openstax.org/books/introductory-statistics-2e/pages/3-formula-review",rows:objectiveProbability},
+ {code:"ITA-MAT-03",prefix:"ita-func-",stablePrefix:"ita-func:",source:"https://www.vestibular.ita.br/instrucoes/edital_2027.pdf",rows:objectiveItaFunctions},
  {code:"ITA-MAT-01",prefix:"ita-arith-",stablePrefix:"ita-arith:",source:"https://richardhammack.github.io/BookOfProof/",rows:objectiveArithmetic},
  {code:"ITA-MAT-02",prefix:"ita-seq-",stablePrefix:"ita-seq:",source:"https://openstax.org/books/precalculus-2e/pages/11-key-concepts",rows:objectiveSequences},
  {code:"ITA-MAT-05",prefix:"ita-cx-",stablePrefix:"ita-cx:",source:"https://openstax.org/books/precalculus-2e/pages/8-5-polar-form-of-complex-numbers",rows:objectiveComplex},
