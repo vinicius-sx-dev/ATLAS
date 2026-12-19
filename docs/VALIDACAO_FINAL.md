@@ -1060,3 +1060,21 @@ deve validar novamente o workflow completo. Evidências:
 Autoavaliação: C01, C04, C06 continuam reprovados por conteúdo, cobertura, formatos e revisão.
 Os sete critérios anteriormente demonstrados não equivalem a uma nova certificação integral
 do sistema. Zero conteúdo promovido automaticamente.
+
+### Verificação do remoto após lote 02
+
+Repositório remoto conferido na branch `feat/atlas-mvp-rebuild`:
+`09be70cc59bb0c30121a119f0a01c101d623b105`, árvore
+`3f36749de92227286d9d3c8fafa067185141dbea` idêntica à árvore local.
+Clone novo em /tmp/atlas-clean-build, pnpm install --frozen-lockfile e pnpm check aprovados.
+PostgreSQL 17.5 com banco novo: 44 migrations/replay 0, seed integration 1/1,
+Node com DB e Poppler 41/43 (0 falhas; backup e teste seed separado condicionais);
+Chromium real 21/22 (0 falhas; Firefox nativo condicional não executado).
+A jornada integral de um aluno passou com zero erros inesperados e ledger conciliado.
+Acessibilidade automatizada desktop/mobile passou. Restore da jornada e exibição positiva
+de Web Push nativo ficaram NOT RUN nesta rodada local; não confundir com aprovação.
+O ambiente alternativo Chromium 158 não suporta a notificação nativa nesse contexto.
+CI do SHA: https://github.com/vinicius-sx-dev/ATLAS/actions/runs/50547217837
+(estado em andamento na consulta). Logs sanitizados e hashes:
+[evidencias/09be70c/](evidencias/09be70c/). Trabalho técnico/editorial ainda pendente;
+não há release 10/10.
