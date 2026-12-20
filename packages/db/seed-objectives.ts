@@ -1,3 +1,4 @@
+import {objectiveSpatialGeometry,spatialGeometrySource} from "./seeds/ita-geometria-espacial.ts";
 import {objectiveAnalyticGeometry,analyticGeometrySource} from "./seeds/ita-geometria-analitica.ts";
 import {objectivePlaneGeometry,planeGeometrySource} from "./seeds/ita-geometria-plana.ts";
 import {objectiveStatisticalDecision,statisticalDecisionSource} from "./seeds/enem-decisoes-estatisticas.ts";
@@ -45,6 +46,7 @@ import {objectiveCounting} from "./seeds/objetivas-contagem-ita.ts";
 // Balance answer positions across the complete FUVEST form, without a subject-local pattern.
 const fuvestPositions=new Map([...fuvestPhase1Drafts].sort((a,b)=>createHash("sha256").update("fuvest-key:"+a.slug).digest("hex").localeCompare(createHash("sha256").update("fuvest-key:"+b.slug).digest("hex"))).map((r,i)=>[r.slug,i%5]));
 const banks=[
+ {code:"ITA-MAT-11",prefix:"ita-spatial-obj-",stablePrefix:"ita-spatial:",source:spatialGeometrySource,rows:objectiveSpatialGeometry},
  {code:"ITA-MAT-10",prefix:"ita-analytic-obj-",stablePrefix:"ita-analytic:",source:analyticGeometrySource,rows:objectiveAnalyticGeometry},
  {code:"ITA-MAT-09",prefix:"ita-plane-obj-",stablePrefix:"ita-plane:",source:planeGeometrySource,rows:objectivePlaneGeometry},
  {code:"ENEM-MT-30",prefix:"enem-statdec-obj-",stablePrefix:"enem-statdec:",source:statisticalDecisionSource,rows:objectiveStatisticalDecision},
