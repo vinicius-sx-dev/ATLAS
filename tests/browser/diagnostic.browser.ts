@@ -57,6 +57,15 @@ test('diagnostic editorial review, scope, mobile/desktop response divergence, mi
    await reviewer.getByLabel('Buscar itens').fill('anchor-'+key);
    await reviewer.getByRole('button',{name:'Buscar',exact:true}).click();
    await reviewer.getByText('Âncora teste',{exact:true}).waitFor();
+   await editor.getByRole('button',{name:'Editar questão',exact:true}).click();
+   await editor.getByLabel('Solução explicada e erro dos distratores').fill('Fixture revisada: A é a resposta esperada e B, C e D são distratores.');
+   await editor.getByRole('button',{name:'Salvar e enviar revisão',exact:true}).click();
+   await editor.getByText('Revisão enviada.',{exact:true}).waitFor();
+   await reviewer.getByRole('button',{name:'Publicar após revisão'}).click();
+   await reviewer.getByText('HTTP 409',{exact:true}).waitFor();
+   assert.equal((await pool.query('SELECT published_at FROM diagnostic_item WHERE id=$1',[row.id])).rows[0].published_at,null);
+   await reviewer.getByRole('button',{name:'Buscar',exact:true}).click();
+   await reviewer.getByText('Fixture revisada: A é a resposta esperada e B, C e D são distratores.',{exact:true}).waitFor();
    await reviewer.locator('#items article').filter({hasText:'anchor-'+key}).getByRole('button',{name:'Publicar após revisão'}).click();
    await reviewer.getByText('Nenhum item',{exact:true}).waitFor();
    await reviewer.getByLabel('Estado editorial').selectOption('published');

@@ -203,9 +203,9 @@ test('official-source curriculum drafts load idempotently with distinct phases a
   const {rows:probabilityMaterials}=await pool.query("SELECT e.id,e.kind FROM editorial_entry e JOIN curriculum_skill s ON s.id=e.skill_id WHERE s.code='ENEM-MT-28'");
   assert.equal(probabilityMaterials.length,6);
   for(const material of probabilityMaterials){await editorialAction(pool,owner,material.id,1,"submit");await editorialAction(pool,reviewer,material.id,1,"publish");if(material.kind==="lesson")assert.ok(await readEditorial(pool,material.id));}
-  const {rows:probabilityItems}=await pool.query("SELECT id FROM diagnostic_item WHERE family LIKE 'prob-obj-%'");
+  const {rows:probabilityItems}=await pool.query("SELECT id,editorial_revision FROM diagnostic_item WHERE family LIKE 'prob-obj-%'");
   assert.equal(probabilityItems.length,38);
-  for(const item of probabilityItems)await publishDiagnosticItem(pool,reviewer,item.id);
+  for(const item of probabilityItems)await publishDiagnosticItem(pool,reviewer,item.id,item.editorial_revision);
   const chanceCoverage=(await contentAudit(pool)).perSkill.find(s=>s.code==="ENEM-MT-28")!;
   assert.equal(chanceCoverage.questionPools.independent_reasoning,4);
   assert.equal(chanceCoverage.lessons,2);assert.deepEqual(chanceCoverage.deficits,[]);

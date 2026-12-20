@@ -20,21 +20,45 @@ export async function diagnosticItems(pool:Pool,actor:Actor,page:ObjectivePage={
     ORDER BY d.published_at NULLS FIRST,d.id LIMIT $4 OFFSET $5`,[actor.role,actor.id,page.query,page.limit+1,page.offset,skillCode,state,purpose]);
   return {items:rows.slice(0,page.limit),hasMore:rows.length>page.limit,offset:page.offset};
 }
-export async function draftDiagnosticItem(pool:Pool,actor:Actor,input:{skill:string;family:string;prompt:string;options:string[];correct:number;difficulty:number;seconds:number;source:string;rights:string;solution:string;purpose?:string;dimension?:string;level?:string;levelReason?:string}) {
-  if (!['editor','admin'].includes(actor.role)) throw new EditorialDenied();
+type ObjectiveDraft = {skill:string;family:string;prompt:string;options:string[];correct:number;difficulty:number;seconds:number;source:string;rights:string;solution:string;purpose?:string;dimension?:string;level?:string;levelReason?:string};
+
+function objectiveFields(input:ObjectiveDraft) {
   const purpose=input.purpose??"diagnostic",dimension=input.dimension??"application";
   const classification=validateQuestionLevel(input.level,input.levelReason);
   if(!["diagnostic","practice","module_check","proficiency","retention","simulation","institutional_mixed"].includes(purpose)||!["application","transfer"].includes(dimension))throw new RangeError("INVALID_POOL");
   const url=URL.parse(input.source);
   if (!input.solution?.trim()||input.solution.trim().length<20||input.solution.length>8000||!url || url.protocol!=='https:' || url.username || url.password || input.source.length>2048 || !input.rights.trim() || input.rights.length>1000 || !/^[a-z0-9-]{1,120}$/.test(input.family) || !input.prompt.trim() || input.prompt.length>8000 || !(input.options.length===4&&purpose!=="institutional_mixed"||(["simulation","institutional_mixed"].includes(purpose)&&input.options.length===5)) || new Set(input.options.map(x=>x.trim())).size!==input.options.length || input.options.some(x=>!x.trim()||x.length>1500) || !Number.isInteger(input.correct)||input.correct<0||input.correct>=input.options.length||![1,2,3].includes(input.difficulty)||!Number.isInteger(input.seconds)||input.seconds<30||input.seconds>240) throw new RangeError('INVALID_ITEM');
+  return {purpose,dimension,classification,source:url.href,solution:input.solution.trim()};
+}
+export async function draftDiagnosticItem(pool:Pool,actor:Actor,input:ObjectiveDraft) {
+ if (!["editor","admin"].includes(actor.role)) throw new EditorialDenied();
+ const {purpose,dimension,classification,source,solution}=objectiveFields(input);
   const {rows:[item]}=await pool.query(`INSERT INTO diagnostic_item(skill_id,family,prompt,options,correct_index,difficulty,expected_seconds,source_url,rights,author_id,purpose,dimension,solution,academic_level,level_reason)
-    SELECT id,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15 FROM curriculum_skill WHERE id=$1 RETURNING id`,[input.skill,input.family,input.prompt,input.options,input.correct,input.difficulty,input.seconds,url.href,input.rights,actor.id,purpose,dimension,input.solution.trim(),classification.level,classification.reason]);
+    SELECT id,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15 FROM curriculum_skill WHERE id=$1 RETURNING id`,[input.skill,input.family,input.prompt,input.options,input.correct,input.difficulty,input.seconds,source,input.rights,actor.id,purpose,dimension,solution,classification.level,classification.reason]);
   if (!item) throw new RangeError('UNKNOWN_SKILL');
   return item;
 }
-export async function publishDiagnosticItem(pool:Pool,actor:Actor,id:string) {
+export async function editDiagnosticItem(pool:Pool,actor:Actor,id:string,revision:number,input:ObjectiveDraft) {
+ if (!["editor","admin"].includes(actor.role)) throw new EditorialDenied();
+ if(!Number.isInteger(revision)||revision<1||revision>=2147483647)throw new RangeError("INVALID_OBJECTIVE_REVISION");
+ const {purpose,dimension,classification,source,solution}=objectiveFields(input);
+ // The item's scope and assessment slots are stable across editorial edits.
+ // The same statement serializes author edits and reviewer publication.
+ const {rows:[item]}=await pool.query(`UPDATE diagnostic_item SET
+  prompt=$4,options=$5,correct_index=$6,expected_seconds=$7,source_url=$8,rights=$9,solution=$10,
+  academic_level=$11,level_reason=$12,editorial_revision=editorial_revision+1
+  WHERE id=$1 AND author_id=$2 AND editorial_revision=$3 AND published_at IS NULL
+   AND skill_id=$13 AND family=$14 AND purpose=$15 AND dimension=$16 AND difficulty=$17
+   AND cardinality(options)=cardinality($5::text[])
+  RETURNING id,editorial_revision`,
+  [id,actor.id,revision,input.prompt,input.options,input.correct,input.seconds,source,input.rights,solution,
+   classification.level,classification.reason,input.skill,input.family,purpose,dimension,input.difficulty]);
+ if(!item)throw new DiagnosticConflict("OBJECTIVE_DRAFT_CHANGED_OR_UNAVAILABLE");
+ return {id:item.id,revision:item.editorial_revision};
+}
+export async function publishDiagnosticItem(pool:Pool,actor:Actor,id:string,revision=1) {
   if (!['reviewer','admin'].includes(actor.role)) throw new EditorialDenied();
-  const result=await pool.query(`UPDATE diagnostic_item SET reviewer_id=$2,published_at=now() WHERE id=$1 AND author_id<>$2 AND published_at IS NULL AND solution IS NOT NULL`,[id,actor.id]);
+  const result=await pool.query(`UPDATE diagnostic_item SET reviewer_id=$2,published_at=now() WHERE id=$1 AND author_id<>$2 AND published_at IS NULL AND solution IS NOT NULL AND editorial_revision=$3`,[id,actor.id,revision]);
   if (!result.rowCount) throw new DiagnosticConflict('ITEM_UNAVAILABLE_OR_SELF_REVIEW');
 }
 export async function retireDiagnosticItem(pool:Pool,actor:Actor,id:string,reason:string){
