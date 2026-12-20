@@ -1,3 +1,4 @@
+import {objectiveVariation} from "./seeds/objetivas-enem-variacao.ts";
 import {objectiveSystems} from "./seeds/objetivas-sistemas-ita.ts";
 import {fuvestPhase1Drafts} from "./seeds/objetivas-fuvest-fase1.ts";
 import {fuvestProgramSource} from "./seeds/fuvest-curriculum.ts";
@@ -34,6 +35,7 @@ import {objectiveCounting} from "./seeds/objetivas-contagem-ita.ts";
 // Balance answer positions across the complete FUVEST form, without a subject-local pattern.
 const fuvestPositions=new Map([...fuvestPhase1Drafts].sort((a,b)=>createHash("sha256").update("fuvest-key:"+a.slug).digest("hex").localeCompare(createHash("sha256").update("fuvest-key:"+b.slug).digest("hex"))).map((r,i)=>[r.slug,i%5]));
 const banks=[
+ {code:"ENEM-MT-17",prefix:"enem-vararg-obj-",stablePrefix:"enem-vararg:",source:"https://download.inep.gov.br/download/enem/matriz_referencia.pdf",rows:objectiveVariation},
  {code:"ITA-MAT-08",prefix:"ita-systems-",stablePrefix:"ita-systems:",source:"https://www.vestibular.ita.br/instrucoes/edital_2027.pdf",rows:objectiveSystems},
  ...[...new Set(fuvestPhase1Drafts.map(r=>r.skill))].map(code=>({code,prefix:"fuvest-phase1-",stablePrefix:"fuvest2027-phase1:",source:fuvestProgramSource,rows:fuvestPhase1Drafts.filter(r=>r.skill===code)})),
  {code:"ITA-MAT-07",prefix:"ita-count-",stablePrefix:"ita-count:",source:"https://www.vestibular.ita.br/instrucoes/edital_2027.pdf",rows:objectiveCounting},
