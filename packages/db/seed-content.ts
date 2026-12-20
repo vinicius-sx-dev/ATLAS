@@ -18,11 +18,12 @@ import {implicitContent} from "./seeds/calculo-implicita.ts";
 import {cpnuMeasuresContent} from "./seeds/cpnu-medidas.ts";
 import {approximationContent} from "./seeds/calculo-aproximacao.ts";
 import {cpnuProportionsContent} from "./seeds/cpnu-proporcoes.ts";
+import {itaPolynomialContent} from "./seeds/polinomios-ita.ts";
 import {itaTrigonometryContent} from "./seeds/trigonometria-ita.ts";
 import {itaFunctionsContent} from "./seeds/funcoes-ita.ts";
 import {modelingContent} from "./seeds/enem-modelagem.ts";
 import {graphContent} from "./seeds/enem-graficos.ts";
-const materials=[...graphContent,...modelingContent,...itaFunctionsContent,...itaTrigonometryContent,...approximationContent,...cpnuProportionsContent,...implicitContent,...cpnuMeasuresContent,...initialMath,...reasoningMath,...resourcesMath,...initialMedia,...originalDiagrams,...dynamicsContent,...probabilityContent,...itaWrittenDrafts,itaEssayDraft,...portugueseLessons,...arithmeticContent,...sequenceComplexContent,...calculusLimitsContent,...cpnuNumbersContent];
+const materials=[...graphContent,...modelingContent,...itaFunctionsContent,...itaTrigonometryContent,...itaPolynomialContent,...approximationContent,...cpnuProportionsContent,...implicitContent,...cpnuMeasuresContent,...initialMath,...reasoningMath,...resourcesMath,...initialMedia,...originalDiagrams,...dynamicsContent,...probabilityContent,...itaWrittenDrafts,itaEssayDraft,...portugueseLessons,...arithmeticContent,...sequenceComplexContent,...calculusLimitsContent,...cpnuNumbersContent];
 export function contentId(slug:string){
  const hex=createHash("sha256").update("atlas-mvp-content-v1:"+slug).digest("hex").slice(0,32);
  return hex.slice(0,8)+"-"+hex.slice(8,12)+"-5"+hex.slice(13,16)+"-a"+hex.slice(17,20)+"-"+hex.slice(20);

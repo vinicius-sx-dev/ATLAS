@@ -1223,3 +1223,21 @@ não habilitado localmente. Não se alteraram as proteções de rate limit.
 [evidências](evidencias/continuacao-2026-12-20-lote10/).
 C01/C04/C06 pendentes de cobertura e revisão editorial humana real;
 nenhuma publicação de produção.
+
+### Continuação — lote 11 (20/12/2026)
+
+Lote 10 confirmado em `15e86e30d03d736ce09adbf67224c4119d3f4785`,
+árvore idêntica à local. CI lote 09 (50633397899) concluído com sucesso.
+ITA-MAT-06 (polinômios e equações algébricas): 38 objetivas,
+quatro abertas e duas lições candidatas. Inventário candidato
+1396 grupos (1262 objetivos, 134 abertos), 45 lições; ITA primeira
+fase 7/49 e segunda fase 16/55 com mínimo candidato. A cadeia
+ITA-MAT-04→05→06 é verificada e a perda temporária do pool de
+retenção em 04 bloqueia as três unidades. PostgreSQL 17.5:
+45 migrações, replay zero, seed 1/1, Node 46/48, zero falhas,
+dois condicionais; TypeScript aprovado. A validação local de
+navegador do lote 10 permanece registrada, mas não foi repetida
+neste lote de conteúdo. [Evidências](evidencias/continuacao-2026-12-20-lote11/).
+Não há equivalência entre candidatos e acervo aprovado. Aceite
+histórico 7/10; C01/C04/C06 ainda pendentes de cobertura e revisão
+independente real. Nenhuma publicação de produção.

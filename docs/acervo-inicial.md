@@ -284,5 +284,11 @@ Total candidato 1312 grupos e 41 lições; sem publicações automáticas.
 ## Continuação — lote 10 (20/12/2026)
 
 ITA-MAT-04, trigonometria: 38 objetivas, duas lições e quatro abertas
-autoriais. Fecha o mínimo candidato local e a cadeia de ITA-MAT-05.
+autorais. Fecha o mínimo candidato local e a cadeia de ITA-MAT-05.
 Total 1354 grupos e 43 lições candidatas; sem publicação de produção.
+
+## Continuação — lote 11 (20/12/2026)
+
+ITA-MAT-06, polinômios e equações algébricas: 38 objetivas, duas
+lições e quatro abertas autorais, com rubricas e referência. Total
+1396 grupos e 45 lições candidatas; nenhuma publicação real.
