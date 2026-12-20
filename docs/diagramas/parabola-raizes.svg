@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 480" role="img" aria-labelledby="title" aria-describedby="desc">
+<title id="title">Parábola: raízes e vértice</title>
+<desc id="desc">y=(x−1)(x−3), raízes 1 e 3, vértice (2,−1).</desc>
+<rect width="800" height="480" fill="#fff"/>
+<text x="40" y="38" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="bold" fill="#1e293b">Parábola: raízes e vértice</text>
+<text x="40" y="61" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="normal" fill="#1e293b">y</text>
+<line x1="100.00" y1="80.00" x2="100.00" y2="400.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="100.0" y="424" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">0</text>
+<line x1="260.00" y1="80.00" x2="260.00" y2="400.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="260.0" y="424" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">1</text>
+<line x1="420.00" y1="80.00" x2="420.00" y2="400.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="420.0" y="424" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">2</text>
+<line x1="580.00" y1="80.00" x2="580.00" y2="400.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="580.0" y="424" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">3</text>
+<line x1="740.00" y1="80.00" x2="740.00" y2="400.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="740.0" y="424" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">4</text>
+<line x1="100.00" y1="400.00" x2="740.00" y2="400.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="89" y="405.0" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">-2</text>
+<line x1="100.00" y1="346.67" x2="740.00" y2="346.67" stroke="#cbd5e1" stroke-width="1"/>
+<text x="89" y="351.67" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">-1</text>
+<line x1="100.00" y1="293.33" x2="740.00" y2="293.33" stroke="#cbd5e1" stroke-width="1"/>
+<text x="89" y="298.33" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">0</text>
+<line x1="100.00" y1="240.00" x2="740.00" y2="240.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="89" y="245.0" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">1</text>
+<line x1="100.00" y1="186.67" x2="740.00" y2="186.67" stroke="#cbd5e1" stroke-width="1"/>
+<text x="89" y="191.67" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">2</text>
+<line x1="100.00" y1="133.33" x2="740.00" y2="133.33" stroke="#cbd5e1" stroke-width="1"/>
+<text x="89" y="138.33" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">3</text>
+<line x1="100.00" y1="80.00" x2="740.00" y2="80.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="89" y="85.0" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">4</text>
+<line x1="100.00" y1="400.00" x2="740.00" y2="400.00" stroke="#334155" stroke-width="2"/>
+<line x1="100.00" y1="80.00" x2="100.00" y2="400.00" stroke="#334155" stroke-width="2"/>
+<text x="740" y="448" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="normal" fill="#1e293b">x</text>
+<line x1="100.00" y1="293.33" x2="740.00" y2="293.33" stroke="#64748b" stroke-width="1.5"/>
+<defs><clipPath id="graph"><rect x="100" y="80" width="640" height="320"/></clipPath></defs>
+<polyline clip-path="url(#graph)" points="100.00,133.33 104.00,138.63 108.00,143.87 112.00,149.03 116.00,154.13 120.00,159.17 124.00,164.13 128.00,169.03 132.00,173.87 136.00,178.63 140.00,183.33 144.00,187.97 148.00,192.53 152.00,197.03 156.00,201.47 160.00,205.83 164.00,210.13 168.00,214.37 172.00,218.53 176.00,222.63 180.00,226.67 184.00,230.63 188.00,234.53 192.00,238.37 196.00,242.13 200.00,245.83 204.00,249.47 208.00,253.03 212.00,256.53 216.00,259.97 220.00,263.33 224.00,266.63 228.00,269.87 232.00,273.03 236.00,276.13 240.00,279.17 244.00,282.13 248.00,285.03 252.00,287.87 256.00,290.63 260.00,293.33 264.00,295.97 268.00,298.53 272.00,301.03 276.00,303.47 280.00,305.83 284.00,308.13 288.00,310.37 292.00,312.53 296.00,314.63 300.00,316.67 304.00,318.63 308.00,320.53 312.00,322.37 316.00,324.13 320.00,325.83 324.00,327.47 328.00,329.03 332.00,330.53 336.00,331.97 340.00,333.33 344.00,334.63 348.00,335.87 352.00,337.03 356.00,338.13 360.00,339.17 364.00,340.13 368.00,341.03 372.00,341.87 376.00,342.63 380.00,343.33 384.00,343.97 388.00,344.53 392.00,345.03 396.00,345.47 400.00,345.83 404.00,346.13 408.00,346.37 412.00,346.53 416.00,346.63 420.00,346.67 424.00,346.63 428.00,346.53 432.00,346.37 436.00,346.13 440.00,345.83 444.00,345.47 448.00,345.03 452.00,344.53 456.00,343.97 460.00,343.33 464.00,342.63 468.00,341.87 472.00,341.03 476.00,340.13 480.00,339.17 484.00,338.13 488.00,337.03 492.00,335.87 496.00,334.63 500.00,333.33 504.00,331.97 508.00,330.53 512.00,329.03 516.00,327.47 520.00,325.83 524.00,324.13 528.00,322.37 532.00,320.53 536.00,318.63 540.00,316.67 544.00,314.63 548.00,312.53 552.00,310.37 556.00,308.13 560.00,305.83 564.00,303.47 568.00,301.03 572.00,298.53 576.00,295.97 580.00,293.33 584.00,290.63 588.00,287.87 592.00,285.03 596.00,282.13 600.00,279.17 604.00,276.13 608.00,273.03 612.00,269.87 616.00,266.63 620.00,263.33 624.00,259.97 628.00,256.53 632.00,253.03 636.00,249.47 640.00,245.83 644.00,242.13 648.00,238.37 652.00,234.53 656.00,230.63 660.00,226.67 664.00,222.63 668.00,218.53 672.00,214.37 676.00,210.13 680.00,205.83 684.00,201.47 688.00,197.03 692.00,192.53 696.00,187.97 700.00,183.33 704.00,178.63 708.00,173.87 712.00,169.03 716.00,164.13 720.00,159.17 724.00,154.13 728.00,149.03 732.00,143.87 736.00,138.63 740.00,133.33" stroke="#075985" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<line x1="105.00" y1="465.00" x2="129.00" y2="465.00" stroke="#075985" stroke-width="3"/>
+<text x="135" y="470" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-size="13" font-weight="normal" fill="#075985">y = (x−1)(x−3)</text>
+</svg>

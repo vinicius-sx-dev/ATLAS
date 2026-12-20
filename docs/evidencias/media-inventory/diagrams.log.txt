@@ -1,0 +1,11 @@
+✔ the 18 distinct authored diagrams are present with reproducible hashes and assigned skills (12.583424ms)
+{"event":"authored_diagrams_rendered","count":18,"viewports":[1440,320]}
+✔ all authored vector diagrams decode in Chromium at desktop and mobile with accessible titles (501.648019ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 910.418686

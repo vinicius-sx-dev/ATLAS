@@ -1,0 +1,9 @@
+# Avisos revisionários
+
+O worker existente executa a seleção PostgreSQL de tarefas de manutenção aceitas, devidas e ainda não iniciadas, a cada ciclo. Registra um aviso por tarefa e data de vencimento, com chave única. Se o titular habilitou a preferência de e-mail (desligada por padrão), cria job `study_review` no outbox na mesma transação. Não envia automaticamente revisões recusadas ou não aceitas.
+
+O adaptador SMTP existente usa as variáveis de .env.example, sem nova credencial. O payload do job contém somente ID do aviso, criptografado e autenticado por AES-GCM, vinculado ao job. O envio usa lease, SKIP LOCKED, Message-ID estável, retry (60 s, 300 s, 900 s, máximo quatro tentativas), validade de 24 h e revalidação de consentimento/data/estado antes do transporte. Depois de aceite SMTP, o payload é apagado. Não é garantia de entrega à caixa de entrada ou exactly-once; uma falha entre aceite SMTP e persistência pode causar duplicata. Uma mensagem em trânsito não pode ser revogada. Um novo vencimento após adiamento permite novo aviso; o vencimento anterior não permanece ativo.
+
+A página /avisos lista registros próprios, permite marcar como lido e alterar preferência, e abre o objetivo correto da trilha. A exclusão de conta/remove FK abrange os registros. O envio é localmente testado em Chromium e servidor SMTP de captura. O teste começa em uma proficiência efetivamente aprovada na forma objetiva piloto; aceita manutenção, controla o relógio, registra aviso e job uma vez sob concorrência, provoca erro temporário SMTP 451, espera o retry pelo relógio e verifica captura, status de outbox, link para a trilha, leitura e isolamento. Depois desativa e-mail para impedir entrega de um job já enfileirado.
+
+O worker ainda não entrega web push e a revisão opcional não está integrada aos blocos do calendário de estudos. C02 permanece REPROVADO até completar os casos da matriz, apesar do canal SMTP revisionário funcional em harness.

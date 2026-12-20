@@ -1,0 +1,15 @@
+{
+  "event": "draft_inventory_dedupe",
+  "notEditorialApproval": true,
+  "rawQuestions": 805,
+  "groups": 805,
+  "duplicates": [],
+  "possibleNumericVariants": 0,
+  "crossPoolGroups": [],
+  "levels": {
+    "higher_education": 0,
+    "military_advanced": 77,
+    "civil_service": 0,
+    "unclassified": 586
+  }
+}

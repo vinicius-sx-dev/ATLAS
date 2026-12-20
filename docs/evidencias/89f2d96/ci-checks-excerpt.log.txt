@@ -1,0 +1,9 @@
+2026-12-18T02:39:18.7953849Z {"event":"backup_restore_fixture","encrypted_bytes":235955,"sha256":"07d984b1ded88f23670202ae0fdcc0eede7f05839577cdce5167d049328ff047","elapsed_ms":1135,"artifact_reconciled":true,"migrations_reconciled":true}
+2026-12-18T02:39:20.2794197Z {"event":"media_inventory","fixture":true,"diagrams":20,"videos":10,"readings":10,"remainingReviewedDiagrams":19,"productionPublications":0}
+2026-12-18T02:40:00.8549635Z ✔ rasterizes both pages of a PDF fixture using Poppler (36.633378ms)
+2026-12-18T02:40:42.9562581Z {"event":"authored_diagrams_rendered","count":18,"viewports":[1440,320]}
+2026-12-18T02:41:09.1926071Z {"event":"journey_restore","sha256":"56e6f88b7c155abb975bedb4fdb81acd28dcc61f8f689cad417e888b042f375c","bytes":277150,"reconciled":true,"checks":7}
+2026-12-18T02:41:09.4043443Z {"event":"single_learner_journey","steps":["01-verification","02-empty-profile","02-diagnostic","03-planned","04-lesson","05-photo","06-essay","07-exam","08-proficiency","09-review","10-assistant","11-profile"],"ledger":[{"source_kind":"diagnostic","n":1},{"source_kind":"essay","n":1},{"source_kind":"fsrs","n":1},{"source_kind":"objective","n":25},{"source_kind":"open","n":1}],"errors":0,"unexpectedHttp":0,"axe":"zero detected WCAG A/AA"}
+2026-12-18T02:41:26.1660015Z ✔ native Firefox PushManager opt-in, encrypted Web Push through loopback protocol, notification and revocation (2899.933567ms)
+2026-12-18T02:41:31.4400663Z ℹ tests 18
+2026-12-18T02:41:31.4401050Z ℹ pass 18

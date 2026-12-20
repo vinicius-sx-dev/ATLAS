@@ -1,0 +1,11 @@
+{"event":"real_notebook_photo","name":"notebook-legible.jpg","sha":"ab80ab034bd89cd5a8455f3ae90c336fb4abd60c6a2a839f999508163b3c0ca5","viewport":"desktop","uncertain":false,"confirmed":true,"evidence":true}
+{"event":"real_notebook_photo","name":"notebook-occluded.jpg","sha":"3fb5f2ef5c7999ca9d6aa0833eefda360ed34287bf42a091619819129fc280ca","viewport":"mobile","uncertain":true,"confirmed":true,"evidence":true}
+✔ real licensed notebook photographs: bytes preserved, uncertainty confirmation and evidence (1581.123468ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2030.450024

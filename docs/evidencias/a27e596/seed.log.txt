@@ -1,0 +1,10 @@
+{"event":"seed_draft_validation","matrixCounts":[{"objective":"ITA","phase":"Primeira fase","skills":49},{"objective":"ENEM","phase":"Prova objetiva — matriz de referência","skills":120},{"objective":"ITA","phase":"Segunda fase","skills":55}],"publications":0,"replay":0}
+✔ official-source curriculum drafts load idempotently with distinct phases and no automatic publication (791.104557ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 940.17598

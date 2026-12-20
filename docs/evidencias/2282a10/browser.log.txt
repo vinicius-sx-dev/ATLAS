@@ -1,0 +1,47 @@
+$ node --test --test-concurrency=1 tests/browser/*.browser.ts
+✔ WCAG automated checks of authenticated student/editorial routes at desktop and mobile widths (30487.541255ms)
+✔ assistant uses actual owner-scoped tools and refuses an injected user ID (784.422073ms)
+✔ verification link works through browser and local SMTP on desktop and mobile (2218.022429ms)
+✔ calendar notes persist across sessions and support drag, keyboard and touch (4077.429635ms)
+✔ independent card versions, first retrieval and FSRS history on desktop and mobile (1492.370119ms)
+✔ diagnostic editorial review, scope, mobile/desktop response divergence, missing evidence and expiry (2422.664075ms)
+{"event":"authored_diagrams_rendered","count":18,"viewports":[1440,320]}
+✔ all authored vector diagrams decode in Chromium at desktop and mobile with accessible titles (514.515011ms)
+✔ editor drafts structured lesson, independent reviewer publishes and student reads (3681.124346ms)
+{"event":"objective_retirement","fixtureDatabase":true,"studentDenied":true,"appendOnly":true,"publishedBlueprintNoLongerCounted":true,"newFormBlocked":true,"activeSnapshotPreserved":true}
+{"event":"authored_enem_browser","fixtureDatabase":true,"questions":90,"sections":[{"subject":"Ciências da Natureza","total":45,"correct":1,"blank":44},{"subject":"Matemática","total":45,"correct":1,"blank":44}],"blank":88,"productionPublications":0}
+✔ authored 90-item ENEM second day: editorial gate, desktop/mobile persisted attempt (2424.811282ms)
+{"event":"five_option_exam","n":5,"choice":4,"correct_index":4,"duration":19800}
+✔ versioned blueprint, scope, real exam autosave/reload, worker expiry, immutable form and evidence (2419.527296ms)
+✔ photo transcription confirmation and formative partial credit use the real provider protocol (4498.489843ms)
+{"event":"historical_catalog","fixtureDatabase":true,"officialLink":true,"linked":1,"authorized":0,"retired":true}
+✔ historical catalog independent review, official full links, mobile display and distinct rights counts (1148.996095ms)
+{"event":"institutional_format_e2e","fixture":true,"questions":48,"sections":[{"subject":"Matemática","total":12,"correct":1,"blank":11},{"subject":"Física","total":12,"correct":0,"blank":12},{"subject":"Química","total":12,"correct":0,"blank":12},{"subject":"Inglês","total":12,"correct":1,"blank":11}],"mean":0.2777777777777778,"blank":46}
+✔ complete ITA objective format: source, independent review, strict 48-item quotas and mobile result (1698.968498ms)
+{"event":"ita_mixed_e2e","fixture":true,"questions":15,"essay":1,"seconds":14400,"objectiveCorrect":6,"essayScore":6,"score":5,"committee":4,"committeeBrowser":true,"aggregateBrowser":true,"objectiveEvidence":6,"essayEvidence":1,"desktop":true,"mobile":true}
+✔ ITA mixed Portuguese: shared timer, objective keys hidden, criterion discrepancy, unanimous panel, evidence and privacy (2704.260276ms)
+{"event":"ita_written_e2e","fixture":true,"questions":10,"seconds":14400,"score":1.7,"blank":8,"corrections":5,"evidence":2,"expired":"10 blanks","desktop":true,"mobile":true}
+✔ ITA written: timed 10-question form, mobile persistence, blind grading, third reviewer and ledger (2227.60214ms)
+Journey encrypted archive restore NOT RUN locally (enable ATLAS_JOURNEY_RESTORE=1 with pg_dump and pg_restore).
+{"event":"journey_privacy","exportRows":98,"artifactReconciled":true,"deleted":true,"sessionRevoked":true}
+{"event":"single_learner_journey","steps":["01-verification","02-empty-profile","02-diagnostic","03-planned","04-lesson","05-photo","06-essay","07-exam","08-proficiency","09-review","10-assistant","11-profile"],"ledger":[{"source_kind":"diagnostic","n":1},{"source_kind":"essay","n":1},{"source_kind":"fsrs","n":1},{"source_kind":"objective","n":25},{"source_kind":"open","n":1}],"errors":0,"unexpectedHttp":0,"axe":"zero detected WCAG A/AA"}
+✔ one real browser learner journey from verified signup to assistant and reconciled ledger (10047.753845ms)
+Web Push native notification unsupported in this Chromium: permission=denied; positive display case NOT RUN.
+✔ independent practice, prerequisite gates, unseen checks, remediation, final and optional maintenance (10861.071115ms)
+✔ deterministic plan reserves due FSRS, prioritizes observed gap, respects calendar and preserves completed lesson (1589.192735ms)
+{"event":"authored_portuguese_learning_journey","fixtureDatabase":true,"skill":"ITA-POR-02","objectiveFamilies":32,"reasoningFamilies":2,"desktop":true,"mobile":true,"productionPublications":0,"evidence":{"objectives":32,"written":2}}
+✔ authored ITA Portuguese real skill: editorial gate, desktop practice, mobile unseen module/proficiency/retention, two reasoning families (5886.18176ms)
+﹣ native Firefox PushManager opt-in, encrypted Web Push through loopback protocol, notification and revocation (0.630575ms) # SKIP
+{"event":"real_notebook_photo","name":"notebook-legible.jpg","sha":"ab80ab034bd89cd5a8455f3ae90c336fb4abd60c6a2a839f999508163b3c0ca5","viewport":"desktop","uncertain":false,"confirmed":true,"evidence":true}
+{"event":"real_notebook_photo","name":"notebook-occluded.jpg","sha":"3fb5f2ef5c7999ca9d6aa0833eefda360ed34287bf42a091619819129fc280ca","viewport":"mobile","uncertain":true,"confirmed":true,"evidence":true}
+✔ real licensed notebook photographs: bytes preserved, uncertainty confirmation and evidence (1363.391637ms)
+{"event":"combined_proficiency","objective":true,"unseenWrittenFamilies":4,"failedWrittenBlocked":true,"maintenanceAfterReview":4}
+✔ mandatory independent reasoning gate, hidden pool, human-only grade, new family after failure and verified evidence (3383.718837ms)
+ℹ tests 22
+ℹ suites 0
+ℹ pass 21
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 105412.167739

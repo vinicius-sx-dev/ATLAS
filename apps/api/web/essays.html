@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Redação · Atlas</title>
+<link rel="stylesheet" href="/assets/calendar.css">
+<script type="module" src="/assets/essays.js"></script>
+</head>
+<body>
+<header><a href="/">Atlas</a><nav><a href="/materiais">Materiais</a></nav></header>
+<main>
+<h1>Redação</h1>
+<p id="essay-status" role="status" aria-live="polite"></p>
+<section id="essay-themes" hidden>
+<h2>Temas por banca</h2>
+<ul id="themes"></ul>
+</section>
+<section id="essay-writing" hidden>
+<h2 id="theme-title"></h2>
+<p id="theme-prompt"></p>
+<p id="theme-guidance" hidden></p>
+<form id="essay">
+<label>Texto da redação <textarea name="text" rows="12" maxlength="12000" required></textarea></label>
+<button type="submit">Registrar versão</button>
+</form>
+</section>
+<section id="essay-detail" hidden>
+<h2 id="version-title"></h2>
+<div id="essay-feedback"></div>
+</section>
+<section id="essay-history" hidden>
+<h2>Evolução por tentativa</h2>
+<div id="essay-versions"></div>
+</section>
+</main>
+</body>
+</html>

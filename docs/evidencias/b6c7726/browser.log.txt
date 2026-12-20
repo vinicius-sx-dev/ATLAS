@@ -1,0 +1,17 @@
+✔ assistant uses actual owner-scoped tools and refuses an injected user ID (858.541279ms)
+✔ verification link works through browser and local SMTP on desktop and mobile (2427.16341ms)
+✔ calendar notes persist across sessions and support drag, keyboard and touch (4355.558323ms)
+✔ diagnostic editorial review, scope, mobile/desktop response divergence, missing evidence and expiry (2414.463405ms)
+✔ editor drafts structured lesson, independent reviewer publishes and student reads (2610.33904ms)
+✔ photo transcription confirmation and formative partial credit use the real provider protocol (4513.467413ms)
+Web Push native notification unsupported in this Chromium: permission=denied; positive display case NOT RUN.
+✔ independent practice, prerequisite gates, unseen checks, remediation, final and optional maintenance (10425.530064ms)
+✔ deterministic plan reserves due FSRS, prioritizes observed gap, respects calendar and preserves completed lesson (1606.650809ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 32572.447227

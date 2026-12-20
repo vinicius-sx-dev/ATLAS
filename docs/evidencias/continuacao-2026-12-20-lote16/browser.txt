@@ -1,0 +1,10 @@
+{"event":"authored_fuvest_phase1_browser","fixtureDatabase":true,"questions":80,"sections":[{"subject":"Matemática","total":12,"correct":0,"blank":11},{"subject":"Português","total":12,"correct":0,"blank":12},{"subject":"Inglês","total":6,"correct":0,"blank":6},{"subject":"Artes","total":2,"correct":0,"blank":2},{"subject":"Educação Física","total":2,"correct":0,"blank":2},{"subject":"Física","total":8,"correct":0,"blank":8},{"subject":"Química","total":8,"correct":0,"blank":8},{"subject":"Biologia","total":8,"correct":0,"blank":8},{"subject":"Geografia","total":8,"correct":0,"blank":8},{"subject":"História","total":8,"correct":0,"blank":7},{"subject":"Filosofia","total":3,"correct":0,"blank":3},{"subject":"Sociologia","total":3,"correct":0,"blank":3}],"blank":78,"productionPublications":0}
+✔ authored FUVEST 2027 first phase: editorial gate and desktop/mobile persisted attempt (2952.019929ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3488.810938

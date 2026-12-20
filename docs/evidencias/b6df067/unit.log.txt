@@ -1,0 +1,51 @@
+$ node --test --test-concurrency=1
+✔ real HTTP harness exercises vision, embedding, tool calls and bounded retry (132.004037ms)
+✔ disabled integration and rejected production HTTP configuration (0.295948ms)
+✔ real evidence ledger matches source observations, isolates users and preserves unknowns (2396.272643ms)
+✔ rejects cross-matrix skills atomically and enrolls in prerequisites in order (144.299821ms)
+✔ verification GET preserves token, POST enables login and logout revokes session (1752.632901ms)
+✔ hashes credentials with an independent salt and verifies without storing the password (848.513844ms)
+✔ issues independent 256-bit tokens with deterministic storage digests (0.98407ms)
+✔ cross-module gate requires all selected skills of prerequisite module (406.452854ms)
+✔ partial rubric scores retain correct work and enforce anchor bounds (1.368312ms)
+﹣ rasterizes both pages of a PDF fixture using Poppler (0.086221ms) # SKIP
+✔ calendar status follows review evidence and the learner civil day (12.953253ms)
+✔ delivers multipart email to a real loopback SMTP listener (402.209189ms)
+✔ fails closed for insecure production SMTP (0.60089ms)
+✔ registration to SMTP delivery and atomic verification (394.39978ms)
+✔ Web Push adapter sends VAPID-authenticated RFC8291 encrypted payload over verified TLS (69.562638ms)
+✔ review push outbox uses real TLS provider, retry, dedupe and subscription revocation (139.051055ms)
+﹣ authenticated PostgreSQL archive restores fixture identity, artifacts and migration ledger; rejects tampering and nonempty targets (0.64716ms) # SKIP
+✔ cross-format exact duplicate and shared family are counted once, numerical variants flagged (1.517448ms)
+✔ coverage audit reads actual PostgreSQL and does not mistake empty/incomplete corpus for release (31.519486ms)
+✔ eight objective families without selector dimensions and difficulty bands cannot satisfy coverage (0.320435ms)
+✔ the 18 distinct authored diagrams are present with reproducible hashes and assigned skills (8.945405ms)
+﹣ official-source curriculum drafts load idempotently with distinct phases and no automatic publication (0.551014ms) # SKIP
+✔ conditions on the first observation before applying learning (0.761042ms)
+✔ uses the current estimate when one exists, including zero (0.186712ms)
+✔ rejects invalid priors and impossible observations (0.333234ms)
+✔ content review requires full ENEM and both same-edition ITA phases, provenance and family checks (1.348772ms)
+✔ adds each prerequisite before its dependents exactly once (1.093877ms)
+✔ rejects selection and dependencies outside the supplied matrix (0.460868ms)
+✔ rejects cycles and duplicate IDs (0.17212ms)
+✔ module graph groups subjects, preserves prerequisites and rejects cycles introduced by grouping (0.445765ms)
+✔ diagnostic: missing skills remain unassessed and divergent observations select different difficulty (39.006732ms)
+✔ BKT information is nonnegative and balances fields under equal candidate utility (1.231555ms)
+✔ quota composition reassigns shared families and rejects insufficient independent pools (1.377396ms)
+✔ official objective structures enforce edition, duration and exact section counts (0.981897ms)
+✔ ITA 2027 second phase has four separate four-hour sessions with exact format counts (1.060265ms)
+✔ written discrepancy at boundary, mandatory third and independent reviewer checks (0.624876ms)
+✔ essay criterion-level disagreement and panel escalation even when totals alone mislead (0.300335ms)
+✔ section score preserves pending corrections and uses exact separate Portuguese portions (0.452225ms)
+✔ matches the pinned FSRS-6 initial Good reference vector (1.887718ms)
+✔ replays deterministically and reacts differently to retention outcomes (1.399349ms)
+✔ planner prioritizes due reviews, never crosses occupied windows, and is deterministic (7.794392ms)
+✔ global weekly budget is shared across disjoint days, without leaking to another week (0.25762ms)
+ℹ tests 42
+ℹ suites 0
+ℹ pass 39
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 3
+ℹ todo 0
+ℹ duration_ms 9685.645359

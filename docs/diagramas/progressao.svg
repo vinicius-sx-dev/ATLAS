@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 480" role="img" aria-labelledby="title" aria-describedby="desc">
+<title id="title">Progressões: aritmética e geométrica</title>
+<desc id="desc">Sequências n=0 a 5; segmentos conectam pontos apenas para guia visual.</desc>
+<rect width="800" height="480" fill="#fff"/>
+<text x="40" y="38" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="bold" fill="#1e293b">Progressões: aritmética e geométrica</text>
+<text x="40" y="61" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="normal" fill="#1e293b">Termo</text>
+<line x1="100.00" y1="80.00" x2="100.00" y2="400.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="100.0" y="424" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">0</text>
+<line x1="228.00" y1="80.00" x2="228.00" y2="400.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="228.0" y="424" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">1</text>
+<line x1="356.00" y1="80.00" x2="356.00" y2="400.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="356.0" y="424" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">2</text>
+<line x1="484.00" y1="80.00" x2="484.00" y2="400.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="484.0" y="424" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">3</text>
+<line x1="612.00" y1="80.00" x2="612.00" y2="400.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="612.0" y="424" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">4</text>
+<line x1="740.00" y1="80.00" x2="740.00" y2="400.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="740.0" y="424" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">5</text>
+<line x1="100.00" y1="400.00" x2="740.00" y2="400.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="89" y="405.0" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">0</text>
+<line x1="100.00" y1="354.29" x2="740.00" y2="354.29" stroke="#cbd5e1" stroke-width="1"/>
+<text x="89" y="359.29" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">5</text>
+<line x1="100.00" y1="308.57" x2="740.00" y2="308.57" stroke="#cbd5e1" stroke-width="1"/>
+<text x="89" y="313.57" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">10</text>
+<line x1="100.00" y1="262.86" x2="740.00" y2="262.86" stroke="#cbd5e1" stroke-width="1"/>
+<text x="89" y="267.86" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">15</text>
+<line x1="100.00" y1="217.14" x2="740.00" y2="217.14" stroke="#cbd5e1" stroke-width="1"/>
+<text x="89" y="222.14" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">20</text>
+<line x1="100.00" y1="171.43" x2="740.00" y2="171.43" stroke="#cbd5e1" stroke-width="1"/>
+<text x="89" y="176.43" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">25</text>
+<line x1="100.00" y1="125.71" x2="740.00" y2="125.71" stroke="#cbd5e1" stroke-width="1"/>
+<text x="89" y="130.71" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">30</text>
+<line x1="100.00" y1="80.00" x2="740.00" y2="80.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="89" y="85.0" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">35</text>
+<line x1="100.00" y1="400.00" x2="740.00" y2="400.00" stroke="#334155" stroke-width="2"/>
+<line x1="100.00" y1="80.00" x2="100.00" y2="400.00" stroke="#334155" stroke-width="2"/>
+<text x="740" y="448" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="normal" fill="#1e293b">n</text>
+<defs><clipPath id="graph"><rect x="100" y="80" width="640" height="320"/></clipPath></defs>
+<polyline clip-path="url(#graph)" points="100.00,381.71 228.00,354.29 356.00,326.86 484.00,299.43 612.00,272.00 740.00,244.57" stroke="#075985" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<circle cx="100.00" cy="381.71" r="4.5" fill="#075985" stroke="#fff" stroke-width="1"/>
+<circle cx="228.00" cy="354.29" r="4.5" fill="#075985" stroke="#fff" stroke-width="1"/>
+<circle cx="356.00" cy="326.86" r="4.5" fill="#075985" stroke="#fff" stroke-width="1"/>
+<circle cx="484.00" cy="299.43" r="4.5" fill="#075985" stroke="#fff" stroke-width="1"/>
+<circle cx="612.00" cy="272.00" r="4.5" fill="#075985" stroke="#fff" stroke-width="1"/>
+<circle cx="740.00" cy="244.57" r="4.5" fill="#075985" stroke="#fff" stroke-width="1"/>
+<line x1="105.00" y1="465.00" x2="129.00" y2="465.00" stroke="#075985" stroke-width="3"/>
+<text x="135" y="470" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-size="13" font-weight="normal" fill="#075985">2 + 3n</text>
+<polyline clip-path="url(#graph)" points="100.00,390.86 228.00,381.71 356.00,363.43 484.00,326.86 612.00,253.71 740.00,107.43" stroke="#b45309" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<circle cx="100.00" cy="390.86" r="4.5" fill="#b45309" stroke="#fff" stroke-width="1"/>
+<circle cx="228.00" cy="381.71" r="4.5" fill="#b45309" stroke="#fff" stroke-width="1"/>
+<circle cx="356.00" cy="363.43" r="4.5" fill="#b45309" stroke="#fff" stroke-width="1"/>
+<circle cx="484.00" cy="326.86" r="4.5" fill="#b45309" stroke="#fff" stroke-width="1"/>
+<circle cx="612.00" cy="253.71" r="4.5" fill="#b45309" stroke="#fff" stroke-width="1"/>
+<circle cx="740.00" cy="107.43" r="4.5" fill="#b45309" stroke="#fff" stroke-width="1"/>
+<line x1="320.00" y1="465.00" x2="344.00" y2="465.00" stroke="#b45309" stroke-width="3"/>
+<text x="350" y="470" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-size="13" font-weight="normal" fill="#b45309">2ⁿ</text>
+</svg>

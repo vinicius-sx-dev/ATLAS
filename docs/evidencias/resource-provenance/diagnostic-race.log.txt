@@ -1,0 +1,27 @@
+✔ diagnostic editorial review, scope, mobile/desktop response divergence, missing evidence and expiry (2219.668251ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2660.556638
+✔ diagnostic editorial review, scope, mobile/desktop response divergence, missing evidence and expiry (2274.343598ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2723.409616
+✔ diagnostic editorial review, scope, mobile/desktop response divergence, missing evidence and expiry (2395.104985ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2840.384687

@@ -1,0 +1,18 @@
+✔ cross-format exact duplicate and shared family are counted once, numerical variants flagged (1.398392ms)
+✔ coverage audit reads actual PostgreSQL and does not mistake empty/incomplete corpus for release (28.518986ms)
+{"event":"corpus_gate_incomplete","blocked":true,"staleDigestRejected":true,"approvalRows":0}
+{"event":"authored_ita_seed_form","fixtureDatabase":true,"questions":48,"blank":48,"productionPublications":0}
+{"event":"seed_draft_validation","matrixCounts":[{"objective":"ITA","phase":"Primeira fase","skills":49},{"objective":"ITA","phase":"Primeira fase","skills":49},{"objective":"ENEM","phase":"Prova objetiva — matriz de referência","skills":120},{"objective":"ENEM","phase":"Prova objetiva — matriz de referência","skills":120},{"objective":"ITA","phase":"Segunda fase","skills":55},{"objective":"ITA","phase":"Segunda fase","skills":55}],"seedPublications":0,"replay":0}
+✔ official-source curriculum drafts load idempotently with distinct phases and no automatic publication (1081.938029ms)
+✔ content review only available after objective minimums, core coverage, provenance and family checks (1.079653ms)
+✔ editor drafts structured lesson, independent reviewer publishes and student reads (3636.281714ms)
+{"event":"institutional_format_e2e","fixture":true,"questions":48,"sections":[{"subject":"Matemática","total":12,"correct":1,"blank":11},{"subject":"Física","total":12,"correct":0,"blank":12},{"subject":"Química","total":12,"correct":0,"blank":12},{"subject":"Inglês","total":12,"correct":1,"blank":11}],"mean":0.2777777777777778,"blank":46}
+✔ complete ITA objective format: source, independent review, strict 48-item quotas and mobile result (2024.461904ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8058.480447

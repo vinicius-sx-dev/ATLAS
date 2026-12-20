@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Materiais · Atlas</title>
+<link rel="stylesheet" href="/assets/calendar.css">
+<script type="module" src="/assets/editorial.js"></script>
+</head>
+<body>
+<header><a href="/">Atlas</a><nav><a href="/materiais">Materiais</a> <a href="/editorial" id="editorial-link" hidden>Editorial</a> <a href="/editorial/cartoes" id="cards-link" hidden>Cartões</a> <a href="/editorial/diagnostico" id="diagnostic-link" hidden>Banco de avaliação</a> <a href="/matrizes" id="matrices-link" hidden>Matrizes</a> <a href="/editorial/raciocinio" id="reasoning-link" hidden>Avaliações discursivas</a> <a href="/correcoes" id="appeals-link" hidden>Contestações</a><a id="written-correction-link" hidden href="/editorial/correcao-discursiva">Correção discursiva ITA</a> <a id="written-blueprint-link" hidden href="/editorial/simulados-discursivos">Blueprints discursivos</a></nav></header>
+<main>
+<h1 id="heading">Materiais</h1>
+<label for="kind">Seleção</label><select id="kind"><option value="lesson">Lições internas</option><option value="open_question">Questões abertas</option><option value="resource">Obras externas</option><option value="diagram">Diagramas</option><option value="video">Vídeos</option><option value="reading">Leituras autorizadas</option></select>
+<p id="status" role="status" aria-live="polite"></p>
+<button id="new-entry" hidden>Novo material</button>
+<details id="coverage" hidden>
+<summary>Cobertura do acervo</summary>
+<p id="coverage-totals"></p>
+<ul id="coverage-subjects"></ul><h3>Metas editoriais</h3><ul id="coverage-metrics"></ul><h3>Cobertura por matriz publicada</h3><ul id="coverage-matrices"></ul><p id="coverage-audit"></p><p id="coverage-snapshot"></p><h3>Planejamento editorial — candidatos</h3><p id="candidate-totals"></p><ul id="candidate-matrices"></ul><ul id="coverage-blockers"></ul>
+<form id="corpus-review" hidden><h3>Decisão editorial do corpus (não é release do aplicativo)</h3><input name="snapshot" type="hidden"><label>Justificativa verificável da revisão ou revogação<textarea name="rationale" minlength="40" maxlength="4000" required></textarea></label><label><input type="checkbox" name="confirmed" value="true" required> Confirmo a revisão humana independente das fontes, direitos, soluções, cobertura e variantes deste snapshot.</label><button id="corpus-decision" type="submit"></button></form>
+</details>
+<form id="catalog-search"><label>Buscar materiais<input id="search-query" type="search" maxlength="200"></label><label>Código exato da habilidade<input id="material-skill-code" maxlength="160" placeholder="Ex.: ENEM-MT-22"></label><label id="material-state-field" hidden>Estado editorial<select id="material-state"><option value="all">Todos</option><option value="draft">Rascunhos</option><option value="submitted">Em revisão</option><option value="published">Publicados ativos</option><option value="retired">Retirados</option></select></label><button>Buscar</button></form><ul id="entries"></ul><nav aria-label="Páginas de materiais"><button id="previous-page" disabled>Anterior</button><span id="page-info" aria-live="polite"></span><button id="next-page" disabled>Próxima</button></nav>
+<article id="preview" hidden>
+<h2 id="title"></h2>
+<div id="blocks"></div>
+<div id="actions" class="toolbar"></div>
+<label id="review-label" hidden>Motivo para devolver <textarea id="review-note" maxlength="2000"></textarea></label>
+</article>
+<dialog id="editor" aria-labelledby="editorial-dialog-title">
+<form id="draft">
+<h2 id="editorial-dialog-title">Editar material</h2>
+<label>Título <input name="title" maxlength="200" required></label>
+<label for="draft-skill">Habilidade</label><select id="draft-skill" name="skill" required></select>
+<label id="family-field" hidden>Família da questão <input name="family" pattern="[a-z0-9\-]+" maxlength="120"></label>
+<label id="purpose-field" hidden>Finalidade da questão<select name="purpose"><option value="formative">Prática formativa</option><option value="independent_reasoning">Avaliação independente reservada</option><option value="institutional_written">Simulado discursivo institucional reservado</option></select></label>
+<fieldset id="question-level-field" hidden><legend>Classificação acadêmica</legend><label>Nível acadêmico<select name="level"><option value="unclassified">Não classificado</option><option value="secondary">Ensino médio</option><option value="higher_education">Graduação</option><option value="military_advanced">Avançado/militar</option><option value="civil_service">Concurso</option></select></label><label>Justificativa do nível<textarea name="levelReason" maxlength="1000"></textarea></label></fieldset><div id="draft-blocks"></div>
+<label>Adicionar seção <select id="block-type"></select></label>
+<button type="button" id="add-block">Adicionar seção</button>
+<p id="draft-error" role="alert"></p>
+<div class="toolbar"><button type="submit">Salvar rascunho</button><button id="close" type="button">Fechar</button></div>
+</form>
+</dialog>
+</main>
+</body>
+</html>

@@ -1,0 +1,35 @@
+2026-12-17T18:31:13.2834764Z {"event":"journey_restore","sha256":"a1f628b36c43b3d538165c4e93484a93fc96895aebcde342c12397105bb1732a","bytes":259410,"reconciled":true,"checks":7}
+2026-12-17T18:31:13.6095675Z {"event":"single_learner_journey","steps":["01-verification","02-empty-profile","02-diagnostic","03-planned","04-lesson","05-photo","06-essay","07-exam","08-proficiency","09-review","10-assistant","11-profile"],"ledger":[{"source_kind":"diagnostic","n":1},{"source_kind":"essay","n":1},{"source_kind":"fsrs","n":1},{"source_kind":"objective","n":25},{"source_kind":"open","n":1}],"errors":0,"unexpectedHttp":0,"axe":"zero detected WCAG A/AA"}
+2026-12-17T18:32:02.9358380Z Revisões disponíveis
+2026-12-17T18:32:02.9358693Z 
+2026-12-17T18:32:02.9358945Z Nenhum aviso registrado. {
+2026-12-17T18:32:02.9359410Z   channels: 0,
+2026-12-17T18:32:02.9360741Z   protocolTrace: [ 'connected', 'hello', 'broadcast_subscribe' ],
+2026-12-17T18:32:02.9361773Z   browserState: { permission: 'granted', registration: true, controller: false }
+2026-12-17T18:32:02.9362520Z }
+2026-12-17T18:32:03.5524142Z ✖ native Firefox PushManager opt-in, encrypted Web Push through loopback protocol, notification and revocation (33260.291493ms)
+2026-12-17T18:32:05.0966085Z {"event":"real_notebook_photo","name":"notebook-legible.jpg","sha":"ab80ab034bd89cd5a8455f3ae90c336fb4abd60c6a2a839f999508163b3c0ca5","viewport":"desktop","uncertain":false,"confirmed":true,"evidence":true}
+2026-12-17T18:32:05.6800956Z {"event":"real_notebook_photo","name":"notebook-occluded.jpg","sha":"3fb5f2ef5c7999ca9d6aa0833eefda360ed34287bf42a091619819129fc280ca","viewport":"mobile","uncertain":true,"confirmed":true,"evidence":true}
+2026-12-17T18:32:05.7069734Z ✔ real licensed notebook photographs: bytes preserved, uncertainty confirmation and evidence (1608.499827ms)
+2026-12-17T18:32:10.4519187Z {"event":"combined_proficiency","objective":true,"unseenWrittenFamilies":4,"failedWrittenBlocked":true,"maintenanceAfterReview":4}
+2026-12-17T18:32:10.5151255Z ✔ mandatory independent reasoning gate, hidden pool, human-only grade, new family after failure and verified evidence (4258.397718ms)
+2026-12-17T18:32:10.5408800Z ℹ tests 15
+2026-12-17T18:32:10.5410115Z ℹ suites 0
+2026-12-17T18:32:10.5410802Z ℹ pass 14
+2026-12-17T18:32:10.5411103Z ℹ fail 1
+2026-12-17T18:32:10.5411390Z ℹ cancelled 0
+2026-12-17T18:32:10.5411695Z ℹ skipped 0
+2026-12-17T18:32:10.5411971Z ℹ todo 0
+2026-12-17T18:32:10.5412304Z ℹ duration_ms 130114.365078
+2026-12-17T18:32:10.5415446Z 
+2026-12-17T18:32:10.5415735Z ✖ failing tests:
+2026-12-17T18:32:10.5418352Z 
+2026-12-17T18:32:10.5418786Z test at tests/browser/push-native.browser.ts:25:1
+2026-12-17T18:32:10.5420336Z ✖ native Firefox PushManager opt-in, encrypted Web Push through loopback protocol, notification and revocation (33260.291493ms)
+2026-12-17T18:32:10.5421452Z   locator.waitFor: Timeout 30000ms exceeded.
+2026-12-17T18:32:10.5421963Z   Call log:
+2026-12-17T18:32:10.5422677Z     - waiting for getByText('Inscrição salva para este navegador.') to be visible
+2026-12-17T18:32:10.5423419Z   
+2026-12-17T18:32:10.5424382Z       at TestContext.<anonymous> (/home/runner/work/ATLAS/ATLAS/tests/browser/push-native.browser.ts:78:64) {
+2026-12-17T18:32:10.5425189Z     name: 'TimeoutError'
+2026-12-17T18:32:10.5425439Z   }

@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 480" role="img" aria-labelledby="title" aria-describedby="desc">
+<title id="title">Oscilação harmônica simples</title>
+<desc id="desc">x=0,2 cos(2πt) m: amplitude 0,2 m e período 1 s.</desc>
+<rect width="800" height="480" fill="#fff"/>
+<text x="40" y="38" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="bold" fill="#1e293b">Oscilação harmônica simples</text>
+<text x="40" y="61" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="normal" fill="#1e293b">posição (m)</text>
+<line x1="100.00" y1="80.00" x2="100.00" y2="400.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="100.0" y="424" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">0</text>
+<line x1="260.00" y1="80.00" x2="260.00" y2="400.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="260.0" y="424" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">0.5</text>
+<line x1="420.00" y1="80.00" x2="420.00" y2="400.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="420.0" y="424" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">1</text>
+<line x1="580.00" y1="80.00" x2="580.00" y2="400.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="580.0" y="424" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">1.5</text>
+<line x1="740.00" y1="80.00" x2="740.00" y2="400.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="740.0" y="424" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">2</text>
+<line x1="100.00" y1="368.00" x2="740.00" y2="368.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="89" y="373.0" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">-0.2</text>
+<line x1="100.00" y1="304.00" x2="740.00" y2="304.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="89" y="309.0" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">-0.1</text>
+<line x1="100.00" y1="240.00" x2="740.00" y2="240.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="89" y="245.0" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">0</text>
+<line x1="100.00" y1="176.00" x2="740.00" y2="176.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="89" y="181.0" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">0.1</text>
+<line x1="100.00" y1="112.00" x2="740.00" y2="112.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="89" y="117.0" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">0.2</text>
+<line x1="100.00" y1="400.00" x2="740.00" y2="400.00" stroke="#334155" stroke-width="2"/>
+<line x1="100.00" y1="80.00" x2="100.00" y2="400.00" stroke="#334155" stroke-width="2"/>
+<text x="740" y="448" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="normal" fill="#1e293b">tempo (s)</text>
+<line x1="100.00" y1="240.00" x2="740.00" y2="240.00" stroke="#64748b" stroke-width="1.5"/>
+<defs><clipPath id="graph"><rect x="100" y="80" width="640" height="320"/></clipPath></defs>
+<polyline clip-path="url(#graph)" points="100.00,112.00 104.00,112.39 108.00,113.58 112.00,115.54 116.00,118.26 120.00,121.74 124.00,125.95 128.00,130.86 132.00,136.45 136.00,142.67 140.00,149.49 144.00,156.87 148.00,164.76 152.00,173.12 156.00,181.89 160.00,191.02 164.00,200.45 168.00,210.12 172.00,219.98 176.00,229.96 180.00,240.00 184.00,250.04 188.00,260.02 192.00,269.88 196.00,279.55 200.00,288.98 204.00,298.11 208.00,306.88 212.00,315.24 216.00,323.13 220.00,330.51 224.00,337.33 228.00,343.55 232.00,349.14 236.00,354.05 240.00,358.26 244.00,361.74 248.00,364.46 252.00,366.42 256.00,367.61 260.00,368.00 264.00,367.61 268.00,366.42 272.00,364.46 276.00,361.74 280.00,358.26 284.00,354.05 288.00,349.14 292.00,343.55 296.00,337.33 300.00,330.51 304.00,323.13 308.00,315.24 312.00,306.88 316.00,298.11 320.00,288.98 324.00,279.55 328.00,269.88 332.00,260.02 336.00,250.04 340.00,240.00 344.00,229.96 348.00,219.98 352.00,210.12 356.00,200.45 360.00,191.02 364.00,181.89 368.00,173.12 372.00,164.76 376.00,156.87 380.00,149.49 384.00,142.67 388.00,136.45 392.00,130.86 396.00,125.95 400.00,121.74 404.00,118.26 408.00,115.54 412.00,113.58 416.00,112.39 420.00,112.00 424.00,112.39 428.00,113.58 432.00,115.54 436.00,118.26 440.00,121.74 444.00,125.95 448.00,130.86 452.00,136.45 456.00,142.67 460.00,149.49 464.00,156.87 468.00,164.76 472.00,173.12 476.00,181.89 480.00,191.02 484.00,200.45 488.00,210.12 492.00,219.98 496.00,229.96 500.00,240.00 504.00,250.04 508.00,260.02 512.00,269.88 516.00,279.55 520.00,288.98 524.00,298.11 528.00,306.88 532.00,315.24 536.00,323.13 540.00,330.51 544.00,337.33 548.00,343.55 552.00,349.14 556.00,354.05 560.00,358.26 564.00,361.74 568.00,364.46 572.00,366.42 576.00,367.61 580.00,368.00 584.00,367.61 588.00,366.42 592.00,364.46 596.00,361.74 600.00,358.26 604.00,354.05 608.00,349.14 612.00,343.55 616.00,337.33 620.00,330.51 624.00,323.13 628.00,315.24 632.00,306.88 636.00,298.11 640.00,288.98 644.00,279.55 648.00,269.88 652.00,260.02 656.00,250.04 660.00,240.00 664.00,229.96 668.00,219.98 672.00,210.12 676.00,200.45 680.00,191.02 684.00,181.89 688.00,173.12 692.00,164.76 696.00,156.87 700.00,149.49 704.00,142.67 708.00,136.45 712.00,130.86 716.00,125.95 720.00,121.74 724.00,118.26 728.00,115.54 732.00,113.58 736.00,112.39 740.00,112.00" stroke="#075985" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<line x1="105.00" y1="465.00" x2="129.00" y2="465.00" stroke="#075985" stroke-width="3"/>
+<text x="135" y="470" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-size="13" font-weight="normal" fill="#075985">x(t)</text>
+</svg>

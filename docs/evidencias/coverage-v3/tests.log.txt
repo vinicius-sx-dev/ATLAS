@@ -1,0 +1,17 @@
+{"event":"probability_seed_inventory","fixtureDatabase":true,"objectiveDrafts":38,"lessons":2,"independentOpen":4,"productionPublications":0}
+{"event":"external_resource_inventory","drafts":30,"distinctReviewedFixture":30,"productionPublications":0,"retiredFixture":30}
+{"event":"media_inventory","fixture":true,"diagrams":20,"videos":10,"readings":10,"remainingReviewedDiagrams":19,"productionPublications":0}
+{"event":"authored_enem_day2_seed_form","fixtureDatabase":true,"questions":90,"blank":90,"productionPublications":0}
+{"event":"corpus_gate_incomplete","blocked":true,"staleDigestRejected":true,"approvalRows":0}
+{"event":"authored_ita_seed_form","fixtureDatabase":true,"questions":48,"blank":48,"productionPublications":0}
+{"event":"seed_draft_validation","matrixCounts":[{"objective":"ITA","phase":"Primeira fase","skills":49},{"objective":"ITA","phase":"Primeira fase","skills":49},{"objective":"ENEM","phase":"Prova objetiva — matriz de referência","skills":120},{"objective":"ENEM","phase":"Prova objetiva — matriz de referência","skills":120},{"objective":"ITA","phase":"Segunda fase","skills":55},{"objective":"ITA","phase":"Segunda fase","skills":55}],"seedPublications":0,"replay":0}
+✔ official-source curriculum drafts load idempotently with distinct phases and no automatic publication (2229.118097ms)
+✔ content review requires full ENEM and both same-edition ITA phases, provenance and family checks (1.402507ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2429.242123

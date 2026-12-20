@@ -1,0 +1,10 @@
+{"event":"historical_catalog","fixtureDatabase":true,"officialLink":true,"linked":1,"authorized":0,"retired":true}
+✔ historical catalog independent review, official full links, mobile display and distinct rights counts (1386.978064ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1833.480125

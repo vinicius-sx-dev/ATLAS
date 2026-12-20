@@ -1,0 +1,107 @@
+{
+  "policy": "content-audit-v1",
+  "metrics": [
+    {
+      "metric": "published_canonical_skills",
+      "actual": 0,
+      "target": 150,
+      "minimumReached": false
+    },
+    {
+      "metric": "reviewed_lesson_candidates",
+      "actual": 0,
+      "target": 100,
+      "minimumReached": false
+    },
+    {
+      "metric": "question_groups_after_exact_dedupe",
+      "actual": 0,
+      "target": 800,
+      "minimumReached": false
+    },
+    {
+      "metric": "higher_education_questions_verified",
+      "actual": null,
+      "target": 100,
+      "minimumReached": false
+    },
+    {
+      "metric": "advanced_military_questions_verified",
+      "actual": null,
+      "target": 100,
+      "minimumReached": false
+    },
+    {
+      "metric": "civil_service_questions_verified",
+      "actual": null,
+      "target": 100,
+      "minimumReached": false
+    },
+    {
+      "metric": "reviewed_flashcards_verified",
+      "actual": null,
+      "target": 100,
+      "minimumReached": false
+    },
+    {
+      "metric": "licensed_diagrams_verified",
+      "actual": null,
+      "target": 20,
+      "minimumReached": false
+    },
+    {
+      "metric": "licensed_videos_verified",
+      "actual": null,
+      "target": 10,
+      "minimumReached": false
+    },
+    {
+      "metric": "licensed_readings_verified",
+      "actual": null,
+      "target": 10,
+      "minimumReached": false
+    },
+    {
+      "metric": "verified_process_families",
+      "actual": null,
+      "target": 20,
+      "minimumReached": false
+    },
+    {
+      "metric": "verified_exam_blueprints",
+      "actual": null,
+      "target": 12,
+      "minimumReached": false
+    },
+    {
+      "metric": "authorized_historical_exams",
+      "actual": null,
+      "target": 3,
+      "minimumReached": false
+    },
+    {
+      "metric": "reviewed_external_resources_verified",
+      "actual": null,
+      "target": 30,
+      "minimumReached": false
+    }
+  ],
+  "rawPublishedQuestions": 0,
+  "excludedQuestions": [],
+  "crossPoolGroups": [],
+  "exactDuplicates": [],
+  "possibleNumericVariants": [],
+  "unverifiedInventory": {
+    "published_flashcards": 0,
+    "published_resources": 0,
+    "distinct_figure_links": 0
+  },
+  "lessonCandidates": [],
+  "perSkill": [],
+  "matrices": [],
+  "manualReviewRequired": true,
+  "releaseApproved": false
+}
+/tmp/atlas-clean-build/packages/db:
+[ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL] @atlas/db@ content:validate: `node content-audit-cli.ts --validate`
+Exit status 1

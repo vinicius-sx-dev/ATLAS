@@ -1,0 +1,11 @@
+✔ WCAG automated checks of authenticated student/editorial routes at desktop and mobile widths (31587.700207ms)
+✔ diagnostic editorial review, scope, mobile/desktop response divergence, missing evidence and expiry (3025.819661ms)
+✔ editor drafts structured lesson, independent reviewer publishes and student reads (4287.564569ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 40348.439829

@@ -1,0 +1,30 @@
+{"event":"native_web_push","engine":"146.0.1","registration":true,"encryptedPost":1,"ack":100,"notification":true,"unsubscribed":true}
+✔ native Firefox PushManager opt-in, encrypted Web Push through loopback protocol, notification and revocation (3690.385815ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4416.609908
+{"event":"native_web_push","engine":"146.0.1","registration":true,"encryptedPost":1,"ack":100,"notification":true,"unsubscribed":true}
+✔ native Firefox PushManager opt-in, encrypted Web Push through loopback protocol, notification and revocation (3010.979592ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3453.702578
+{"event":"native_web_push","engine":"146.0.1","registration":true,"encryptedPost":1,"ack":100,"notification":true,"unsubscribed":true}
+✔ native Firefox PushManager opt-in, encrypted Web Push through loopback protocol, notification and revocation (2959.227848ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3478.723779

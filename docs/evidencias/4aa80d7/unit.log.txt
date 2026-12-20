@@ -1,0 +1,42 @@
+✔ real HTTP harness exercises vision, embedding, tool calls and bounded retry (149.006187ms)
+✔ disabled integration and rejected production HTTP configuration (0.382716ms)
+✔ real evidence ledger matches source observations, isolates users and preserves unknowns (2418.121387ms)
+✔ rejects cross-matrix skills atomically and enrolls in prerequisites in order (128.700784ms)
+✔ verification GET preserves token, POST enables login and logout revokes session (1869.84711ms)
+✔ hashes credentials with an independent salt and verifies without storing the password (967.346296ms)
+✔ issues independent 256-bit tokens with deterministic storage digests (0.65133ms)
+✔ cross-module gate requires all selected skills of prerequisite module (443.398506ms)
+✔ partial rubric scores retain correct work and enforce anchor bounds (1.505844ms)
+﹣ rasterizes both pages of a PDF fixture using Poppler (0.091588ms) # SKIP
+✔ calendar status follows review evidence and the learner civil day (14.480277ms)
+✔ delivers multipart email to a real loopback SMTP listener (387.852095ms)
+✔ fails closed for insecure production SMTP (0.609326ms)
+✔ registration to SMTP delivery and atomic verification (444.603368ms)
+✔ Web Push adapter sends VAPID-authenticated RFC8291 encrypted payload over verified TLS (100.990739ms)
+✔ review push outbox uses real TLS provider, retry, dedupe and subscription revocation (90.845216ms)
+﹣ authenticated PostgreSQL archive restores fixture identity, artifacts and migration ledger; rejects tampering and nonempty targets (0.65123ms) # SKIP
+✔ cross-format exact duplicate and shared family are counted once, numerical variants flagged (1.551443ms)
+✔ coverage audit reads actual PostgreSQL and does not mistake empty/incomplete corpus for release (17.653169ms)
+﹣ official-source curriculum drafts load idempotently with distinct phases and no automatic publication (0.544949ms) # SKIP
+✔ conditions on the first observation before applying learning (0.715867ms)
+✔ uses the current estimate when one exists, including zero (0.167762ms)
+✔ rejects invalid priors and impossible observations (0.335895ms)
+✔ adds each prerequisite before its dependents exactly once (1.118132ms)
+✔ rejects selection and dependencies outside the supplied matrix (0.526972ms)
+✔ rejects cycles and duplicate IDs (0.135213ms)
+✔ module graph groups subjects, preserves prerequisites and rejects cycles introduced by grouping (0.476206ms)
+✔ diagnostic: missing skills remain unassessed and divergent observations select different difficulty (6.989422ms)
+✔ BKT information is nonnegative and balances fields under equal candidate utility (0.236906ms)
+✔ quota composition reassigns shared families and rejects insufficient independent pools (7.624207ms)
+✔ matches the pinned FSRS-6 initial Good reference vector (1.966638ms)
+✔ replays deterministically and reacts differently to retention outcomes (1.468048ms)
+✔ planner prioritizes due reviews, never crosses occupied windows, and is deterministic (7.929126ms)
+✔ global weekly budget is shared across disjoint days, without leaking to another week (0.262846ms)
+ℹ tests 34
+ℹ suites 0
+ℹ pass 31
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 3
+ℹ todo 0
+ℹ duration_ms 9818.345986

@@ -1,0 +1,12 @@
+✔ ITA 2027 second phase has four separate four-hour sessions with exact format counts (1.299754ms)
+✔ written discrepancy at boundary, mandatory third and independent reviewer checks (0.794114ms)
+✔ essay criterion-level disagreement and panel escalation even when totals alone mislead (0.425721ms)
+✔ section score preserves pending corrections and uses exact separate Portuguese portions (0.619402ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 205.277086

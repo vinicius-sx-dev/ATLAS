@@ -1,0 +1,129 @@
+{
+  "policy": "content-audit-v3",
+  "snapshotSha256": "c713237a7a9459238eabb7811bfd969d77fed4da57b9993684afded2161cacdc",
+  "blockers": [
+    "MINIMUM:published_canonical_skills",
+    "MINIMUM:reviewed_lesson_candidates",
+    "MINIMUM:question_groups_after_exact_dedupe",
+    "MINIMUM:higher_education_questions_verified",
+    "MINIMUM:advanced_military_questions_verified",
+    "MINIMUM:civil_service_questions_verified",
+    "MINIMUM:reviewed_flashcards_verified",
+    "MINIMUM:licensed_diagrams_verified",
+    "MINIMUM:licensed_videos_verified",
+    "MINIMUM:licensed_readings_verified",
+    "MINIMUM:verified_process_families",
+    "MINIMUM:verified_exam_blueprints",
+    "MINIMUM:authorized_historical_exams",
+    "MINIMUM:reviewed_external_resources_verified",
+    "CORE_COVERAGE:ENEM",
+    "CORE_COVERAGE:ITA"
+  ],
+  "eligibleForReview": false,
+  "editorialDecision": null,
+  "editorialDecisionAt": null,
+  "metrics": [
+    {
+      "metric": "published_canonical_skills",
+      "actual": 0,
+      "target": 150,
+      "minimumReached": false
+    },
+    {
+      "metric": "reviewed_lesson_candidates",
+      "actual": 0,
+      "target": 100,
+      "minimumReached": false
+    },
+    {
+      "metric": "question_groups_after_exact_dedupe",
+      "actual": 0,
+      "target": 800,
+      "minimumReached": false
+    },
+    {
+      "metric": "higher_education_questions_verified",
+      "actual": 0,
+      "target": 100,
+      "minimumReached": false
+    },
+    {
+      "metric": "advanced_military_questions_verified",
+      "actual": 0,
+      "target": 100,
+      "minimumReached": false
+    },
+    {
+      "metric": "civil_service_questions_verified",
+      "actual": 0,
+      "target": 100,
+      "minimumReached": false
+    },
+    {
+      "metric": "reviewed_flashcards_verified",
+      "actual": 0,
+      "target": 100,
+      "minimumReached": false
+    },
+    {
+      "metric": "licensed_diagrams_verified",
+      "actual": 0,
+      "target": 20,
+      "minimumReached": false
+    },
+    {
+      "metric": "licensed_videos_verified",
+      "actual": 0,
+      "target": 10,
+      "minimumReached": false
+    },
+    {
+      "metric": "licensed_readings_verified",
+      "actual": 0,
+      "target": 10,
+      "minimumReached": false
+    },
+    {
+      "metric": "verified_process_families",
+      "actual": 0,
+      "target": 20,
+      "minimumReached": false
+    },
+    {
+      "metric": "verified_exam_blueprints",
+      "actual": 0,
+      "target": 12,
+      "minimumReached": false
+    },
+    {
+      "metric": "authorized_historical_exams",
+      "actual": 0,
+      "target": 3,
+      "minimumReached": false
+    },
+    {
+      "metric": "reviewed_external_resources_verified",
+      "actual": 0,
+      "target": 30,
+      "minimumReached": false
+    }
+  ],
+  "rawPublishedQuestions": 0,
+  "excludedQuestions": [],
+  "crossPoolGroups": [],
+  "exactDuplicates": [],
+  "possibleNumericVariants": [],
+  "unverifiedInventory": {
+    "published_flashcards": 0,
+    "published_resources": 0,
+    "distinct_figure_links": 0,
+    "published_partial_objective_blueprints": 0
+  },
+  "lessonCandidates": [],
+  "perSkill": [],
+  "matrices": [],
+  "mediaCandidates": [],
+  "historicalLinked": 0,
+  "manualReviewRequired": true,
+  "releaseApproved": false
+}

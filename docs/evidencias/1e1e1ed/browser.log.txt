@@ -1,0 +1,24 @@
+$ node --test --test-concurrency=1 tests/browser/*.browser.ts
+✔ WCAG automated checks of authenticated student/editorial routes at desktop and mobile widths (26542.037384ms)
+✔ assistant uses actual owner-scoped tools and refuses an injected user ID (858.534376ms)
+✔ verification link works through browser and local SMTP on desktop and mobile (2311.660045ms)
+✔ calendar notes persist across sessions and support drag, keyboard and touch (4142.2059ms)
+✔ independent card versions, first retrieval and FSRS history on desktop and mobile (1535.590356ms)
+✔ diagnostic editorial review, scope, mobile/desktop response divergence, missing evidence and expiry (2323.699038ms)
+✔ editor drafts structured lesson, independent reviewer publishes and student reads (2872.049103ms)
+✔ versioned blueprint, scope, real exam autosave/reload, worker expiry, immutable form and evidence (1954.175198ms)
+✔ photo transcription confirmation and formative partial credit use the real provider protocol (4381.494286ms)
+Web Push native notification unsupported in this Chromium: permission=denied; positive display case NOT RUN.
+✔ independent practice, prerequisite gates, unseen checks, remediation, final and optional maintenance (10690.460864ms)
+✔ deterministic plan reserves due FSRS, prioritizes observed gap, respects calendar and preserves completed lesson (1710.800745ms)
+{"event":"native_web_push","engine":"146.0.1","registration":true,"encryptedPost":1,"ack":100,"notification":true,"unsubscribed":true}
+✔ native Firefox PushManager opt-in, encrypted Web Push through loopback protocol, notification and revocation (3164.121439ms)
+✔ mandatory independent reasoning gate, hidden pool, human-only grade, new family after failure and verified evidence (2130.758445ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 70034.913552

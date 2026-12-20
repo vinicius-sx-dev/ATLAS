@@ -1,0 +1,12 @@
+Journey encrypted archive restore NOT RUN locally (enable ATLAS_JOURNEY_RESTORE=1 with pg_dump and pg_restore).
+{"event":"journey_privacy","exportRows":98,"artifactReconciled":true,"deleted":true,"sessionRevoked":true}
+{"event":"single_learner_journey","steps":["01-verification","02-empty-profile","02-diagnostic","03-planned","04-lesson","05-photo","06-essay","07-exam","08-proficiency","09-review","10-assistant","11-profile"],"ledger":[{"source_kind":"diagnostic","n":1},{"source_kind":"essay","n":1},{"source_kind":"fsrs","n":1},{"source_kind":"objective","n":25},{"source_kind":"open","n":1}],"errors":0,"unexpectedHttp":0,"axe":"zero detected WCAG A/AA"}
+✔ one real browser learner journey from verified signup to assistant and reconciled ledger (12153.388261ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 12861.26099

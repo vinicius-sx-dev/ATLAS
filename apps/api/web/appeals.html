@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Revisão de avaliações · Atlas</title>
+<link rel="stylesheet" href="/assets/calendar.css">
+<script type="module" src="/assets/appeals.js"></script>
+</head>
+<body>
+<header><a href="/">Atlas</a><nav><a href="/editorial">Editorial</a></nav></header>
+<main>
+<h1>Contestações</h1>
+<p id="review-status" role="status" aria-live="polite"></p>
+<ul id="entries"></ul>
+<section id="review-panel" hidden>
+<h2 id="review-title"></h2>
+<p id="review-request"></p>
+<pre id="review-answer" class="answer-text"></pre>
+<form id="appeal-form">
+<div id="review-marks"></div>
+<label>Parecer <textarea name="note" maxlength="2000" required></textarea></label>
+<button type="submit">Registrar revisão</button>
+</form>
+</section>
+</main>
+</body>
+</html>

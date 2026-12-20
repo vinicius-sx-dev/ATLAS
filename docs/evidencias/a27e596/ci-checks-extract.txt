@@ -1,0 +1,12 @@
+2026-12-17T18:35:18.5022509Z ℹ fail 0
+2026-12-17T18:35:26.0279056Z ℹ fail 0
+2026-12-17T18:35:29.4095794Z {"event":"backup_restore_fixture","encrypted_bytes":218263,"sha256":"af9087691a0c8f72ea13337b2e28df300aab512e8516d803edc95e73e97bb4f0","elapsed_ms":1649,"artifact_reconciled":true,"migrations_reconciled":true}
+2026-12-17T18:35:30.4472374Z {"event":"seed_draft_validation","matrixCounts":[{"objective":"ITA","phase":"Primeira fase","skills":49},{"objective":"ENEM","phase":"Prova objetiva — matriz de referência","skills":120},{"objective":"ITA","phase":"Segunda fase","skills":55}],"publications":0,"replay":0}
+2026-12-17T18:35:30.4781261Z ℹ fail 0
+2026-12-17T18:35:59.3756213Z ℹ fail 0
+2026-12-17T18:37:08.0843705Z {"event":"journey_restore","sha256":"ff8e8d99c360884a9b8d12ae91b3d554acbb71db6584f6f2a6b6138a13ede4c8","bytes":259429,"reconciled":true,"checks":7}
+2026-12-17T18:37:08.4480633Z {"event":"single_learner_journey","steps":["01-verification","02-empty-profile","02-diagnostic","03-planned","04-lesson","05-photo","06-essay","07-exam","08-proficiency","09-review","10-assistant","11-profile"],"ledger":[{"source_kind":"diagnostic","n":1},{"source_kind":"essay","n":1},{"source_kind":"fsrs","n":1},{"source_kind":"objective","n":25},{"source_kind":"open","n":1}],"errors":0,"unexpectedHttp":0,"axe":"zero detected WCAG A/AA"}
+2026-12-17T18:37:25.9373038Z {"event":"native_web_push","engine":"146.0.1","registration":true,"encryptedPost":1,"ack":100,"notification":true,"unsubscribed":true}
+2026-12-17T18:37:32.5421085Z ℹ tests 15
+2026-12-17T18:37:32.5421566Z ℹ pass 15
+2026-12-17T18:37:32.5421741Z ℹ fail 0

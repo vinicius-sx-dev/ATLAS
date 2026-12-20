@@ -1,0 +1,20 @@
+$ node --test --test-concurrency=1 tests/browser/*.browser.ts
+✔ assistant uses actual owner-scoped tools and refuses an injected user ID (989.789627ms)
+✔ verification link works through browser and local SMTP on desktop and mobile (2481.116594ms)
+✔ calendar notes persist across sessions and support drag, keyboard and touch (5219.10577ms)
+✔ independent card versions, first retrieval and FSRS history on desktop and mobile (1478.604432ms)
+✔ diagnostic editorial review, scope, mobile/desktop response divergence, missing evidence and expiry (2393.897411ms)
+✔ editor drafts structured lesson, independent reviewer publishes and student reads (2674.81931ms)
+✔ versioned blueprint, scope, real exam autosave/reload, worker expiry, immutable form and evidence (2279.278297ms)
+✔ photo transcription confirmation and formative partial credit use the real provider protocol (4769.050762ms)
+Web Push native notification unsupported in this Chromium: permission=denied; positive display case NOT RUN.
+✔ independent practice, prerequisite gates, unseen checks, remediation, final and optional maintenance (10728.280797ms)
+✔ deterministic plan reserves due FSRS, prioritizes observed gap, respects calendar and preserves completed lesson (1763.49018ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 39390.447883

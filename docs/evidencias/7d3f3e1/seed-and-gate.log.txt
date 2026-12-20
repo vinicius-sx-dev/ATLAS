@@ -1,0 +1,125 @@
+7d3f3e12dbf2c12f84b403995b3587c8e35d343c
+Schema current. 41 migration(s) applied.
+first
+{"created":6,"matrices":6,"publishedBySeed":0}
+{"created":106,"materials":106,"publishedBySeed":0}
+{"created":328,"items":328,"publishedBySeed":0}
+{"created":100,"cards":100,"publishedBySeed":0}
+{"created":2,"blueprints":2,"publishedBySeed":0}
+{"created":3,"records":3,"publishedBySeed":0}
+replay
+{"created":0,"matrices":6,"publishedBySeed":0}
+{"created":0,"materials":106,"publishedBySeed":0}
+{"created":0,"items":328,"publishedBySeed":0}
+{"created":0,"cards":100,"publishedBySeed":0}
+{"created":0,"blueprints":2,"publishedBySeed":0}
+{"created":0,"records":3,"publishedBySeed":0}
+content_gate_exit=1
+{
+  "policy": "content-audit-v3",
+  "releaseApproved": false,
+  "metrics": [
+    {
+      "metric": "published_canonical_skills",
+      "actual": 0,
+      "target": 150,
+      "minimumReached": false
+    },
+    {
+      "metric": "reviewed_lesson_candidates",
+      "actual": 0,
+      "target": 100,
+      "minimumReached": false
+    },
+    {
+      "metric": "question_groups_after_exact_dedupe",
+      "actual": 0,
+      "target": 800,
+      "minimumReached": false
+    },
+    {
+      "metric": "higher_education_questions_verified",
+      "actual": 0,
+      "target": 100,
+      "minimumReached": false
+    },
+    {
+      "metric": "advanced_military_questions_verified",
+      "actual": 0,
+      "target": 100,
+      "minimumReached": false
+    },
+    {
+      "metric": "civil_service_questions_verified",
+      "actual": 0,
+      "target": 100,
+      "minimumReached": false
+    },
+    {
+      "metric": "reviewed_flashcards_verified",
+      "actual": 0,
+      "target": 100,
+      "minimumReached": false
+    },
+    {
+      "metric": "licensed_diagrams_verified",
+      "actual": 0,
+      "target": 20,
+      "minimumReached": false
+    },
+    {
+      "metric": "licensed_videos_verified",
+      "actual": 0,
+      "target": 10,
+      "minimumReached": false
+    },
+    {
+      "metric": "licensed_readings_verified",
+      "actual": 0,
+      "target": 10,
+      "minimumReached": false
+    },
+    {
+      "metric": "verified_process_families",
+      "actual": 0,
+      "target": 20,
+      "minimumReached": false
+    },
+    {
+      "metric": "verified_exam_blueprints",
+      "actual": 0,
+      "target": 12,
+      "minimumReached": false
+    },
+    {
+      "metric": "authorized_historical_exams",
+      "actual": 0,
+      "target": 3,
+      "minimumReached": false
+    },
+    {
+      "metric": "reviewed_external_resources_verified",
+      "actual": 0,
+      "target": 30,
+      "minimumReached": false
+    }
+  ],
+  "blockers": [
+    "MINIMUM:published_canonical_skills",
+    "MINIMUM:reviewed_lesson_candidates",
+    "MINIMUM:question_groups_after_exact_dedupe",
+    "MINIMUM:higher_education_questions_verified",
+    "MINIMUM:advanced_military_questions_verified",
+    "MINIMUM:civil_service_questions_verified",
+    "MINIMUM:reviewed_flashcards_verified",
+    "MINIMUM:licensed_diagrams_verified",
+    "MINIMUM:licensed_videos_verified",
+    "MINIMUM:licensed_readings_verified",
+    "MINIMUM:verified_process_families",
+    "MINIMUM:verified_exam_blueprints",
+    "MINIMUM:authorized_historical_exams",
+    "MINIMUM:reviewed_external_resources_verified",
+    "CORE_COVERAGE:ENEM",
+    "CORE_COVERAGE:ITA"
+  ]
+}

@@ -1,0 +1,1 @@
+pnpm check: exit 0 (comando concluído antes do início do PostgreSQL; sem diagnóstico TypeScript)

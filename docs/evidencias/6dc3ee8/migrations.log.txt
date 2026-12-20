@@ -1,0 +1,2 @@
+Schema current. 33 migration(s) applied.
+Schema current. 0 migration(s) applied.

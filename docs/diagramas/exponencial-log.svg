@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 480" role="img" aria-labelledby="title" aria-describedby="desc">
+<title id="title">Funções inversas: exponencial e logaritmo</title>
+<desc id="desc">Gráficos de 2^x e log₂(x), simétricos por reflexão na reta y=x.</desc>
+<rect width="800" height="480" fill="#fff"/>
+<text x="40" y="38" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="bold" fill="#1e293b">Funções inversas: exponencial e logaritmo</text>
+<text x="40" y="61" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="normal" fill="#1e293b">y</text>
+<line x1="100.00" y1="80.00" x2="100.00" y2="400.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="100.0" y="424" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">-3</text>
+<line x1="180.00" y1="80.00" x2="180.00" y2="400.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="180.0" y="424" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">-2</text>
+<line x1="260.00" y1="80.00" x2="260.00" y2="400.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="260.0" y="424" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">-1</text>
+<line x1="340.00" y1="80.00" x2="340.00" y2="400.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="340.0" y="424" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">0</text>
+<line x1="420.00" y1="80.00" x2="420.00" y2="400.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="420.0" y="424" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">1</text>
+<line x1="500.00" y1="80.00" x2="500.00" y2="400.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="500.0" y="424" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">2</text>
+<line x1="580.00" y1="80.00" x2="580.00" y2="400.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="580.0" y="424" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">3</text>
+<line x1="660.00" y1="80.00" x2="660.00" y2="400.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="660.0" y="424" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">4</text>
+<line x1="740.00" y1="80.00" x2="740.00" y2="400.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="740.0" y="424" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">5</text>
+<line x1="100.00" y1="400.00" x2="740.00" y2="400.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="89" y="405.0" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">-3</text>
+<line x1="100.00" y1="360.00" x2="740.00" y2="360.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="89" y="365.0" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">-2</text>
+<line x1="100.00" y1="320.00" x2="740.00" y2="320.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="89" y="325.0" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">-1</text>
+<line x1="100.00" y1="280.00" x2="740.00" y2="280.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="89" y="285.0" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">0</text>
+<line x1="100.00" y1="240.00" x2="740.00" y2="240.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="89" y="245.0" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">1</text>
+<line x1="100.00" y1="200.00" x2="740.00" y2="200.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="89" y="205.0" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">2</text>
+<line x1="100.00" y1="160.00" x2="740.00" y2="160.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="89" y="165.0" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">3</text>
+<line x1="100.00" y1="120.00" x2="740.00" y2="120.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="89" y="125.0" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">4</text>
+<line x1="100.00" y1="80.00" x2="740.00" y2="80.00" stroke="#cbd5e1" stroke-width="1"/>
+<text x="89" y="85.0" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="16" font-weight="normal" fill="#1e293b">5</text>
+<line x1="100.00" y1="400.00" x2="740.00" y2="400.00" stroke="#334155" stroke-width="2"/>
+<line x1="100.00" y1="80.00" x2="100.00" y2="400.00" stroke="#334155" stroke-width="2"/>
+<text x="740" y="448" text-anchor="end" font-family="DejaVu Sans, sans-serif" font-size="15" font-weight="normal" fill="#1e293b">x</text>
+<line x1="340.00" y1="80.00" x2="340.00" y2="400.00" stroke="#64748b" stroke-width="1.5"/>
+<line x1="100.00" y1="280.00" x2="740.00" y2="280.00" stroke="#64748b" stroke-width="1.5"/>
+<defs><clipPath id="graph"><rect x="100" y="80" width="640" height="320"/></clipPath></defs>
+<polyline clip-path="url(#graph)" points="100.00,275.00 102.70,274.88 105.40,274.76 108.10,274.64 110.80,274.51 113.50,274.38 116.20,274.25 118.90,274.11 121.60,273.97 124.30,273.83 127.00,273.68 129.70,273.53 132.40,273.38 135.10,273.22 137.80,273.06 140.50,272.90 143.20,272.73 145.90,272.56 148.60,272.38 151.30,272.20 154.00,272.02 156.70,271.83 159.40,271.63 162.10,271.44 164.80,271.23 167.50,271.03 170.20,270.81 172.90,270.60 175.60,270.37 178.30,270.15 181.00,269.91 183.70,269.67 186.40,269.43 189.10,269.18 191.80,268.92 194.50,268.66 197.20,268.39 199.90,268.12 202.60,267.84 205.30,267.55 208.00,267.25 210.70,266.95 213.40,266.64 216.10,266.33 218.80,266.00 221.50,265.67 224.20,265.33 226.90,264.99 229.60,264.63 232.30,264.27 235.00,263.90 237.70,263.51 240.40,263.12 243.10,262.72 245.80,262.32 248.50,261.90 251.20,261.47 253.90,261.03 256.60,260.58 259.30,260.12 262.00,259.65 264.70,259.17 267.40,258.68 270.10,258.17 272.80,257.65 275.50,257.13 278.20,256.58 280.90,256.03 283.60,255.46 286.30,254.88 289.00,254.29 291.70,253.68 294.40,253.06 297.10,252.42 299.80,251.76 302.50,251.10 305.20,250.41 307.90,249.71 310.60,249.00 313.30,248.26 316.00,247.51 318.70,246.74 321.40,245.95 324.10,245.15 326.80,244.32 329.50,243.48 332.20,242.61 334.90,241.73 337.60,240.82 340.30,239.90 343.00,238.95 345.70,237.97 348.40,236.98 351.10,235.96 353.80,234.92 356.50,233.85 359.20,232.76 361.90,231.64 364.60,230.50 367.30,229.33 370.00,228.13 372.70,226.90 375.40,225.64 378.10,224.36 380.80,223.04 383.50,221.69 386.20,220.31 388.90,218.90 391.60,217.45 394.30,215.97 397.00,214.45 399.70,212.90 402.40,211.31 405.10,209.69 407.80,208.02 410.50,206.32 413.20,204.58 415.90,202.79 418.60,200.96 421.30,199.09 424.00,197.18 426.70,195.22 429.40,193.21 432.10,191.16 434.80,189.05 437.50,186.90 440.20,184.70 442.90,182.44 445.60,180.13 448.30,177.77 451.00,175.35 453.70,172.87 456.40,170.34 459.10,167.74 461.80,165.08 464.50,162.36 467.20,159.58 469.90,156.73 472.60,153.81 475.30,150.83 478.00,147.77 480.70,144.64 483.40,141.43 486.10,138.15 488.80,134.80 491.50,131.36 494.20,127.84 496.90,124.24 499.60,120.55 502.30,116.78 505.00,112.92 507.70,108.96 510.40,104.91 513.10,100.77 515.80,96.53 518.50,92.18 521.20,87.74 523.90,83.19 526.60,78.53 529.30,73.76 532.00,68.88" stroke="#075985" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<line x1="105.00" y1="465.00" x2="129.00" y2="465.00" stroke="#075985" stroke-width="3"/>
+<text x="135" y="470" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-size="13" font-weight="normal" fill="#075985">2ˣ</text>
+<polyline clip-path="url(#graph)" points="350.00,400.00 350.23,398.68 350.47,397.35 350.71,396.02 350.96,394.70 351.22,393.38 351.48,392.05 351.74,390.73 352.02,389.40 352.30,388.07 352.58,386.75 352.87,385.43 353.17,384.10 353.48,382.77 353.79,381.45 354.11,380.12 354.44,378.80 354.77,377.48 355.12,376.15 355.47,374.82 355.83,373.50 356.20,372.18 356.57,370.85 356.96,369.52 357.35,368.20 357.75,366.88 358.17,365.55 358.59,364.23 359.02,362.90 359.46,361.57 359.91,360.25 360.38,358.93 360.85,357.60 361.33,356.27 361.83,354.95 362.34,353.62 362.85,352.30 363.39,350.98 363.93,349.65 364.48,348.32 365.05,347.00 365.64,345.68 366.23,344.35 366.84,343.02 367.46,341.70 368.10,340.38 368.75,339.05 369.42,337.73 370.10,336.40 370.80,335.07 371.52,333.75 372.25,332.43 373.00,331.10 373.77,329.77 374.55,328.45 375.35,327.12 376.18,325.80 377.02,324.48 377.88,323.15 378.75,321.82 379.65,320.50 380.58,319.18 381.52,317.85 382.48,316.52 383.47,315.20 384.48,313.88 385.51,312.55 386.57,311.23 387.65,309.90 388.76,308.57 389.89,307.25 391.05,305.93 392.23,304.60 393.45,303.27 394.69,301.95 395.96,300.62 397.26,299.30 398.59,297.98 399.95,296.65 401.34,295.32 402.77,294.00 404.22,292.68 405.72,291.35 407.24,290.02 408.80,288.70 410.40,287.38 412.04,286.05 413.71,284.73 415.42,283.40 417.17,282.07 418.97,280.75 420.80,279.42 422.68,278.10 424.60,276.77 426.56,275.45 428.57,274.12 430.63,272.80 432.74,271.48 434.89,270.15 437.09,268.83 439.35,267.50 441.66,266.18 444.02,264.85 446.43,263.52 448.91,262.20 451.43,260.88 454.02,259.55 456.67,258.23 459.38,256.90 462.15,255.58 464.99,254.25 467.89,252.93 470.86,251.60 473.90,250.28 477.01,248.95 480.20,247.62 483.45,246.30 486.78,244.97 490.19,243.65 493.68,242.33 497.25,241.00 500.90,239.68 504.64,238.35 508.46,237.03 512.38,235.70 516.38,234.38 520.48,233.05 524.67,231.72 528.96,230.40 533.35,229.08 537.84,227.75 542.43,226.43 547.14,225.10 551.95,223.78 556.87,222.45 561.91,221.12 567.06,219.80 572.33,218.47 577.73,217.15 583.25,215.83 588.90,214.50 594.68,213.18 600.60,211.85 606.65,210.53 612.84,209.20 619.18,207.88 625.66,206.55 632.30,205.23 639.09,203.90 646.04,202.57 653.14,201.25 660.42,199.93 667.86,198.60 675.47,197.27 683.26,195.95 691.24,194.62 699.40,193.30 707.74,191.97 716.28,190.65 725.02,189.33 733.97,188.00" stroke="#b45309" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<line x1="320.00" y1="465.00" x2="344.00" y2="465.00" stroke="#b45309" stroke-width="3"/>
+<text x="350" y="470" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-size="13" font-weight="normal" fill="#b45309">log₂ x</text>
+<polyline clip-path="url(#graph)" points="100.00,400.00 740.00,80.00" stroke="#047857" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<line x1="535.00" y1="465.00" x2="559.00" y2="465.00" stroke="#047857" stroke-width="3"/>
+<text x="565" y="470" text-anchor="start" font-family="DejaVu Sans, sans-serif" font-size="13" font-weight="normal" fill="#047857">y = x</text>
+</svg>

@@ -1,0 +1,33 @@
+$ node --test --test-concurrency=1 tests/browser/*.browser.ts
+✔ WCAG automated checks of authenticated student/editorial routes at desktop and mobile widths (27194.964671ms)
+✔ assistant uses actual owner-scoped tools and refuses an injected user ID (927.170614ms)
+✔ verification link works through browser and local SMTP on desktop and mobile (2578.772435ms)
+✔ calendar notes persist across sessions and support drag, keyboard and touch (4625.964127ms)
+✔ independent card versions, first retrieval and FSRS history on desktop and mobile (1602.549275ms)
+✔ diagnostic editorial review, scope, mobile/desktop response divergence, missing evidence and expiry (2599.246131ms)
+✔ editor drafts structured lesson, independent reviewer publishes and student reads (2877.291619ms)
+{"event":"five_option_exam","n":5,"choice":4,"correct_index":4,"duration":19800}
+✔ versioned blueprint, scope, real exam autosave/reload, worker expiry, immutable form and evidence (2645.225928ms)
+✔ photo transcription confirmation and formative partial credit use the real provider protocol (4563.131522ms)
+Journey encrypted archive restore NOT RUN locally (enable ATLAS_JOURNEY_RESTORE=1 with pg_dump and pg_restore).
+{"event":"journey_privacy","exportRows":98,"artifactReconciled":true,"deleted":true,"sessionRevoked":true}
+{"event":"single_learner_journey","steps":["01-verification","02-empty-profile","02-diagnostic","03-planned","04-lesson","05-photo","06-essay","07-exam","08-proficiency","09-review","10-assistant","11-profile"],"ledger":[{"source_kind":"diagnostic","n":1},{"source_kind":"essay","n":1},{"source_kind":"fsrs","n":1},{"source_kind":"objective","n":25},{"source_kind":"open","n":1}],"errors":0,"unexpectedHttp":0,"axe":"zero detected WCAG A/AA"}
+✔ one real browser learner journey from verified signup to assistant and reconciled ledger (11728.913767ms)
+Web Push native notification unsupported in this Chromium: permission=denied; positive display case NOT RUN.
+✔ independent practice, prerequisite gates, unseen checks, remediation, final and optional maintenance (11331.043045ms)
+✔ deterministic plan reserves due FSRS, prioritizes observed gap, respects calendar and preserves completed lesson (1620.148874ms)
+{"event":"native_web_push","engine":"146.0.1","registration":true,"encryptedPost":1,"ack":100,"notification":true,"unsubscribed":true}
+✔ native Firefox PushManager opt-in, encrypted Web Push through loopback protocol, notification and revocation (3147.515638ms)
+{"event":"real_notebook_photo","name":"notebook-legible.jpg","sha":"ab80ab034bd89cd5a8455f3ae90c336fb4abd60c6a2a839f999508163b3c0ca5","viewport":"desktop","uncertain":false,"confirmed":true,"evidence":true}
+{"event":"real_notebook_photo","name":"notebook-occluded.jpg","sha":"3fb5f2ef5c7999ca9d6aa0833eefda360ed34287bf42a091619819129fc280ca","viewport":"mobile","uncertain":true,"confirmed":true,"evidence":true}
+✔ real licensed notebook photographs: bytes preserved, uncertainty confirmation and evidence (1408.380216ms)
+{"event":"combined_proficiency","objective":true,"unseenWrittenFamilies":4,"failedWrittenBlocked":true,"maintenanceAfterReview":4}
+✔ mandatory independent reasoning gate, hidden pool, human-only grade, new family after failure and verified evidence (3385.991787ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 89421.618667

@@ -1,0 +1,22 @@
+ℹ todo 0
+ℹ duration_ms 5939.962818
+
+✖ failing tests:
+
+test at packages/db/seed-curriculum.test.ts:26:1
+✖ official-source curriculum drafts load idempotently with distinct phases and no automatic publication (5715.097332ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(before.blockers.includes("MINIMUM:question_groups_after_exact_dedupe"))
+  
+      at TestContext.<anonymous> (file:///workspace/scratch/bea8e7b0b586/atlas/packages/db/seed-curriculum.test.ts:374:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1439:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

@@ -1,0 +1,17 @@
+✔ cross-format exact duplicate and shared family are counted once, numerical variants flagged (1.314456ms)
+✔ coverage audit reads actual PostgreSQL and does not mistake empty/incomplete corpus for release (39.747004ms)
+{"event":"seed_draft_validation","matrixCounts":[{"objective":"ITA","phase":"Primeira fase","skills":49},{"objective":"ENEM","phase":"Prova objetiva — matriz de referência","skills":120},{"objective":"ITA","phase":"Segunda fase","skills":55}],"seedPublications":0,"replay":0}
+✔ official-source curriculum drafts load idempotently with distinct phases and no automatic publication (903.306588ms)
+✔ official objective structures enforce edition, duration and exact section counts (0.933994ms)
+{"event":"five_option_exam","n":5,"choice":4,"correct_index":4,"duration":19800}
+✔ versioned blueprint, scope, real exam autosave/reload, worker expiry, immutable form and evidence (3121.823192ms)
+{"event":"institutional_format_e2e","fixture":true,"questions":48,"sections":[{"subject":"Matemática","total":12,"correct":1,"blank":11},{"subject":"Física","total":12,"correct":0,"blank":12},{"subject":"Química","total":12,"correct":0,"blank":12},{"subject":"Inglês","total":12,"correct":1,"blank":11}],"mean":0.2777777777777778,"blank":46}
+✔ complete ITA objective format: source, independent review, strict 48-item quotas and mobile result (2148.557123ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7624.894016

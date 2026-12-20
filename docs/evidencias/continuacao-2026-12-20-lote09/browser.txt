@@ -1,0 +1,10 @@
+{"event":"authored_cpnu_afternoon_browser","fixtureDatabase":true,"questions":45,"sections":[{"subject":"Noções de Direito","total":15,"correct":1,"blank":14},{"subject":"Matemática","total":15,"correct":0,"blank":15},{"subject":"Realidade Brasileira","total":15,"correct":1,"blank":14}],"blank":43,"productionPublications":0}
+✔ authored CPNU historical afternoon: editorial gate and desktop/mobile persisted attempt (3418.869023ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4141.053746

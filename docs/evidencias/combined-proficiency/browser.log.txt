@@ -1,0 +1,13 @@
+✔ WCAG automated checks of authenticated student/editorial routes at desktop and mobile widths (26731.071433ms)
+Web Push native notification unsupported in this Chromium: permission=denied; positive display case NOT RUN.
+✔ independent practice, prerequisite gates, unseen checks, remediation, final and optional maintenance (10882.576858ms)
+{"event":"combined_proficiency","objective":true,"unseenWrittenFamilies":4,"failedWrittenBlocked":true,"maintenanceAfterReview":4}
+✔ mandatory independent reasoning gate, hidden pool, human-only grade, new family after failure and verified evidence (3535.536212ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 42576.433125
