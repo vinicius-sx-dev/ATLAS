@@ -335,7 +335,11 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
         }
         const kind = url.searchParams.get("kind");
         if (!isEditorialKind(kind)) throw new HttpError(400);
-        json(response, 200, await listEditorial(pool, kind, actor,catalogPage(url)));
+        json(response, 200, await listEditorial(pool, kind, actor, {
+          ...catalogPage(url),
+          skillCode: url.searchParams.get("skillCode") ?? undefined,
+          state: url.pathname === "/api/v1/editorial" ? url.searchParams.get("state") ?? undefined : undefined,
+        }));
         return;
       }
       if (request.method === "GET" && url.pathname === "/api/v1/editorial/matrices") {

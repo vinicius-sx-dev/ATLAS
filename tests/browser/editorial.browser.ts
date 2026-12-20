@@ -55,6 +55,10 @@ test("editor drafts structured lesson, independent reviewer publishes and studen
         ["Figura", "Gráfico da função quadrática."],
         ["Referência", "Exercício de teste do fluxo editorial."],
       ];
+      for (const optionalType of ["formula", "figure"]) {
+        await editor.locator("#block-type").selectOption(optionalType);
+        await editor.locator("#add-block").click();
+      }
       for (const [name, value] of values) {
         const group = editor.getByRole("group", { name, exact: true });
         await group.getByLabel("Conteúdo", { exact: true }).fill(value);
@@ -71,9 +75,18 @@ test("editor drafts structured lesson, independent reviewer publishes and studen
       const draftList = await student.context().request.get(new URL("/api/v1/materials?kind=lesson", publicUrl).href);
       assert.deepEqual(await draftList.json(), { entries: [], hasMore: false, offset: 0 });
 
-      await reviewer.goto(new URL("/editorial", publicUrl).href);
+      await reviewer.goto(new URL("/editorial?" + new URLSearchParams({kind:"lesson",skillCode:skill.toUpperCase(),state:"submitted"}), publicUrl).href);
+      assert.equal(await reviewer.getByLabel("Código exato da habilidade").inputValue(), skill.toUpperCase());
+      assert.equal(await reviewer.getByLabel("Estado editorial").inputValue(), "submitted");
+      const filtered = await reviewer.context().request.get(new URL("/api/v1/editorial?" + new URLSearchParams({kind:"lesson",skillCode:skill,state:"draft"}), publicUrl).href);
+      assert.deepEqual(await filtered.json(), {entries:[],hasMore:false,offset:0});
+      const invalid = await reviewer.context().request.get(new URL("/api/v1/editorial?kind=lesson&state=invalid", publicUrl).href);
+      assert.equal(invalid.status(), 400);
       await reviewer.getByRole("button", { name: /Derivada de uma potência.*Em revisão/ }).click();
       await reviewer.getByRole("button", { name: "Publicar", exact: true }).click();
+      await reviewer.getByText("Nenhum material nesta seleção.").waitFor();
+      await reviewer.getByLabel("Estado editorial").selectOption("all");
+      await reviewer.getByRole("button", {name:"Buscar",exact:true}).click();
       await reviewer.getByRole("button", { name: /Derivada de uma potência.*Publicado/ }).waitFor();
       const audit=(await (await reviewer.context().request.get(new URL("/api/v1/editorial/coverage",publicUrl).href)).json()).audit;
       assert.equal(audit.releaseApproved,false);
@@ -95,6 +108,9 @@ test("editor drafts structured lesson, independent reviewer publishes and studen
       await editor.getByRole("button", { name: /Derivada de uma potência.*Publicado/ }).click();
       await editor.getByRole("button", { name: "Criar nova versão" }).click();
       await editor.getByLabel("Título", { exact: true }).fill("Derivada de uma potência · revisão");
+      for (const name of ["Fórmula", "Figura"]) {
+        await editor.getByRole("group", {name,exact:true}).getByRole("button", {name:"Remover seção"}).click();
+      }
       await editor.getByRole("button", { name: "Salvar rascunho" }).click();
       await editor.getByRole("button", { name: /Derivada.*revisão.*v2.*Rascunho/ }).waitFor();
       const publicView = await student.context().request.get(new URL("/api/v1/materials?kind=lesson", publicUrl).href);
@@ -107,7 +123,7 @@ test("editor drafts structured lesson, independent reviewer publishes and studen
         headers: { origin: publicUrl.origin }, form: { id: entries[0].id, revision: "2", operation: "publish" },
       });
       assert.equal(forbidden.status(), 403);
-      await reviewer.reload();
+      await reviewer.goto(new URL("/editorial", publicUrl).href);
       await reviewer.getByRole("button", { name: /revisão.*v2.*Em revisão/ }).click();
       await reviewer.getByRole("button", { name: "Publicar", exact: true }).click();
       await reviewer.getByRole("button", { name: /revisão.*v2.*Publicado/ }).waitFor();
@@ -202,7 +218,9 @@ test("editor drafts structured lesson, independent reviewer publishes and studen
       assert.match(await candidate.locator("li").innerText(),/lição.*diagnóstico.*proficiência/);
       assert.match(await candidate.locator("li").innerText(),/1 habilidade chegaria ao mínimo da cadeia; 0 dependentes/);
       assert.match(await candidate.locator("li").innerText(),/não aprovação/);
-      assert.equal(await candidate.getByRole("link",{name:"Revisar objetivas de "+skill}).getAttribute("href"),"/editorial/diagnostico?skillCode="+skill);
+      assert.equal(await candidate.getByRole("link",{name:"Questões objetivas de "+skill}).getAttribute("href"),"/editorial/diagnostico?skillCode="+skill);
+      assert.equal(await candidate.getByRole("link",{name:"Lições de "+skill}).getAttribute("href"),"/editorial?skillCode="+skill+"&kind=lesson");
+      assert.equal(await candidate.getByRole("link",{name:"Questões abertas de "+skill}).getAttribute("href"),"/editorial?skillCode="+skill+"&kind=open_question");
       for(const width of [390,320]){
         await reviewer.setViewportSize({width,height:844});
         assert.ok(await candidate.locator("li").isVisible());

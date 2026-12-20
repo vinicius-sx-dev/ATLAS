@@ -139,7 +139,17 @@ async function refreshCoverage() {
         const count=impact.newlyReady.length;
         row.append(document.createTextNode(" · Se todas as lacunas locais forem preenchidas, "+count+" "+(count===1?"habilidade chegaria":"habilidades chegariam")+" ao mínimo da cadeia; "+impact.affectedDownstream.length+" dependentes ainda afetados por esta lacuna. Estimativa de rascunhos, não aprovação."));
       }
-      const link=node("a","Revisar objetivas de "+s.code);link.href="/editorial/diagnostico?"+new URLSearchParams({skillCode:s.code});row.append(document.createTextNode(" · "),link);return row;
+      const targets = [
+        ["Lições", "/editorial", {skillCode:s.code, kind:"lesson"}],
+        ["Questões abertas", "/editorial", {skillCode:s.code, kind:"open_question"}],
+        ["Questões objetivas", "/editorial/diagnostico", {skillCode:s.code}],
+      ];
+      for (const [label, path, params] of targets) {
+        const link = node("a", label + " de " + s.code);
+        link.href = path + "?" + new URLSearchParams(params);
+        row.append(document.createTextNode(" · "), link);
+      }
+      return row;
     }));
     details.append(summary,closure,gaps);item.append(details);return item;
   }));
@@ -156,7 +166,12 @@ async function list() {
   const collection = byId("entries");
   collection.replaceChildren();
   try {
-    const { entries,hasMore } = await request(endpoint + "?" + new URLSearchParams({ kind: kinds.value,offset,limit:pageSize,query:byId("search-query").value }));
+    const filters = new URLSearchParams({
+      kind:kinds.value, offset, limit:pageSize, query:byId("search-query").value,
+      skillCode:byId("material-skill-code").value,
+    });
+    if (editorial) filters.set("state", byId("material-state").value);
+    const { entries,hasMore } = await request(endpoint + "?" + filters);
     if (revision !== generation) return;
     byId("previous-page").disabled=offset===0; byId("next-page").disabled=!hasMore; byId("page-info").textContent=entries.length? "Itens "+(offset+1)+"–"+(offset+entries.length):"Nenhum item";
     status(entries.length ? "" : "Nenhum material nesta seleção.");
@@ -226,7 +241,13 @@ function openDraft(entry) {
   draft.elements.family.disabled = Boolean(entry);
   byId("block-type").replaceChildren(...layouts[kind].map((type) => makeOption(type, titles[type])));
   byId("draft-blocks").replaceChildren();
-  for (const block of entry?.blocks ? [...entry.blocks,...(["resource","diagram","video","reading"].includes(kind)?layouts[kind].filter(k=>!entry.blocks.some(b=>b.kind===k)).map(kind=>({kind})):[])] : layouts[kind].map((kind) => ({ kind }))) addBlock(block.kind, block);
+  const optionalLessonBlocks = ["formula", "figure"];
+  const initialBlocks = kind === "lesson" ? layouts[kind].filter(type => !optionalLessonBlocks.includes(type)) : layouts[kind];
+  const blocks = entry?.blocks ? [...entry.blocks] : initialBlocks.map(kind => ({kind}));
+  if (entry?.blocks && ["resource","diagram","video","reading"].includes(kind)) {
+    blocks.push(...layouts[kind].filter(type => !blocks.some(block => block.kind === type)).map(kind => ({kind})));
+  }
+  for (const block of blocks) addBlock(block.kind, block);
   byId("draft-error").textContent = "";
   dialog.showModal();
 }
@@ -301,11 +322,18 @@ try {
       byId("new-entry").hidden = !skills.length;
     }
   }
-  await list();
-  {
-    const id = new URLSearchParams(location.search).get("id");
-    if (id) await inspect(id,editorial?new URLSearchParams(location.search).get("revision"):undefined);
+  const params = new URLSearchParams(location.search);
+  const requestedKind = params.get("kind");
+  if (Object.hasOwn(layouts, requestedKind)) kinds.value = requestedKind;
+  byId("material-skill-code").value = (params.get("skillCode") ?? "").slice(0, 160);
+  if (editorial) {
+    byId("material-state-field").hidden = false;
+    const state = params.get("state");
+    if (Array.from(byId("material-state").options).some(option => option.value === state)) byId("material-state").value = state;
   }
+  await list();
+  const id = params.get("id");
+  if (id) await inspect(id,editorial ? params.get("revision") : undefined);
   await refreshCoverage();
 } catch (error) { status(errorMessage(error)); }
 

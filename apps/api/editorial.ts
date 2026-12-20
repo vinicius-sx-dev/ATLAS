@@ -26,7 +26,8 @@ export function isEditor(actor: Actor) {
 
 function validateBlocks(kind: Kind, blocks: Block[]) {
   const layout = layouts[kind];
-  if (!layout || blocks.length > 30 || !layout.every((type) => blocks.some((block) => block.kind === type))) {
+  const required = kind === "lesson" ? ["theory", "example", "reference"] : layout;
+  if (!required || blocks.length > 30 || !required.every((type) => blocks.some((block) => block.kind === type))) {
     throw new RangeError("EDITORIAL_BLOCKS_REQUIRED");
   }
   for (const block of blocks) {
@@ -145,9 +146,17 @@ export async function editorialAction(pool: Pool, actor: Actor, id: string, revi
   } finally { client.release(); }
 }
 
-export async function listEditorial(pool: Pool, kind: Kind, actor?: Actor, page={offset:0,limit:100,query:""}) {
+export const editorialStates = ["all", "draft", "submitted", "published", "retired"] as const;
+type EditorialPage = {offset:number; limit:number; query:string; skillCode?:string; state?:string};
+
+export async function listEditorial(pool: Pool, kind: Kind, actor?: Actor, page:EditorialPage={offset:0,limit:100,query:""}) {
   if (actor && !isEditor(actor)) throw new EditorialDenied();
   if (!Object.hasOwn(layouts, kind)) throw new RangeError("INVALID_EDITORIAL_KIND");
+  const skillCode = page.skillCode?.trim() ?? "";
+  const state = page.state ?? "all";
+  if (skillCode.length > 160 || !editorialStates.some(value => value === state) || (!actor && state !== "all")) {
+    throw new RangeError("INVALID_EDITORIAL_FILTER");
+  }
   const { rows } = await pool.query(`
     SELECT e.id,e.kind,e.skill_id,e.family,e.assessment_purpose,e.retired_at,s.title AS skill,r.revision,r.title,r.state,r.academic_level
     FROM editorial_entry e JOIN curriculum_skill s ON s.id = e.skill_id
@@ -157,9 +166,11 @@ export async function listEditorial(pool: Pool, kind: Kind, actor?: Actor, page=
       e.retired_at IS NULL AND e.assessment_purpose='formative' AND NOT EXISTS(SELECT 1 FROM essay_theme WHERE entry_id=e.id AND revision=r.revision)
     ))
       AND ($2::text IS DISTINCT FROM 'editor' OR e.owner_id = $3)
-    AND ($4='' OR strpos(lower(concat_ws(' ',r.title,s.title,e.family)),lower($4))>0)
+    AND ($4='' OR strpos(lower(concat_ws(' ',r.title,s.title,s.code,e.family)),lower($4))>0)
+    AND ($7='' OR lower(s.code)=lower($7))
+    AND ($8='all' OR ($8='retired' AND e.retired_at IS NOT NULL) OR (e.retired_at IS NULL AND r.state=$8))
     ORDER BY e.created_at DESC,e.id LIMIT $5 OFFSET $6
-  `, [kind, actor?.role ?? null, actor?.id ?? null,page.query,page.limit+1,page.offset]);
+  `, [kind, actor?.role ?? null, actor?.id ?? null,page.query,page.limit+1,page.offset,skillCode,state]);
   return {entries:rows.slice(0,page.limit),hasMore:rows.length>page.limit,offset:page.offset};
 }
 
