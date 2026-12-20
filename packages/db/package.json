@@ -9,6 +9,7 @@
     "research:export": "node research-export-cli.ts",
     "research:authorize": "node research-authorize-cli.ts",
     "content:coverage": "node content-audit-cli.ts",
+    "content:manifest": "node content-audit-cli.ts --manifest",
     "content:drafts": "node content-audit-cli.ts --drafts",
     "content:validate": "node content-audit-cli.ts --validate",
     "seed:content": "node seed-content.ts",

@@ -646,6 +646,16 @@ test('official-source curriculum drafts load idempotently with distinct phases a
   assert.equal(imeDone.result?.institutional?.itaIndicativeMean,null);
   console.log(JSON.stringify({event:"authored_ime_phase1_seed_form",fixtureDatabase:true,questions:40,blank:40,productionPublications:0}));
   const before=await contentAudit(pool);
+  const portable=await contentAudit(pool,{includeManifest:true});
+  assert.equal(portable.snapshotSha256,before.snapshotSha256);
+  assert.equal(before.manifest,undefined);
+  assert.ok(portable.manifest);
+  assert.ok(portable.manifest.objectiveForms.some(b=>b.id===imeBlueprint.id));
+  assert.equal(portable.manifest.historical.length,3);
+  const serialized=JSON.stringify(portable.manifest);
+  for(const key of ["correct_index","prompt","answer","solution","body","rubric","author_id","reviewer_id","user_id","answer_key_url"]){
+   assert.ok(!serialized.includes('"'+key+'":'),"unexpected field in manifest: "+key);
+  }
   assert.equal(before.releaseApproved,false);assert.equal(before.eligibleForReview,false);
   // At this point the fixture now reaches the question count, but must
   // still reject release for incomplete lessons, coverage and formats even when the classification counts reach their minima.

@@ -51,3 +51,14 @@ pendente dessa habilidade. A página é paginada, e publicar ou retirar um
 item recarrega a fila. Não existe aprovação em lote: cada questão exige
 decisão de uma conta revisora distinta da autora. Os filtros não alteram
 a seleção de itens dos alunos ou a auditoria de release.
+
+### Manifesto da revisão do acervo
+
+Execute `pnpm --filter @atlas/db content:manifest` com a conexão do banco
+de auditoria para produzir JSON com IDs, versões, escopos, referências
+e o SHA-256 do mesmo snapshot publicado usado pelo gate. A saída não
+inclui enunciados, alternativas, gabaritos, soluções, rubricas,
+identidades de pessoas ou dados de estudantes. Os links descartam
+parâmetros de consulta e mantêm apenas fragmentos de página.
+O manifesto é um índice para conferir os registros no CMS. Não
+concede aprovação e não substitui `content:validate`.

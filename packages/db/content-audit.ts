@@ -1,3 +1,4 @@
+import {projectPublishedManifest} from "./content-manifest.ts";
 import {createHash} from "node:crypto";
 import {contentGateBlockers} from "../domain/content-gate.ts";
 import type {Pool,PoolClient} from "pg";
@@ -111,7 +112,7 @@ export async function matrixStudentCoverage(pool:Pool,matrixId:string){
  }catch(error){await c.query("ROLLBACK");throw error;}finally{c.release();}
 }
 
-export async function contentAudit(pool:Pool){
+export async function contentAudit(pool:Pool,{includeManifest=false}:{includeManifest?:boolean}={}){
  const c=await pool.connect();
  try{
   await c.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
@@ -269,6 +270,8 @@ export async function contentAudit(pool:Pool){
    metrics,rawPublishedQuestions:items.length,excludedQuestions,crossPoolGroups,
    exactDuplicates:normalized.duplicates,possibleNumericVariants:normalized.possibleNumericVariants,
    unverifiedInventory:counts,lessonCandidates:usableLessons.map(l=>({id:l.id,characters:l.characters})),
-   perSkill,matrices,mediaCandidates:media,historicalLinked:historical.linked,manualReviewRequired:!releaseApproved,releaseApproved};
+   perSkill,matrices,mediaCandidates:media,historicalLinked:historical.linked,manualReviewRequired:!releaseApproved,releaseApproved,
+   ...(includeManifest?{manifest:projectPublishedManifest(snapshot.manifest)}:{}),
+  };
  }catch(error){await c.query("ROLLBACK");throw error;}finally{c.release();}
 }

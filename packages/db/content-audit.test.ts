@@ -23,3 +23,18 @@ test("eight objective families without selector dimensions and difficulty bands 
  assert.equal(supportsAssessmentForm(correct.slice(0,7)),false);
  assert.equal(supportsAssessmentForm(correct.map(i=>i.dimension==="transfer"?{...i,difficulty:2}:i)),false);
 });
+
+test("portable catalogue omits answer fields and removes URL secrets",async()=>{
+ const {projectPublishedManifest}=await import("./content-manifest.ts");
+ const report=projectPublishedManifest({
+  objectives:[{
+   id:"item",editorial_revision:2,skill_id:"skill",family:"test",purpose:"practice",
+   correct_index:3,options:["a","b","c","d"],solution:"answer text",author_id:"user",
+   source_url:"https://example.org/programa.pdf?token=private#page=2",
+  }],
+  editorial:null,cards:null,matrices:null,historical:null,blueprints:null,written_blueprints:null,
+ });
+ assert.equal(report.objectives[0].sourceUrl,"https://example.org/programa.pdf#page=2");
+ assert.equal(report.objectives[0].revision,2);
+ assert.doesNotMatch(JSON.stringify(report),/private|answer text|correct_index|author_id|options/);
+});
