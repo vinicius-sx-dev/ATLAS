@@ -1,3 +1,4 @@
+import {imeAtiva2027Source,imeFirstPhaseSkills} from "./ime-curriculum.ts";
 import {fuvestSkills,fuvestProgramSource} from "./fuvest-curriculum.ts";
 // Original short labels, not transcription of institutional documents.
 // Source locators and edition uncertainties must be reviewed before publication.
@@ -61,6 +62,7 @@ const cnu2024=[
  ...groups('CPNU8-RD','Redação',['Desenvolvimento do tema e argumentação','Coesão, coerência e organização','Expressão escrita e norma padrão'],()=> 'Edital, seção 7.1.2, prova de redação')
 ];
 export const sourceSets={
+  imeAtiva2027:{url:imeAtiva2027Source,title:'Edital nº 2 de 5 de maio de 2026 — IME CFG/Ativa',publisher:'Instituto Militar de Engenharia / Diário Oficial da União',edition:'2026/2027 — CFG/Ativa',rights:'Referência por link e rótulos Atlas autorais. Conferir retificações e discrepância de edição no preâmbulo antes da publicação. Recorte: primeira fase, sem matérias exclusivas da segunda fase.',consulted:'2026-12-20'},
   fuvest2027:{url:fuvestProgramSource,title:'Programa do Vestibular FUVEST 2027',publisher:'Fundação Universitária para o Vestibular / Universidade de São Paulo',edition:'2027 — programa e Resolução CoG 9008, Anexo II',rights:'Apenas referência por link; agrupamentos Atlas não oficiais. Revisão independente das retificações, leituras obrigatórias e cobertura antes da publicação. Segunda fase por carreira e competências específicas ainda não mapeadas.',consulted:'2026-12-20'},
   cpnu8:{url:'https://www.gov.br/gestao/pt-br/concursonacional/editais/edital_bloco8_versaoretificada-21nov2024.pdf',title:'Edital 08/2024 CPNU — Bloco 8, versão retificada',publisher:'Ministério da Gestão e da Inovação em Serviços Públicos',edition:'2024 — alterações de 09/10 e 21/11/2024',rights:'Apenas referência por link, rótulos e exercícios autorais. Concurso histórico, não edital vigente; revisão jurídica e editorial independente obrigatória antes de publicar.',consulted:'2026-12-18'},
   mit1801:{url:'https://ocw.mit.edu/courses/18-01sc-single-variable-calculus-fall-2010/',title:'18.01SC Single Variable Calculus — course outline',publisher:'Massachusetts Institute of Technology, OpenCourseWare',edition:'Fall 2010 — undergraduate independent study',rights:'Referência por link ao programa histórico; mapeamento Atlas em português e exercícios originais, sem creditação MIT ou reprodução de avaliações. Revisão independente obrigatória.',consulted:'2026-12-18'},
@@ -71,6 +73,7 @@ export const sourceSets={
 } as const;
 export type SeedMatrix={key:string;objective:string;edition:string;phase:string;source:keyof typeof sourceSets;skills:SeedSkill[]};
 export const seedMatrices:SeedMatrix[]=[
+  {key:'ime-cfg-ativa-2026-2027-fase1',objective:'IME — CFG/Ativa',edition:'2026/2027',phase:'Primeira fase — exame objetivo',source:'imeAtiva2027',skills:imeFirstPhaseSkills},
   {key:'fuvest-2027-primeira-fase',objective:'FUVEST',edition:'2027',phase:'Primeira fase — conhecimentos gerais',source:'fuvest2027',skills:fuvestSkills},
   {key:'enem-matriz-referencia-historica',objective:'ENEM',edition:'Referência histórica — revisão 2026 pendente',phase:'Prova objetiva — matriz de referência',source:'enem',skills:enem},
   {key:'ita-2027-fase1',objective:'ITA',edition:'2027 — Anexo D a verificar',phase:'Primeira fase',source:'ita',skills:[...itaMath,...itaPhysics,...itaChem,...itaEnglish]},
@@ -87,6 +90,15 @@ export const seedMatrices:SeedMatrix[]=[
 // Atlas pedagogical proposals; NOT prescribed institutional prerequisite edges.
 // An independent editor must validate them together with the draft scope.
 const required:Record<string,string[]>={
+  'IME-CFG-MAT-05':['IME-CFG-MAT-04'],'IME-CFG-MAT-06':['IME-CFG-MAT-02'],'IME-CFG-MAT-10':['IME-CFG-MAT-02'],
+  'IME-CFG-MAT-12':['IME-CFG-MAT-02'],'IME-CFG-MAT-14':['IME-CFG-MAT-13'],
+  'IME-CFG-FIS-02':['IME-CFG-FIS-01'],'IME-CFG-FIS-04':['IME-CFG-FIS-02','IME-CFG-FIS-03'],
+  'IME-CFG-FIS-05':['IME-CFG-FIS-04'],'IME-CFG-FIS-06':['IME-CFG-FIS-04'],
+  'IME-CFG-FIS-14':['IME-CFG-FIS-13'],'IME-CFG-FIS-16':['IME-CFG-FIS-15'],
+  'IME-CFG-QUI-04':['IME-CFG-QUI-03'],'IME-CFG-QUI-07':['IME-CFG-QUI-06'],
+  'IME-CFG-QUI-08':['IME-CFG-QUI-07'],'IME-CFG-QUI-14':['IME-CFG-QUI-12','IME-CFG-QUI-13'],
+  'IME-CFG-QUI-15':['IME-CFG-QUI-12'],'IME-CFG-QUI-17':['IME-CFG-QUI-11'],'IME-CFG-QUI-22':['IME-CFG-QUI-20'],
+  'IME-CFG-QUI-31':['IME-CFG-QUI-20'],
   'FUVEST-MT-02':['FUVEST-MT-01'],'FUVEST-MT-04':['FUVEST-MT-02'],'FUVEST-MT-07':['FUVEST-MT-06'],'FUVEST-MT-09':['FUVEST-MT-08'],
   'FUVEST-FIS-02':['FUVEST-FIS-01'],'FUVEST-FIS-06':['FUVEST-FIS-05'],'FUVEST-QUI-02':['FUVEST-QUI-01'],'FUVEST-QUI-04':['FUVEST-QUI-02'],
   'FUVEST-BIO-02':['FUVEST-BIO-01'],'FUVEST-BIO-03':['FUVEST-BIO-02'],
@@ -114,6 +126,9 @@ export function seedModuleLabel(skill:SeedSkill){
   "ENEM-CH":[[5,"História e cultura"],[10,"Território e sociedade"],[15,"Instituições e história"],[20,"Trabalho e tecnologia"],[25,"Cidadania e política"],[30,"Ambiente e território"]],
   "CPNU8-MT":[[3,"Números e medidas"],[6,"Álgebra e funções"],[9,"Contagem e dados"],[11,"Geometria"]],
   "MIT1801-CALC":[[2,"Derivação"],[5,"Aplicações da derivada"],[8,"Integração definida"],[11,"Técnicas de integração"],[13,"Limites e séries"]],
+  "IME-CFG-MAT":[[3,"Conjuntos, funções e complexos"],[7,"Equações, polinômios e sequências"],[11,"Contagem, sistemas e trigonometria"],[14,"Geometrias"]],
+  "IME-CFG-FIS":[[6,"Mecânica"],[9,"Fluidos, oscilações e termodinâmica"],[12,"Ondas e óptica"],[17,"Eletromagnetismo e física moderna"]],
+  "IME-CFG-QUI":[[8,"Matéria e estrutura"],[14,"Reações e soluções"],[19,"Equilíbrio, energia e inorgânica"],[32,"Orgânica e materiais"]],
   "ITA-FIS":[[6,"Mecânica"],[8,"Oscilações e fluidos"],[9,"Termodinâmica"],[12,"Ondas e óptica"],[16,"Eletromagnetismo"],[17,"Física moderna"]],
   "ITA-MAT":[[2,"Aritmética e sequências"],[6,"Álgebra e funções"],[8,"Contagem e sistemas"],[11,"Geometrias"]],
   "ITA-QUI":[[5,"Fundamentos e estrutura"],[9,"Transformações e estequiometria"],[12,"Equilíbrio e energia"],[14,"Inorgânica e eletroquímica"],[18,"Orgânica e materiais"]],

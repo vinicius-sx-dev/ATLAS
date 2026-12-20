@@ -1,0 +1,83 @@
+import type {SeedSkill} from "./curriculum.ts";
+
+// Original short Atlas labels for the numbered sections of Anexo C.
+export const imeAtiva2027Source = "https://www.ime.eb.mil.br/images/arquivos/admissao/cfg/2026-2027/CFG%20ATIVA%202026.pdf";
+
+const sections = [
+ {code:"MAT",subject:"Matemática",section:"I",topics:[
+  "Conjuntos numéricos, operações e bases",
+  "Relações, famílias de funções e métodos de demonstração",
+  "Forma polar, raízes e equações em números complexos",
+  "Divisão, fatoração e raízes de polinômios",
+  "Equações algébricas, multiplicidades e inequações",
+  "Sinal e fatoração de expressões quadráticas",
+  "Sequências aritméticas e geométricas",
+  "Contagem, probabilidade condicional e expansão binomial",
+  "Operações matriciais e classificação de sistemas",
+  "Modelos exponenciais, logaritmos e inequações",
+  "Identidades trigonométricas, equações e triângulos",
+  "Coordenadas, cônicas e posições no espaço",
+  "Relações métricas, áreas e lugares geométricos planos",
+  "Sólidos, projeções, áreas e volumes",
+ ]},
+ {code:"FIS",subject:"Física",section:"II",topics:[
+  "Unidades, análise dimensional, vetores e gráficos",
+  "Descrição de trajetórias, velocidade e aceleração",
+  "Forças, torques e equilíbrio",
+  "Dinâmica, referenciais, impulso e centro de massa",
+  "Trabalho, energia e efeitos dissipativos",
+  "Campos gravitacionais e órbitas",
+  "Oscilações, batimentos e pêndulos",
+  "Fluidos em repouso e pressões",
+  "Calor, gases, ciclos e leis termodinâmicas",
+  "Ondas mecânicas, acústica e efeito Doppler",
+  "Reflexão, refração e formação de imagens",
+  "Interferência, difração e polarização",
+  "Campo, potencial e capacitância",
+  "Resistência, geradores e análise de circuitos",
+  "Campos magnéticos e forças eletromagnéticas",
+  "Indução, indutância e ondas eletromagnéticas",
+  "Fótons, modelos atômicos e relatividade",
+ ]},
+ {code:"QUI",subject:"Química",section:"III",topics:[
+  "Propriedades da matéria, misturas e separação",
+  "Átomos, moléculas, elementos e alótropos",
+  "Quantidade de matéria e volume molar",
+  "Valência, relações de massa e estequiometria",
+  "Misturas gasosas e modelos ideal e real",
+  "Estrutura eletrônica, isótopos e orbitais",
+  "Periodicidade a partir da estrutura eletrônica",
+  "Ligações, polaridade e forças intermoleculares",
+  "Radioatividade, decaimento e aplicações",
+  "Leitura de fórmulas mínimas, moleculares e estruturais",
+  "Equações químicas e números de oxidação",
+  "Solubilidade, concentração e propriedades coligativas",
+  "Modelos ácido-base, ionização e neutralização",
+  "Concentração e determinação por titulação",
+  "Equilíbrio, hidrólise, pH e solubilidade",
+  "Velocidade de reação, energia de ativação e catálise",
+  "Pilhas, eletrólise e potenciais",
+  "Transferência de energia, entalpia e espontaneidade",
+  "Propriedades e reações de funções inorgânicas",
+  "Estrutura do carbono e funções orgânicas",
+  "Composição elementar e fórmula molecular orgânica",
+  "Isomeria constitucional e espacial",
+  "Estrutura e reatividade de hidrocarbonetos",
+  "Aromaticidade e compostos conjugados",
+  "Compostos orgânicos halogenados",
+  "Compostos orgânicos sulfurados",
+  "Compostos orgânicos oxigenados",
+  "Compostos orgânicos nitrogenados",
+  "Mecanismos em reações orgânicas",
+  "Estrutura e propriedades de biomoléculas",
+  "Estrutura, propriedades e formação de polímeros",
+  "Composição e fracionamento do petróleo",
+ ]},
+] as const;
+
+export const imeFirstPhaseSkills:SeedSkill[]=sections.flatMap(({code,subject,section,topics})=>
+ topics.map((title,index)=>({
+  code:"IME-CFG-"+code+"-"+String(index+1).padStart(2,"0"),
+  subject,title,locator:`Anexo C, seção ${section} (${subject}), item ${index+1}`,prerequisites:[],
+ }))
+);

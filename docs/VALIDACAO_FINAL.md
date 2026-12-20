@@ -2,16 +2,16 @@
 
 **SHA de implementação validado anteriormente:** `b6c7726cdc1d979a04c68230cf8a3ab2d882f23c`. Branch [feat/atlas-mvp-rebuild](https://github.com/vinicius-sx-dev/ATLAS/tree/feat/atlas-mvp-rebuild), pushes progressivos confirmados por fetch remoto e igualdade de árvores Git. [Execução GitHub Actions vinculada ao SHA](https://github.com/vinicius-sx-dev/ATLAS/actions/runs/50044976398). Não existe tag de release aprovado.
 
-## Estado atualizado — continuação lote 25 (20/12/2026)
+## Estado atualizado — continuação lote 31 (20/12/2026)
 
 | ID | Estado | Evidência e pendência |
 |---|---|---|
-| C01 | REPROVADO | Cinco famílias candidatas (ENEM, ITA, MIT 18.01SC histórico, CPNU 2024 Bloco 8, FUVEST 2027), proteção de escopo e lacunas no onboarding testadas; cobertura e publicação insuficientes, revisão independente de fontes/retificações pendente. |
+| C01 | REPROVADO | Seis famílias candidatas (ENEM, ITA, MIT 18.01SC histórico, CPNU 2024 Bloco 8, FUVEST 2027 e IME CFG/Ativa), proteção de escopo e lacunas no onboarding testadas; cobertura e publicação insuficientes, revisão independente de fontes/retificações pendente. |
 | C02 | APROVADO | SMTP e scheduler real, inscrição Web Push nativa Firefox local e revogação; não alegada entrega externa. |
 | C03 | APROVADO | BKT/FSRS, DKT/AKT, diagnóstico, retificação e registry testados; sem promoção neural não calibrada. |
-| C04 | REPROVADO | DAG, provas inéditas, revisão, reforço e proficiência combinada implementados/testados; quatro sessões ITA segunda fase e quatro formas objetivas autorais candidatas, incluindo recortes ENEM/CPNU; mínimos candidatos ENEM 12/120, ITA 9/49 e 18/55, MIT 4/13, CPNU 3/49, FUVEST 0/81; faltam os demais formatos e cobertura curricular. |
+| C04 | REPROVADO | DAG, provas inéditas, revisão, reforço e proficiência combinada implementados/testados; quatro sessões ITA segunda fase e quatro formas objetivas autorais candidatas, incluindo recortes ENEM/CPNU; mínimos candidatos ENEM 14/120, ITA 9/49 e 18/55, MIT 4/13, CPNU 3/49, FUVEST 0/81; faltam os demais formatos e cobertura curricular. |
 | C05 | APROVADO | Calendário persistente, estados, mouse/toque/teclado e responsividade. |
-| C06 | REPROVADO | CMS e recursos estruturados; filtros de curadoria por habilidade e estado; corpus de rascunhos insuficiente (1666 objetivas, 170 abertas, 63 lições, 100 cartões, 30 recursos), metas de outros formatos e revisão independente real pendentes. |
+| C06 | REPROVADO | CMS e recursos estruturados; filtros de curadoria por habilidade e estado; corpus de rascunhos insuficiente (1736 objetivas, 178 abertas, 67 lições, 100 cartões, 30 recursos), metas de outros formatos e revisão independente real pendentes. |
 | C07 | APROVADO | PDF, texto, fórmulas, duas fotos autênticas licenciadas, nota parcial e confirmação; integração local, sem validação externa. |
 | C08 | APROVADO | Rubricas e reescrita longitudinal, integração local comprovada. |
 | C09 | APROVADO | Tools reais, dados conciliados, replanejamento determinístico. |
@@ -1366,3 +1366,28 @@ TypeScript e fixture de seed em PostgreSQL passaram. Na execução
 Node integrada, 50/51 passaram. O teste de restauração não iniciou
 `pg_dump`, ausente neste ambiente. Nenhuma publicação de produção.
 C01, C04 e C06 permanecem pendentes.
+
+### Continuação — lotes 27–31 (20/12/2026)
+
+A cobertura mínima candidata do ENEM avançou de 12 a 14 de 120
+habilidades com H25 e H26. Inventário de 1914 grupos candidatos e
+67 lições. A integração exercitou 192 vagas distintas no seletor
+para seis habilidades, em banco descartável. Não houve publicação de
+produção.
+
+Questões objetivas não publicadas podem ser revistas pelo autor.
+Publicar ou devolver exige a revisão que o revisor abriu. Uma
+devolução conserva a justificativa no histórico e impede a publicação
+até o reenvio de uma versão corrigida. O teste de navegador comprovou
+o conflito com a versão antiga, o bloqueio da versão devolvida e a
+publicação após reenvio no banco de teste. As migrações foram
+testadas com PostgreSQL e o TypeScript passou.
+
+IME CFG/Ativa 2026/2027: décima matriz candidata, com 63 agrupamentos
+(14 de Matemática, 17 de Física, 32 de Química), todos com localizador
+no Anexo C do [edital publicado](https://www.ime.eb.mil.br/images/arquivos/admissao/cfg/2026-2027/CFG%20ATIVA%202026.pdf).
+O cabeçalho informa 2026/2027 e o preâmbulo menciona 2025/2026.
+O mapeamento adota o cabeçalho, marcado para revisão de retificações
+e confirmação independente no [portal institucional](https://inscricoes.ime.eb.br/cfg/).
+Escopo da primeira fase; sem simulado do IME ou cobertura suficiente
+para habilitar uma trilha. Aceite geral permanece 7/10.
