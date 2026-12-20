@@ -2,16 +2,16 @@
 
 **SHA de implementação validado anteriormente:** `b6c7726cdc1d979a04c68230cf8a3ab2d882f23c`. Branch [feat/atlas-mvp-rebuild](https://github.com/vinicius-sx-dev/ATLAS/tree/feat/atlas-mvp-rebuild), pushes progressivos confirmados por fetch remoto e igualdade de árvores Git. [Execução GitHub Actions vinculada ao SHA](https://github.com/vinicius-sx-dev/ATLAS/actions/runs/50044976398). Não existe tag de release aprovado.
 
-## Estado atualizado — continuação lote 31 (20/12/2026)
+## Estado atualizado — continuação lote 37 (20/12/2026)
 
 | ID | Estado | Evidência e pendência |
 |---|---|---|
 | C01 | REPROVADO | Seis famílias candidatas (ENEM, ITA, MIT 18.01SC histórico, CPNU 2024 Bloco 8, FUVEST 2027 e IME CFG/Ativa), proteção de escopo e lacunas no onboarding testadas; cobertura e publicação insuficientes, revisão independente de fontes/retificações pendente. |
 | C02 | APROVADO | SMTP e scheduler real, inscrição Web Push nativa Firefox local e revogação; não alegada entrega externa. |
 | C03 | APROVADO | BKT/FSRS, DKT/AKT, diagnóstico, retificação e registry testados; sem promoção neural não calibrada. |
-| C04 | REPROVADO | DAG, provas inéditas, revisão, reforço e proficiência combinada implementados/testados; quatro sessões ITA segunda fase e quatro formas objetivas autorais candidatas, incluindo recortes ENEM/CPNU; mínimos candidatos ENEM 14/120, ITA 9/49 e 18/55, MIT 4/13, CPNU 3/49, FUVEST 0/81; faltam os demais formatos e cobertura curricular. |
+| C04 | REPROVADO | DAG, provas inéditas, revisão, reforço e proficiência combinada implementados/testados; quatro sessões ITA segunda fase e cinco formas objetivas autorais candidatas, incluindo recortes ENEM/CPNU; mínimos candidatos ENEM 16/120, ITA 12/49 e 21/55, MIT 4/13, CPNU 3/49, FUVEST 0/81; faltam os demais formatos e cobertura curricular. |
 | C05 | APROVADO | Calendário persistente, estados, mouse/toque/teclado e responsividade. |
-| C06 | REPROVADO | CMS e recursos estruturados; filtros de curadoria por habilidade e estado; corpus de rascunhos insuficiente (1736 objetivas, 178 abertas, 67 lições, 100 cartões, 30 recursos), metas de outros formatos e revisão independente real pendentes. |
+| C06 | REPROVADO | CMS e recursos estruturados; filtros de curadoria por habilidade e estado; corpus de rascunhos insuficiente (1951 objetivas, 198 abertas, 77 lições, 100 cartões, 30 recursos), metas de outros formatos e revisão independente real pendentes. |
 | C07 | APROVADO | PDF, texto, fórmulas, duas fotos autênticas licenciadas, nota parcial e confirmação; integração local, sem validação externa. |
 | C08 | APROVADO | Rubricas e reescrita longitudinal, integração local comprovada. |
 | C09 | APROVADO | Tools reais, dados conciliados, replanejamento determinístico. |
@@ -1391,3 +1391,26 @@ O mapeamento adota o cabeçalho, marcado para revisão de retificações
 e confirmação independente no [portal institucional](https://inscricoes.ime.eb.br/cfg/).
 Escopo da primeira fase; sem simulado do IME ou cobertura suficiente
 para habilitar uma trilha. Aceite geral permanece 7/10.
+
+### Continuação — lotes 32–37 (20/12/2026)
+
+ENEM H29/H30 e ITA-MAT-09/10/11 ganharam 175 questões objetivas,
+20 discursivas e 10 lições em rascunho. O ENEM chegou a 16/120 com
+mínimo candidato, incluindo H27–H30. O ITA chegou a 12/49 na fase
+objetiva e 21/55 na fase seguinte. A pré-auditoria registrou
+2149 famílias distintas e 77 lições. São métricas de rascunho.
+
+O IME CFG/Ativa 2026/2027 ganhou uma forma autoral de 40 itens em
+300 minutos, com as cotas de 15 Matemática, 15 Física e 10 Química
+do edital. As cinco alternativas são a configuração Atlas da forma.
+O caderno da edição e as retificações ainda exigem confirmação
+editorial. O fluxo exercitado não estima nota ou aprovação oficial.
+Há cinco formas objetivas candidatas no acervo e nenhuma nova
+publicação de produção.
+
+TypeScript, seed idempotente e integração do IME passaram em
+PostgreSQL. Chromium confirmou início da forma, retomada desktop/mobile,
+gabarito oculto durante a prova e resultado por disciplina. Na última
+execução integral de navegador anterior à forma IME, 23 passaram e
+o cenário Firefox ficou condicional. Na suíte Node, a restauração
+local ficou bloqueada pela ausência de `pg_dump`. Aceite 7/10.

@@ -1,3 +1,5 @@
+import {imePhase1Drafts} from "./seeds/objetivas-ime-fase1.ts";
+import {imeAtiva2027Source} from "./seeds/ime-curriculum.ts";
 import {objectiveSpatialGeometry,spatialGeometrySource} from "./seeds/ita-geometria-espacial.ts";
 import {objectiveAnalyticGeometry,analyticGeometrySource} from "./seeds/ita-geometria-analitica.ts";
 import {objectivePlaneGeometry,planeGeometrySource} from "./seeds/ita-geometria-plana.ts";
@@ -45,7 +47,9 @@ import {objectiveOptimization} from "./seeds/objetivas-calculo-otimizacao.ts";
 import {objectiveCounting} from "./seeds/objetivas-contagem-ita.ts";
 // Balance answer positions across the complete FUVEST form, without a subject-local pattern.
 const fuvestPositions=new Map([...fuvestPhase1Drafts].sort((a,b)=>createHash("sha256").update("fuvest-key:"+a.slug).digest("hex").localeCompare(createHash("sha256").update("fuvest-key:"+b.slug).digest("hex"))).map((r,i)=>[r.slug,i%5]));
+const imePositions=new Map([...imePhase1Drafts].sort((a,b)=>createHash("sha256").update("ime-key:"+a.slug).digest("hex").localeCompare(createHash("sha256").update("ime-key:"+b.slug).digest("hex"))).map((r,i)=>[r.slug,i%5]));
 const banks=[
+ ...[...new Set(imePhase1Drafts.map(r=>r.skill))].map(code=>({code,prefix:"ime-phase1-",stablePrefix:"ime2027-phase1:",source:imeAtiva2027Source,rows:imePhase1Drafts.filter(r=>r.skill===code)})),
  {code:"ITA-MAT-11",prefix:"ita-spatial-obj-",stablePrefix:"ita-spatial:",source:spatialGeometrySource,rows:objectiveSpatialGeometry},
  {code:"ITA-MAT-10",prefix:"ita-analytic-obj-",stablePrefix:"ita-analytic:",source:analyticGeometrySource,rows:objectiveAnalyticGeometry},
  {code:"ITA-MAT-09",prefix:"ita-plane-obj-",stablePrefix:"ita-plane:",source:planeGeometrySource,rows:objectivePlaneGeometry},
@@ -101,7 +105,7 @@ export async function seedObjectives(pool:Pool,email:string){
   const {rows:[skill]}=await c.query("SELECT id FROM curriculum_skill WHERE code=$1",[bank.code]);
   if(!skill)throw new Error("Run curriculum seed first");
   for(const [index,row] of bank.rows.entries()){
-   const id=stable(bank.stablePrefix+row.slug),family=bank.prefix+row.slug,options=[...row.distractors];const correct=bank.stablePrefix==="fuvest2027-phase1:"?fuvestPositions.get(row.slug)!:["portuguese-operational:","writing-operational:"].includes(bank.stablePrefix)?createHash("sha256").update(id).digest()[0]%4:row.purpose==="institutional_mixed"?[2,4,1,3,0,1,0,4,2,3,4,0,3,1,2][itaPortugueseDrafts.findIndex(i=>i.slug===row.slug)]:index%(options.length+1);options.splice(correct,0,row.answer);
+   const id=stable(bank.stablePrefix+row.slug),family=bank.prefix+row.slug,options=[...row.distractors];const correct=bank.stablePrefix==="ime2027-phase1:"?imePositions.get(row.slug)!:bank.stablePrefix==="fuvest2027-phase1:"?fuvestPositions.get(row.slug)!:["portuguese-operational:","writing-operational:"].includes(bank.stablePrefix)?createHash("sha256").update(id).digest()[0]%4:row.purpose==="institutional_mixed"?[2,4,1,3,0,1,0,4,2,3,4,0,3,1,2][itaPortugueseDrafts.findIndex(i=>i.slug===row.slug)]:index%(options.length+1);options.splice(correct,0,row.answer);
    if(![4,...(["simulation","institutional_mixed"].includes(row.purpose)?[5]:[])].includes(options.length)||new Set(options).size!==options.length||row.solution.length<20)throw new Error("Invalid authored item "+row.slug);
    const result=await c.query(`INSERT INTO diagnostic_item(id,skill_id,family,prompt,options,correct_index,difficulty,expected_seconds,source_url,rights,author_id,purpose,dimension,solution,academic_level,level_reason)
      VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) ON CONFLICT(id) DO NOTHING`,[id,skill.id,family,row.prompt,options,correct,row.difficulty,row.difficulty===1?60:row.difficulty===2?90:150,row.source??bank.source,rights,author.id,row.purpose,row.dimension,row.solution,row.level??"unclassified",row.levelReason??""]);

@@ -19,6 +19,15 @@ export const institutionalObjectiveFormats={
   checked:"2026-12-17",
   scoring:"Acertos por área; não estima TRI oficial."
  },
+ "ime-cfg-ativa-2026-2027-phase1-atlas":{
+  objective:"IME — CFG/Ativa",edition:"2026/2027",phase:"Primeira fase — exame objetivo",seconds:18000,optionCount:5,
+  sections:{"Matemática":15,"Física":15,"Química":10},
+  source:"https://www.ime.eb.mil.br/images/arquivos/admissao/cfg/2026-2027/CFG%20ATIVA%202026.pdf",
+  locator:"Art. 38, Anexo C e duração da primeira fase",
+  confirmation:"https://inscricoes.ime.eb.br/cfg/",
+  checked:"2026-12-20",
+  scoring:"Acertos por disciplina na forma autoral Atlas. Cinco alternativas como decisão editorial da forma. Sem classificação, nota oficial ou previsão de aprovação."
+ },
  "fuvest-2027-phase1-atlas":{
   objective:"FUVEST",edition:"2027",phase:"Primeira fase — conhecimentos gerais",seconds:18000,optionCount:5,
   sections:{"Matemática":12,"Português":12,"Inglês":6,"Artes":2,"Educação Física":2,"Física":8,"Química":8,"Biologia":8,"Geografia":8,"História":8,"Filosofia":3,"Sociologia":3},

@@ -1,3 +1,5 @@
+import {imePhase1Drafts} from "./seeds/objetivas-ime-fase1.ts";
+import {imeAtiva2027Source} from "./seeds/ime-curriculum.ts";
 import {fuvestPhase1Drafts} from "./seeds/objetivas-fuvest-fase1.ts";
 import {fuvestProgramSource} from "./seeds/fuvest-curriculum.ts";
 import {cpnuAfternoonDrafts,cpnuAfternoonSource} from "./seeds/objetivas-cpnu-tarde.ts";
@@ -6,6 +8,9 @@ import {itaPhase1Drafts} from "./seeds/objetivas-ita-fase1.ts";
 import {enemDay2Drafts} from "./seeds/objetivas-enem-dia2.ts";
 import {institutionalObjectiveFormats,type InstitutionalFormat} from "../domain/institutional-exam.ts";
 const forms=[
+ {id:"0ad72b15-279a-4628-9d1e-76812d97a929",title:"IME CFG/Ativa 2026/2027 — primeira fase, forma autoral Atlas",policy:"ime-cfg-ativa-2026-2027-phase1-atlas" as InstitutionalFormat,
+  matrixSource:imeAtiva2027Source,prefix:"ime-phase1-",items:imePhase1Drafts,
+  scope:"40 questões originais em 300 minutos: 15 Matemática, 15 Física e 10 Química. Cinco alternativas nesta forma autoral. Conferir retificações, caderno da edição e discrepância no preâmbulo do edital em revisão independente; não cobre segunda fase nem calcula nota ou aprovação oficial."},
  {id:"5c69ec29-b178-4d73-91a6-249991cc1418",title:"FUVEST 2027 — primeira fase, forma autoral Atlas",policy:"fuvest-2027-phase1-atlas" as InstitutionalFormat,
   matrixSource:fuvestProgramSource,prefix:"fuvest-phase1-",items:fuvestPhase1Drafts,
   scope:"80 itens de cinco alternativas em 300 minutos. A distribuição entre 12 componentes é editorial Atlas, não quotas oficiais. Questões e textos originais; não cobre integralmente leituras obrigatórias, interdisciplinaridade ou segunda fase; não é caderno oficial nem equivalência de dificuldade. Revisão independente de programa, retificações, banco e blueprint obrigatória."},
