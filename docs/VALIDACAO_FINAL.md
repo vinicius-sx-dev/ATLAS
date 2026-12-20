@@ -2,16 +2,16 @@
 
 **SHA de implementação validado anteriormente:** `b6c7726cdc1d979a04c68230cf8a3ab2d882f23c`. Branch [feat/atlas-mvp-rebuild](https://github.com/vinicius-sx-dev/ATLAS/tree/feat/atlas-mvp-rebuild), pushes progressivos confirmados por fetch remoto e igualdade de árvores Git. [Execução GitHub Actions vinculada ao SHA](https://github.com/vinicius-sx-dev/ATLAS/actions/runs/50044976398). Não existe tag de release aprovado.
 
-## Estado atualizado — continuação lote 16 (20/12/2026)
+## Estado atualizado — continuação lote 25 (20/12/2026)
 
 | ID | Estado | Evidência e pendência |
 |---|---|---|
 | C01 | REPROVADO | Cinco famílias candidatas (ENEM, ITA, MIT 18.01SC histórico, CPNU 2024 Bloco 8, FUVEST 2027), proteção de escopo e lacunas no onboarding testadas; cobertura e publicação insuficientes, revisão independente de fontes/retificações pendente. |
 | C02 | APROVADO | SMTP e scheduler real, inscrição Web Push nativa Firefox local e revogação; não alegada entrega externa. |
 | C03 | APROVADO | BKT/FSRS, DKT/AKT, diagnóstico, retificação e registry testados; sem promoção neural não calibrada. |
-| C04 | REPROVADO | DAG, provas inéditas, revisão, reforço e proficiência combinada implementados/testados; quatro sessões ITA segunda fase e quatro formas objetivas autorais candidatas, incluindo recortes ENEM/CPNU; mínimos candidatos ENEM 7/120, ITA 8/49 e 17/55, MIT 4/13, CPNU 3/49, FUVEST 0/81; faltam os demais formatos e cobertura curricular. |
+| C04 | REPROVADO | DAG, provas inéditas, revisão, reforço e proficiência combinada implementados/testados; quatro sessões ITA segunda fase e quatro formas objetivas autorais candidatas, incluindo recortes ENEM/CPNU; mínimos candidatos ENEM 12/120, ITA 9/49 e 18/55, MIT 4/13, CPNU 3/49, FUVEST 0/81; faltam os demais formatos e cobertura curricular. |
 | C05 | APROVADO | Calendário persistente, estados, mouse/toque/teclado e responsividade. |
-| C06 | REPROVADO | CMS e recursos estruturados; corpus de rascunhos insuficiente (1456 objetivas, 146 abertas, 51 lições, 100 cartões, 30 recursos), metas de outros formatos e revisão independente real pendentes. |
+| C06 | REPROVADO | CMS e recursos estruturados; filtros de curadoria por habilidade e estado; corpus de rascunhos insuficiente (1666 objetivas, 170 abertas, 63 lições, 100 cartões, 30 recursos), metas de outros formatos e revisão independente real pendentes. |
 | C07 | APROVADO | PDF, texto, fórmulas, duas fotos autênticas licenciadas, nota parcial e confirmação; integração local, sem validação externa. |
 | C08 | APROVADO | Rubricas e reescrita longitudinal, integração local comprovada. |
 | C09 | APROVADO | Tools reais, dados conciliados, replanejamento determinístico. |
@@ -1341,3 +1341,28 @@ browser neste lote. [Evidências](evidencias/continuacao-2026-12-20-lote16/).
 Aceite permanece 7/10; C01, C04 e C06 não aprovados. A cobertura,
 formatos institucionais e revisão humana independente continuam
 pendentes. Nenhum release ou conteúdo foi publicado em produção.
+
+### Continuação — lotes 21–25 (20/12/2026)
+
+Cobertura mínima candidata de Matemática do ENEM avançou de 8 para
+12 habilidades em 120. Lotes H18 (decisões por variação), H22
+(argumentação algébrica e geométrica), H23 (decisões algébricas e
+geométricas) e H24 (inferência a partir de dados) somam 140 novas
+questões objetivas em cinco bancos por finalidade, 16 problemas
+discursivos com rubricas e oito lições. A auditoria carrega 1836
+grupos e 63 lições em rascunho, sem duplicatas exatas, colisões de
+finalidade ou publicação automática. As metas e as versões originais
+das matrizes foram preservadas.
+
+O CMS oferece filtros por código de habilidade e estado editorial,
+com links para lições, abertas e objetivas a partir da auditoria.
+Fórmulas e figuras continuam disponíveis na composição de lições.
+Podem ser omitidas quando a lição contém explicação, exemplo e
+referência, permitindo revisar rascunhos que já usam esse formato.
+Teste real em Chromium verificou edição, revisão independente,
+manutenção da revisão pública anterior e retirada no ambiente de teste.
+
+TypeScript e fixture de seed em PostgreSQL passaram. Na execução
+Node integrada, 50/51 passaram. O teste de restauração não iniciou
+`pg_dump`, ausente neste ambiente. Nenhuma publicação de produção.
+C01, C04 e C06 permanecem pendentes.
