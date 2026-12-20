@@ -16,3 +16,19 @@ test("official objective structures enforce edition, duration and exact section 
  assert.equal(result.itaIndicativeMean,5);assert.ok(result.complete);assert.equal(result.sections[3].correct,12);
  assert.equal(institutionalResult("ita-2027-phase1",items.slice(1))!.itaIndicativeMean,null);
 });
+
+
+test("historical CPNU afternoon structure is exact and never reports full contest score",()=>{
+ const key="cpnu-2024-bloco8-afternoon",p=institutionalPolicy(key)!;
+ assert.equal(p.seconds,10800);assert.equal(p.optionCount,5);
+ assert.ok(matchInstitutionalFormat(key,p,10800,5,p.sections));
+ assert.ok(!matchInstitutionalFormat(key,p,19800,5,p.sections));
+ assert.ok(!matchInstitutionalFormat(key,p,10800,5,{...p.sections,"Língua Portuguesa":15}));
+ const items=Object.entries(p.sections).flatMap(([subject,n])=>Array.from({length:n},(_,i)=>({subject,choice:i<10?0:i<12?1:null,correct_index:0})));
+ const result=institutionalResult(key,items)!;
+ assert.ok(result.complete);assert.equal(result.itaIndicativeMean,null);
+ assert.equal(result.sections.reduce((n,s)=>n+s.correct,0),30);
+ assert.equal(result.sections.reduce((n,s)=>n+s.blank,0),9);
+ assert.match(result.scoring,/Não é a nota oficial/);
+ assert.equal(institutionalResult(key,items.slice(1))!.complete,false);
+});

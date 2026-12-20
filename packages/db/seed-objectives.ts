@@ -1,3 +1,4 @@
+import {cpnuAfternoonDrafts,cpnuAfternoonSource} from "./seeds/objetivas-cpnu-tarde.ts";
 import {objectiveGraphs} from "./seeds/objetivas-enem-graficos.ts";
 import {objectiveModeling} from "./seeds/objetivas-enem-modelagem.ts";
 import {objectiveItaFunctions} from "./seeds/objetivas-funcoes-ita.ts";
@@ -23,6 +24,7 @@ import {objectiveCpnuMeasures} from "./seeds/objetivas-cpnu-medidas.ts";
 import {objectiveApproximation} from "./seeds/objetivas-calculo-aproximacao.ts";
 import {objectiveCpnuProportions} from "./seeds/objetivas-cpnu-proporcoes.ts";
 const banks=[
+ ...[...new Set(cpnuAfternoonDrafts.map(r=>r.skill))].map(code=>({code,prefix:"cpnu-tarde-",stablePrefix:"cpnu2024-tarde:",source:cpnuAfternoonSource,rows:cpnuAfternoonDrafts.filter(r=>r.skill===code)})),
  {code:"MIT1801-CALC-03",prefix:"grad-approx-obj-",stablePrefix:"grad-approx:",source:"https://ocw.mit.edu/courses/18-01sc-single-variable-calculus-fall-2010/",rows:objectiveApproximation},
  {code:"CPNU8-MT-03",prefix:"cpnu-ratio-obj-",stablePrefix:"cpnu-ratio:",source:"https://www.gov.br/gestao/pt-br/concursonacional/editais/edital_bloco8_versaoretificada01out2024.pdf#page=43",rows:objectiveCpnuProportions},
  {code:"MIT1801-CALC-02",prefix:"grad-implicit-obj-",stablePrefix:"grad-implicit:",source:"https://ocw.mit.edu/courses/18-01sc-single-variable-calculus-fall-2010/",rows:objectiveImplicit},

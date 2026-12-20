@@ -1,8 +1,12 @@
+import {cpnuAfternoonDrafts,cpnuAfternoonSource} from "./seeds/objetivas-cpnu-tarde.ts";
 import {Pool} from "pg";
 import {itaPhase1Drafts} from "./seeds/objetivas-ita-fase1.ts";
 import {enemDay2Drafts} from "./seeds/objetivas-enem-dia2.ts";
 import {institutionalObjectiveFormats,type InstitutionalFormat} from "../domain/institutional-exam.ts";
 const forms=[
+ {id:"b33ec6e1-8b16-4dd8-8af2-38168ff78290",title:"CPNU 2024 — Bloco 8, tarde, forma autoral Atlas",policy:"cpnu-2024-bloco8-afternoon" as InstitutionalFormat,
+  matrixSource:cpnuAfternoonSource,prefix:"cpnu-tarde-",items:cpnuAfternoonDrafts,
+  scope:"Sessão objetiva da tarde, 45 itens/180 minutos, 15 por disciplina. Não inclui turno da manhã (Português/redação), notas ponderadas, títulos, classificação nem previsão de aprovação. Questões autorais; conteúdo jurídico histórico deve ser revisado à luz da edição de 2024. Não é caderno oficial."},
  {id:"48ef8cb1-2997-41d2-ae5c-b81fb112ed11",title:"ITA 2027 — primeira fase, forma autoral Atlas",policy:"ita-2027-phase1" as InstitutionalFormat,
   matrixSource:institutionalObjectiveFormats["ita-2027-phase1"].source,prefix:"ita-phase1-",items:itaPhase1Drafts,
   scope:"Estrutura de 48 itens/300 minutos, 12 por disciplina. Questões e textos de leitura originais; não equivalência de dificuldade nem reprodução oficial. Revisão independente obrigatória da matriz, do banco e do blueprint."},

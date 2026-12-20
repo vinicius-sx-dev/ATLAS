@@ -1,0 +1,57 @@
+$ node --test --test-concurrency=1
+✔ real HTTP harness exercises vision, embedding, tool calls and bounded retry (144.309373ms)
+✔ disabled integration and rejected production HTTP configuration (0.52159ms)
+✔ real evidence ledger matches source observations, isolates users and preserves unknowns (2408.719578ms)
+✔ rejects cross-matrix skills atomically and enrolls in prerequisites in order (157.679156ms)
+✔ verification GET preserves token, POST enables login and logout revokes session (1794.426546ms)
+✔ hashes credentials with an independent salt and verifies without storing the password (851.531053ms)
+✔ issues independent 256-bit tokens with deterministic storage digests (0.838751ms)
+✔ cross-module gate requires all selected skills of prerequisite module (483.064286ms)
+✔ partial rubric scores retain correct work and enforce anchor bounds (1.539862ms)
+✔ rasterizes both pages of a PDF fixture using Poppler (59.905199ms)
+✔ calendar status follows review evidence and the learner civil day (13.141355ms)
+✔ delivers multipart email to a real loopback SMTP listener (378.338272ms)
+✔ fails closed for insecure production SMTP (0.37626ms)
+✔ registration to SMTP delivery and atomic verification (449.308787ms)
+✔ Web Push adapter sends VAPID-authenticated RFC8291 encrypted payload over verified TLS (94.496094ms)
+✔ review push outbox uses real TLS provider, retry, dedupe and subscription revocation (90.45907ms)
+﹣ authenticated PostgreSQL archive restores fixture identity, artifacts and migration ledger; rejects tampering and nonempty targets (0.578056ms) # SKIP
+✔ cross-format exact duplicate and shared family are counted once, numerical variants flagged (1.399089ms)
+✔ coverage audit reads actual PostgreSQL and does not mistake empty/incomplete corpus for release (32.138656ms)
+✔ eight objective families without selector dimensions and difficulty bands cannot satisfy coverage (0.456131ms)
+✔ the 18 distinct authored diagrams are present with reproducible hashes and assigned skills (13.337102ms)
+﹣ official-source curriculum drafts load idempotently with distinct phases and no automatic publication (0.511515ms) # SKIP
+✔ authored CPNU afternoon form has independent families and exact section allocation (2.16554ms)
+✔ extended calculus, CPNU and ITA packs have complete independent assessment pools and referenced lessons (5.58497ms)
+✔ ENEM graph lesson figures are original, accessible and versioned with the lessons (6.061301ms)
+✔ conditions on the first observation before applying learning (0.926664ms)
+✔ uses the current estimate when one exists, including zero (0.215286ms)
+✔ rejects invalid priors and impossible observations (0.943178ms)
+✔ candidate prerequisite closure distinguishes local minimum from transitive blockers (1.573634ms)
+✔ malformed draft prerequisite graphs fail closed only as planning indicators (0.356731ms)
+✔ content review requires full ENEM and both same-edition ITA phases, provenance and family checks (1.275602ms)
+✔ adds each prerequisite before its dependents exactly once (1.352639ms)
+✔ rejects selection and dependencies outside the supplied matrix (0.53486ms)
+✔ rejects cycles and duplicate IDs (0.1323ms)
+✔ module graph groups subjects, preserves prerequisites and rejects cycles introduced by grouping (0.465505ms)
+✔ diagnostic: missing skills remain unassessed and divergent observations select different difficulty (7.245254ms)
+✔ BKT information is nonnegative and balances fields under equal candidate utility (0.252443ms)
+✔ quota composition reassigns shared families and rejects insufficient independent pools (1.228511ms)
+✔ official objective structures enforce edition, duration and exact section counts (0.976549ms)
+✔ historical CPNU afternoon structure is exact and never reports full contest score (0.52151ms)
+✔ ITA 2027 second phase has four separate four-hour sessions with exact format counts (1.271155ms)
+✔ written discrepancy at boundary, mandatory third and independent reviewer checks (0.821925ms)
+✔ essay criterion-level disagreement and panel escalation even when totals alone mislead (0.312013ms)
+✔ section score preserves pending corrections and uses exact separate Portuguese portions (0.499457ms)
+✔ matches the pinned FSRS-6 initial Good reference vector (2.338141ms)
+✔ replays deterministically and reacts differently to retention outcomes (4.66097ms)
+✔ planner prioritizes due reviews, never crosses occupied windows, and is deterministic (7.805854ms)
+✔ global weekly budget is shared across disjoint days, without leaking to another week (0.335208ms)
+ℹ tests 48
+ℹ suites 0
+ℹ pass 46
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 2
+ℹ todo 0
+ℹ duration_ms 10645.895646

@@ -95,3 +95,18 @@ conectado a tentativa institucional com quatro sessões, banco dedicado
 de itens e persistência das avaliações e junta; não está disponível
 como simulado institucional completo e não conta como blueprint aceito.
 [Log unitário](evidencias/ita-written-policy/domain.log.txt).
+
+## CPNU Bloco 8 — sessão objetiva vespertina de 2024
+
+Blueprint autoral limitado à distribuição histórica vespertina:
+45 questões em 180 minutos, com 15 por disciplina (Noções de Direito,
+Matemática e Realidade Brasileira) e cinco alternativas. Não simula
+a sessão matutina, a redação, os pesos de cargo, a classificação ou
+nota oficial do concurso. Fonte institucional:
+[edital retificado](https://www.gov.br/gestao/pt-br/concursonacional/editais/edital_bloco8_versaoretificada-21nov2024.pdf),
+itens 7.1.1.1, 8.1.2 e Anexo IV;
+[gabaritos vespertinos oficiais](https://www.gov.br/gestao/pt-br/concursonacional/gabaritos-finais/cpnu2024_gabaritosoficiais_todos-os-blocos-tarde.pdf).
+O banco é original e não reproduz questões oficiais. A política de
+formato por edição é verificada no domínio e no banco (migração 0045).
+Publicação exige revisão independente do blueprint e dos itens;
+a correção é por disciplina e acertos, sem nota oficial.

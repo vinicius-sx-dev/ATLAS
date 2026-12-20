@@ -272,3 +272,11 @@ do aluno, nem publica rascunhos ou certifica equivalência pedagógica.
 duas lições e duas figuras originais vinculadas. Completa o mínimo
 candidato local que faltava à cadeia de ENEM-MT-21. Total 1267 grupos
 e 41 lições candidatas; revisão independente obrigatória.
+
+## Continuação — lote 09 (20/12/2026)
+
+45 questões originais de simulação CPNU Bloco 8/2024 (sessão objetiva
+vespertina), reservadas à finalidade simulation, com fonte e solução.
+Distribuição 15/15/15 em Noções de Direito, Matemática e Realidade
+Brasileira; revisão jurídica e editorial independente ainda necessária.
+Total candidato 1312 grupos e 41 lições; sem publicações automáticas.

@@ -18,6 +18,15 @@ export const institutionalObjectiveFormats={
   confirmation:"https://www.gov.br/inep/pt-br/centrais-de-conteudo/noticias/enem/enem-2026-segundo-dia-de-prova-chega-ao-fim-neste-domingo-15-1/",
   checked:"2026-12-17",
   scoring:"Acertos por área; não estima TRI oficial."
+ },
+ "cpnu-2024-bloco8-afternoon":{
+  objective:"CPNU — Bloco 8",edition:"2024 — retificação 21/11/2024",phase:"Primeira etapa — provas objetiva e redação",seconds:10800,optionCount:5,
+  sections:{"Noções de Direito":15,"Matemática":15,"Realidade Brasileira":15},
+  source:"https://www.gov.br/gestao/pt-br/concursonacional/editais/edital_bloco8_versaoretificada-21nov2024.pdf",
+  locator:"7.1.1.1, 8.1.2 e Anexo IV",
+  confirmation:"https://www.gov.br/gestao/pt-br/concursonacional/gabaritos-finais/cpnu2024_gabaritosoficiais_todos-os-blocos-tarde.pdf",
+  checked:"2026-12-20",
+  scoring:"Acertos por disciplina na sessão da tarde. Não é a nota oficial das 60 questões, não inclui Português, redação, títulos, pesos ou classificação do concurso histórico."
  }
 } as const;
 export type InstitutionalFormat=keyof typeof institutionalObjectiveFormats;

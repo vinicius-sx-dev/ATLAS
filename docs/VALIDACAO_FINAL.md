@@ -1183,3 +1183,22 @@ substituem revisão de mérito por humanos.
 [evidências](evidencias/continuacao-2026-12-19-lote08/).
 Aceite histórico permanece 7/10, C01/C04/C06 pendentes de cobertura
 e revisão independentes. Nenhum conteúdo de produção publicado.
+
+### Continuação — lote 09 (20/12/2026)
+
+CPNU Bloco 8, edição 2024: sessão objetiva vespertina autoral de
+45 questões, três disciplinas de 15 itens, cinco alternativas e
+180 minutos. Não equivale à prova completa, não inclui redação nem
+classificação oficial. Regra explícita por edição no domínio e na
+migração 0045. Total candidato 1312 grupos (1186 objetivos, 126 abertos),
+41 lições; três blueprints objetivos candidatos. Nenhuma publicação
+real; revisão de mérito, inclusive jurídica, continua obrigatória.
+PostgreSQL 17.5: 45 migrações/replay zero, seed 1/1, Node 46/48
+(dois condicionais); Chromium 158, simulado CPNU 1/1.
+CI lote 08 (50557252933) falhou por seletor ambíguo de Finalidade.
+A suíte local inicialmente reproduziu falha (21/23, uma falha, um
+skip); seletor corrigido no formulário de criação; reexecução
+focalizada de exams.browser.ts 1/1. Suíte integral não certificada
+neste checkpoint. [Evidências](evidencias/continuacao-2026-12-20-lote09/).
+C01/C04/C06 continuam pendentes, assim como revisão independente
+e cobertura integral. Não se declara reaceite dos demais critérios.

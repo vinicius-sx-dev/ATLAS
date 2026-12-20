@@ -128,7 +128,7 @@ test("versioned blueprint, scope, real exam autosave/reload, worker expiry, immu
    // Five-option forms do not borrow four-option questions from any pool.
    await edit.goto(new URL("/editorial/diagnostico",url).href);
    await edit.locator('select[name=skill]').selectOption(skills[0]);
-   await edit.getByLabel("Finalidade").selectOption("simulation");
+   await edit.locator("#draft select[name=purpose]").selectOption("simulation");
    await edit.getByLabel("Família").fill("five-option-fixture");
    await edit.getByLabel("Enunciado").fill("Questão exclusiva com cinco alternativas");
    for(let i=0;i<5;i++)await edit.locator('input[name=option]').nth(i).fill("Resposta "+String.fromCharCode(65+i));

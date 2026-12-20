@@ -62,8 +62,8 @@ test('official-source curriculum drafts load idempotently with distinct phases a
   assert.deepEqual(await seedFlashcards(pool,author),{created:0,cards:100,publishedBySeed:0});
   assert.equal((await pool.query("SELECT count(*)::int n FROM flashcard WHERE published_at IS NOT NULL")).rows[0].n,0);
   assert.equal((await pool.query("SELECT count(*)::int n FROM editorial_entry WHERE assessment_purpose='independent_reasoning'")).rows[0].n,86);
-  assert.deepEqual(await seedObjectives(pool,author),{created:1141,items:1141,publishedBySeed:0});
-  assert.deepEqual(await seedObjectives(pool,author),{created:0,items:1141,publishedBySeed:0});
+  assert.deepEqual(await seedObjectives(pool,author),{created:1186,items:1186,publishedBySeed:0});
+  assert.deepEqual(await seedObjectives(pool,author),{created:0,items:1186,publishedBySeed:0});
   assert.equal((await pool.query("SELECT count(*)::int n FROM diagnostic_item WHERE published_at IS NOT NULL")).rows[0].n,0);
   assert.deepEqual(await seedWrittenExams(pool,author),{created:4,blueprints:4,publishedBySeed:0});
   assert.deepEqual(await seedWrittenExams(pool,author),{created:0,blueprints:4,publishedBySeed:0});
@@ -78,13 +78,13 @@ test('official-source curriculum drafts load idempotently with distinct phases a
   const publishedBeforeDraftAudit=await contentAudit(pool);
   const candidates=await draftCoverage(pool);
   assert.equal(candidates.planningOnly,true);
-  assert.equal(candidates.rawQuestions,1267);
-  assert.equal(candidates.distinctGroups,1267);
+  assert.equal(candidates.rawQuestions,1312);
+  assert.equal(candidates.distinctGroups,1312);
   assert.equal(candidates.activeLessons,41);
   assert.equal(candidates.exactDuplicates,0);
   assert.equal(candidates.crossPoolGroups,0);
   assert.equal(candidates.levels.higher_education,126);
-  assert.equal(candidates.levels.civil_service,126);
+  assert.equal(candidates.levels.civil_service,171);
   assert.equal(candidates.matrices.length,8);
   for(const [objective,total] of [["Graduação — MIT 18.01SC",13],["CPNU — Bloco 8",49]] as const){
    const candidate=candidates.matrices.find(m=>m.objective===objective)!;
@@ -117,12 +117,12 @@ test('official-source curriculum drafts load idempotently with distinct phases a
   assert.equal(publishedBeforeDraftAudit.releaseApproved,false);
   console.log(JSON.stringify({event:"candidate_coverage_preflight",planningOnly:true,questionGroups:candidates.distinctGroups,matrices:candidates.matrices.map(m=>({objective:m.objective,phase:m.phase,total:m.total,covered:m.withMinimum})),publications:0}));
   const draftGroups=distinctGroups(drafts);
-  assert.equal(drafts.length,1267);
-  assert.equal(draftGroups.groups.length,1267);
+  assert.equal(drafts.length,1312);
+  assert.equal(draftGroups.groups.length,1312);
   assert.equal(draftGroups.duplicates.length,0);
   assert.equal(draftGroups.groups.filter(g=>new Set(g.map(i=>i.purpose??i.format)).size>1).length,0);
   const draftCivil=draftGroups.groups.filter(g=>g.every(i=>i.academic_level==="civil_service")).length;
-  assert.equal(draftCivil,126);
+  assert.equal(draftCivil,171);
   const draftHigher=draftGroups.groups.filter(g=>g.every(i=>i.academic_level==="higher_education")).length;
   assert.equal(draftHigher,126);
   const draftAdvanced=draftGroups.groups.filter(g=>g.every(i=>i.academic_level==="military_advanced"&&i.level_reason&&i.level_reason.length>=20)).length;
@@ -133,17 +133,17 @@ test('official-source curriculum drafts load idempotently with distinct phases a
   const {rows:[overlap]}=await pool.query("SELECT id,prompt,options,correct_index,solution FROM diagnostic_item WHERE family='prob-obj-pelo-menos-uma'");
   const oldOptions=["3/8","1/8","3/4"];oldOptions.splice(overlap.correct_index,0,"7/8");
   await pool.query("UPDATE diagnostic_item SET prompt=$2,options=$3,solution=$4 WHERE id=$1",[overlap.id,"Uma moeda justa é lançada três vezes independentemente. Qual a chance de pelo menos uma cara?",oldOptions,"O complemento é nenhuma cara, probabilidade (1/2)³=1/8; então 7/8."]);
-  assert.deepEqual(await seedObjectives(pool,author),{created:0,items:1141,publishedBySeed:0});
+  assert.deepEqual(await seedObjectives(pool,author),{created:0,items:1186,publishedBySeed:0});
   assert.deepEqual((await pool.query("SELECT id,prompt,options,correct_index,solution FROM diagnostic_item WHERE id=$1",[overlap.id])).rows[0],overlap);
   const objectiveCounts=await pool.query("SELECT s.code,i.purpose,count(*)::int n,count(DISTINCT i.family)::int families FROM diagnostic_item i JOIN curriculum_skill s ON s.id=i.skill_id WHERE cardinality(i.options)=4 GROUP BY s.code,i.purpose ORDER BY s.code,i.purpose");
   assert.equal(objectiveCounts.rowCount,156);
   for(const row of objectiveCounts.rows){assert.equal(row.n,["simulation","diagnostic"].includes(row.purpose)?3:8);assert.equal(row.families,row.n);}
   const full=await pool.query("SELECT s.subject,count(*)::int n,count(DISTINCT i.family)::int families FROM diagnostic_item i JOIN curriculum_skill s ON s.id=i.skill_id WHERE i.purpose='simulation' AND cardinality(i.options)=5 GROUP BY s.subject ORDER BY s.subject");
-  assert.equal(full.rowCount,5);for(const row of full.rows){const expected=row.subject==="Matemática"?57:row.subject==="Ciências da Natureza"?45:12;assert.equal(row.n,expected);assert.equal(row.families,expected);}
-  assert.deepEqual(await seedExams(pool,author),{created:2,blueprints:2,publishedBySeed:0});
-  assert.deepEqual(await seedExams(pool,author),{created:0,blueprints:2,publishedBySeed:0});
+  assert.equal(full.rowCount,7);for(const row of full.rows){const expected=row.subject==="Matemática"?72:row.subject==="Ciências da Natureza"?45:["Noções de Direito","Realidade Brasileira"].includes(row.subject)?15:12;assert.equal(row.n,expected);assert.equal(row.families,expected);}
+  assert.deepEqual(await seedExams(pool,author),{created:3,blueprints:3,publishedBySeed:0});
+  assert.deepEqual(await seedExams(pool,author),{created:0,blueprints:3,publishedBySeed:0});
   assert.equal((await pool.query("SELECT count(*)::int n FROM exam_blueprint WHERE published_at IS NOT NULL")).rows[0].n,0);
-  assert.equal((await pool.query("SELECT sum(quantity)::int n FROM exam_blueprint_quota")).rows[0].n,138);
+  assert.equal((await pool.query("SELECT sum(quantity)::int n FROM exam_blueprint_quota")).rows[0].n,183);
   assert.deepEqual(await seedHistorical(pool,author),{created:3,records:3,publishedBySeed:0});
   assert.deepEqual(await seedHistorical(pool,author),{created:0,records:3,publishedBySeed:0});
   assert.equal((await pool.query("SELECT count(*)::int n FROM historical_exam WHERE published_at IS NOT NULL")).rows[0].n,0);
@@ -404,6 +404,25 @@ test('official-source curriculum drafts load idempotently with distinct phases a
   const {rows:proportionsItems}=await pool.query("SELECT id FROM diagnostic_item WHERE family LIKE 'cpnu-ratio-obj-%'");
   assert.equal(proportionsItems.length,38);
   for(const item of proportionsItems)await publishDiagnosticItem(pool,reviewer,item.id);
+  // Full historical afternoon session, never the entire contest or a real score.
+  const {rows:cpnuExamItems}=await pool.query("SELECT id FROM diagnostic_item WHERE family LIKE 'cpnu-tarde-%'");
+  assert.equal(cpnuExamItems.length,45);
+  for(const item of cpnuExamItems)await publishDiagnosticItem(pool,reviewer,item.id);
+  const {rows:[cpnuBlueprint]}=await pool.query("SELECT id FROM exam_blueprint WHERE format_policy='cpnu-2024-bloco8-afternoon'");
+  await assert.rejects(pool.query("UPDATE exam_blueprint SET duration_seconds=18000 WHERE id=$1",[cpnuBlueprint.id]),/Institutional format mismatch/);
+  await blueprintAction(pool,reviewer,cpnuBlueprint.id,"publish");
+  const {rows:[cpnuGoal]}=await pool.query("INSERT INTO student_goal(user_id,matrix_id,target_date) VALUES($1,$2,current_date+30) RETURNING id",[student.id,cpnu.id]);
+  await pool.query("INSERT INTO student_goal_skill(goal_id,matrix_id,skill_id) SELECT $1,$2,skill_id FROM curriculum_matrix_skill WHERE matrix_id=$2",[cpnuGoal.id,cpnu.id]);
+  const cpnuForm=await startExam(pool,student.id,{goal:cpnuGoal.id,blueprint:cpnuBlueprint.id,request:randomUUID()});
+  assert.equal(cpnuForm.items.length,45);assert.ok(cpnuForm.items.every(i=>i.correct_index===null&&i.options.length===5));
+  const cpnuDone=await updateExam(pool,student.id,{id:cpnuForm.attempt.id,operation:"submit",revision:cpnuForm.attempt.revision,request:randomUUID()});
+  assert.equal(cpnuDone.result?.blank,45);
+  assert.equal(cpnuDone.result?.institutional?.complete,true);
+  assert.equal(cpnuDone.result?.institutional?.itaIndicativeMean,null);
+  assert.deepEqual(cpnuDone.result?.institutional?.sections.map(s=>[s.subject,s.total]),[["Noções de Direito",15],["Matemática",15],["Realidade Brasileira",15]]);
+  assert.match(cpnuDone.result?.institutional?.scoring??"",/Não é a nota oficial/);
+  assert.equal((await contentAudit(pool)).metrics.find(m=>m.metric==="verified_exam_blueprints")?.actual,3);
+  console.log(JSON.stringify({event:"authored_cpnu_afternoon_seed_form",fixtureDatabase:true,questions:45,blank:45,productionPublications:0}));
   const cpnuAudit=await contentAudit(pool);
   const cpnuSkills=cpnuAudit.perSkill.filter(s=>s.code.startsWith("CPNU8-"));
   assert.equal(cpnuSkills.length,49);
@@ -423,7 +442,7 @@ test('official-source curriculum drafts load idempotently with distinct phases a
   assert.ok(cpnuPublic.skills.filter(s=>!s.coverage.minimumAvailable).every(s=>s.coverage.deficits.includes("lesson")));
   const {rows:[draftMatrix]}=await pool.query("SELECT id FROM curriculum_matrix WHERE edition='2027 — Anexo D a verificar' LIMIT 1");
   assert.deepEqual((await matrixStudentCoverage(pool,draftMatrix.id)).skills,[]);
-  console.log(JSON.stringify({event:"cpnu8_candidate_curriculum",fixtureDatabase:true,skills:49,covered:3,questions:126,lessons:6,productionPublications:0}));
+  console.log(JSON.stringify({event:"cpnu8_candidate_curriculum",fixtureDatabase:true,skills:49,covered:3,questions:171,lessons:6,productionPublications:0}));
   const {rows:writtenItems}=await pool.query("SELECT id FROM editorial_entry WHERE assessment_purpose='institutional_written'");
   for(const item of writtenItems){await editorialAction(pool,owner,item.id,1,"submit");await editorialAction(pool,reviewer,item.id,1,"publish");}
   const {rows:[writtenGoal]}=await pool.query("INSERT INTO student_goal(user_id,matrix_id,target_date) VALUES($1,$2,current_date+30) RETURNING id",[student.id,secondPhase.id]);
@@ -448,7 +467,7 @@ test('official-source curriculum drafts load idempotently with distinct phases a
   const writtenAudit=await contentAudit(pool);
   assert.equal(writtenAudit.metrics.find(m=>m.metric==="verified_ita_written_sessions")?.actual,3);
   assert.equal(writtenAudit.metrics.find(m=>m.metric==="verified_ita_mixed_sessions")?.actual,1);
-  assert.equal(writtenAudit.metrics.find(m=>m.metric==="verified_exam_blueprints")?.actual,2);
+  assert.equal(writtenAudit.metrics.find(m=>m.metric==="verified_exam_blueprints")?.actual,3);
   await writtenBlueprintAction(pool,reviewer,writtenForms[0].id,"retire");
   assert.equal((await contentAudit(pool)).metrics.find(m=>m.metric==="verified_ita_written_sessions")?.actual,2);
   console.log(JSON.stringify({event:"authored_ita_written_seed_forms",fixtureDatabase:true,sessions:4,questions:46,productionPublications:0,verifiedBeforeRetire:3,verifiedAfterRetire:2}));
