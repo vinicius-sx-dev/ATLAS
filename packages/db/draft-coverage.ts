@@ -17,9 +17,9 @@ export async function draftCoverage(pool:Pool){
  const c=await pool.connect();
  try{
   await c.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
-  const {rows:objectives}=await c.query<Candidate&{source_url:string;rights:string;solution:string;published_at:Date|null}>(`
+  const {rows:objectives}=await c.query<Candidate&{source_url:string;rights:string;solution:string;published_at:Date|null;return_reason:string|null}>(`
    SELECT d.id,d.skill_id,d.family,d.prompt,'objective' format,d.purpose,d.difficulty,d.dimension,
-   d.academic_level,d.level_reason,d.source_url,d.rights,d.solution,d.published_at
+   d.academic_level,d.level_reason,d.source_url,d.rights,d.solution,d.published_at,d.return_reason
    FROM diagnostic_item d WHERE NOT EXISTS(SELECT 1 FROM objective_item_retirement q WHERE q.item_id=d.id) ORDER BY d.id`);
   // Only the latest revision of each active entry counts. A draft correction
   // replaces the candidate representation, without changing published history.
@@ -38,7 +38,7 @@ export async function draftCoverage(pool:Pool){
   const candidates:Candidate[]=objectives.map(r=>({
    id:r.id,skill_id:r.skill_id,family:r.family,prompt:r.prompt,format:r.format,purpose:r.purpose,
    difficulty:r.difficulty,dimension:r.dimension,academic_level:r.academic_level,level_reason:r.level_reason,
-   source_ok:validSource(r.source_url,r.rights)&&!!r.solution?.trim()
+   source_ok:!r.return_reason&&validSource(r.source_url,r.rights)&&!!r.solution?.trim()
   }));
   const activeLessons=entries.filter(e=>e.kind==="lesson");
   const hasReference=(e:typeof entries[number])=>e.blocks.some(b=>b.kind==="reference"&&validSource(b.url,b.rights));

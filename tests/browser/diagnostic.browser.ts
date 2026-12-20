@@ -3,7 +3,9 @@ import { randomBytes,randomUUID } from 'node:crypto';
 import {test} from 'node:test';
 import {mkdir} from 'node:fs/promises';
 import {join} from 'node:path';
-import {Pool} from 'pg';
+import {Client,Pool} from 'pg';
+import {execFile} from 'node:child_process';
+import {promisify} from 'node:util';
 import {chromium,devices} from 'playwright-core';
 import {createAuthServer} from '../../apps/api/http.ts';
 import {hashPassword} from '../../apps/api/identity-secrets.ts';
@@ -11,14 +13,23 @@ import {diagnosticOperation} from '../../apps/api/diagnostics.ts';
 const connectionString=process.env.ATLAS_TEST_DATABASE_URL;
 if(!connectionString)throw new Error('ATLAS_TEST_DATABASE_URL required');
 test('diagnostic editorial review, scope, mobile/desktop response divergence, missing evidence and expiry',async()=>{
- const pool=new Pool({connectionString});
+ const database="atlas_diagnostic_"+randomUUID().replaceAll("-","");
+ const admin=new Client({connectionString});
+ const target=new URL(connectionString);
+ target.pathname="/"+database;
+ const pool=new Pool({connectionString:target.href});
  const publicUrl=new URL('http://127.0.0.1');
  const server=createAuthServer(pool,randomBytes(32),publicUrl);
  const key=randomUUID(), source=randomUUID(),matrix=randomUUID(),skill=randomUUID(),unknown=randomUUID(),other=randomUUID();
  const ids=[randomUUID(),randomUUID(),randomUUID(),randomUUID()];
  const roles=['editor','reviewer','student','student'];
  const password='diagnostic fixture password';
+ await admin.connect();
  try{
+  await admin.query("CREATE DATABASE "+database);
+  await promisify(execFile)(process.execPath,[new URL("../../packages/db/migrate.ts",import.meta.url).pathname],{
+   env:{...process.env,DATABASE_URL:target.href},
+  });
   await pool.query(`INSERT INTO atlas_user(id,email,password_hash,verified_at,role) SELECT id,id::text||'@example.test',$1,now(),role FROM unnest($2::uuid[],$3::text[]) AS t(id,role)`,[await hashPassword(password),ids,roles]);
   await pool.query(`INSERT INTO curriculum_source(id,url,title,publisher,consulted_on,edition_label,rights_note) VALUES($1,'https://example.test','Fixture','Fixture',current_date,$2,'Test only')`,[source,key]);
   await pool.query(`INSERT INTO curriculum_matrix(id,objective,edition,phase,version,source_id,published_at) VALUES($1,'Diagnóstico teste',$2,'test',1,$3,now())`,[matrix,key,source]);
@@ -66,6 +77,27 @@ test('diagnostic editorial review, scope, mobile/desktop response divergence, mi
    assert.equal((await pool.query('SELECT published_at FROM diagnostic_item WHERE id=$1',[row.id])).rows[0].published_at,null);
    await reviewer.getByRole('button',{name:'Buscar',exact:true}).click();
    await reviewer.getByText('Fixture revisada: A é a resposta esperada e B, C e D são distratores.',{exact:true}).waitFor();
+   const reason='Explicar como a alternativa correta resulta dos dados do enunciado.';
+   await reviewer.getByLabel(/Motivo da devolução/).fill(reason);
+   await reviewer.getByRole('button',{name:'Devolver para correção',exact:true}).click();
+   await reviewer.getByText('Devolução registrada.',{exact:true}).waitFor();
+   await reviewer.getByText('Nenhum item',{exact:true}).waitFor();
+   const blocked=await reviewer.context().request.post(new URL('/api/v1/editorial/diagnostic',publicUrl).href,{
+    headers:{origin:publicUrl.origin},form:{operation:'publish',id:row.id,revision:'3'},
+   });
+   assert.equal(blocked.status(),409);
+   await editor.getByLabel('Estado editorial').selectOption('returned');
+   await editor.getByRole('button',{name:'Buscar',exact:true}).click();
+   await editor.getByText('Devolvida · '+reason,{exact:true}).waitFor();
+   await editor.getByRole('button',{name:'Editar questão',exact:true}).click();
+   await editor.getByLabel('Solução explicada e erro dos distratores').fill('Fixture final: os dados do enunciado produzem A; as outras alternativas usam bases diferentes.');
+   await editor.getByRole('button',{name:'Salvar e enviar revisão',exact:true}).click();
+   await editor.getByText('Revisão enviada.',{exact:true}).waitFor();
+   await reviewer.getByRole('button',{name:'Buscar',exact:true}).click();
+   await reviewer.getByText('Em revisão · v4',{exact:true}).waitFor();
+   const returned=await pool.query('SELECT reason,revision FROM objective_review_return WHERE item_id=$1',[row.id]);
+   assert.deepEqual(returned.rows,[{reason,revision:2}]);
+   await assert.rejects(pool.query('DELETE FROM objective_review_return WHERE item_id=$1',[row.id]),/append-only/);
    await reviewer.locator('#items article').filter({hasText:'anchor-'+key}).getByRole('button',{name:'Publicar após revisão'}).click();
    await reviewer.getByText('Nenhum item',{exact:true}).waitFor();
    await reviewer.getByLabel('Estado editorial').selectOption('published');
@@ -159,14 +191,8 @@ test('diagnostic editorial review, scope, mobile/desktop response divergence, mi
    assert.deepEqual(pageErrors,[]);
   }finally{await browser.close();}
  }finally{
-  if(server.listening)await new Promise<void>(resolve=>server.close(()=>resolve()));
-  await pool.query('DELETE FROM student_goal WHERE user_id=ANY($1::uuid[])',[ids]);
-  await pool.query('DELETE FROM diagnostic_item WHERE skill_id=ANY($1::uuid[])',[[skill,unknown,other]]);
-  await pool.query('DELETE FROM curriculum_matrix_skill WHERE matrix_id=$1',[matrix]);
-  await pool.query('DELETE FROM curriculum_matrix WHERE id=$1',[matrix]);
-  await pool.query('DELETE FROM curriculum_source WHERE id=$1',[source]);
-  await pool.query('DELETE FROM atlas_user WHERE id=ANY($1::uuid[])',[ids]);
-  await pool.query('DELETE FROM curriculum_skill WHERE id=ANY($1::uuid[])',[[skill,unknown,other]]);
+  if(server.listening)await new Promise<void>(resolve=>{server.close(()=>resolve());server.closeAllConnections();});
   await pool.end();
+  try{await admin.query("DROP DATABASE IF EXISTS "+database);}finally{await admin.end();}
  }
 });

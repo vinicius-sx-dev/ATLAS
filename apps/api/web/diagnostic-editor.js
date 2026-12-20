@@ -14,11 +14,29 @@ el('correction').onsubmit=async e=>{
 };
 
 async function load(){
-  const id=++generation;el('items').replaceChildren();const {items,hasMore}=await request(endpoint+'?'+new URLSearchParams({offset,limit:pageSize,query:el('search-query').value,skillCode:el('filter-skill-code').value,state:el('filter-state').value,purpose:el('filter-purpose').value}));if(id!==generation)return;if(!items.length&&offset>0){offset=Math.max(0,offset-pageSize);return load();}el('previous-page').disabled=offset===0;el('next-page').disabled=!hasMore;el('page-info').textContent=items.length?'Itens '+(offset+1)+'–'+(offset+items.length):'Nenhum item';for(const item of items){const article=node('article','');article.append(node('h3',item.skill_code+' — '+item.skill+' · '+item.family+' · '+item.purpose+' · '+item.dimension),node('p',item.prompt),node('p','Nível: '+item.academic_level+' · '+item.level_reason));item.options.forEach((o,i)=>article.append(node('p',(i===item.correct_index?'✓ ':'')+o)));article.append(node('p',item.solution??'Solução ainda não registrada'),node('p',item.source_url+' · '+item.rights),node('p',item.retired_at?'Retirado · '+item.retirement_reason:item.published_at?'Publicado':'Em revisão'));
+  const id=++generation;el('items').replaceChildren();const {items,hasMore}=await request(endpoint+'?'+new URLSearchParams({offset,limit:pageSize,query:el('search-query').value,skillCode:el('filter-skill-code').value,state:el('filter-state').value,purpose:el('filter-purpose').value}));if(id!==generation)return;if(!items.length&&offset>0){offset=Math.max(0,offset-pageSize);return load();}el('previous-page').disabled=offset===0;el('next-page').disabled=!hasMore;el('page-info').textContent=items.length?'Itens '+(offset+1)+'–'+(offset+items.length):'Nenhum item';for(const item of items){const article=node('article','');article.append(node('h3',item.skill_code+' — '+item.skill+' · '+item.family+' · '+item.purpose+' · '+item.dimension),node('p',item.prompt),node('p','Nível: '+item.academic_level+' · '+item.level_reason));item.options.forEach((o,i)=>article.append(node('p',(i===item.correct_index?'✓ ':'')+o)));article.append(node('p',item.solution??'Solução ainda não registrada'),node('p',item.source_url+' · '+item.rights),node('p',item.retired_at?'Retirado · '+item.retirement_reason:item.published_at?'Publicado':item.return_reason?'Devolvida · '+item.return_reason:'Em revisão · v'+item.editorial_revision));
   if(!item.published_at&&actor.id===item.author_id&&['editor','admin'].includes(actor.role)){
    const edit=node('button','Editar questão');edit.type='button';edit.onclick=()=>editItem(item);article.append(edit);
   }
-  if(!item.published_at&&actor.id!==item.author_id&&['reviewer','admin'].includes(actor.role)){const b=node('button','Publicar após revisão');b.onclick=async()=>{if(b.disabled)return;b.disabled=true;try{await request(endpoint,{operation:'publish',id:item.id,revision:item.editorial_revision});offset=0;await load();status('Publicação registrada após revisão individual.');}catch(e){status(e.message);b.disabled=false;}};article.append(b);}
+  if(!item.published_at&&!item.return_reason&&actor.id!==item.author_id&&['reviewer','admin'].includes(actor.role)){const b=node('button','Publicar após revisão');b.onclick=async()=>{if(b.disabled)return;b.disabled=true;try{await request(endpoint,{operation:'publish',id:item.id,revision:item.editorial_revision});offset=0;await load();status('Publicação registrada após revisão individual.');}catch(e){status(e.message);b.disabled=false;}};article.append(b);}
+  if(!item.published_at&&!item.return_reason&&actor.id!==item.author_id&&["reviewer","admin"].includes(actor.role)){
+   const feedback=document.createElement("form");
+   const label=node("label","Motivo da devolução (mín. 20 caracteres)");
+   const reason=document.createElement("textarea");
+   reason.required=true;reason.minLength=20;reason.maxLength=2000;
+   const submit=node("button","Devolver para correção");
+   label.append(reason);feedback.append(label,submit);
+   feedback.onsubmit=async event=>{
+    event.preventDefault();
+    if(submit.disabled)return;
+    submit.disabled=true;
+    try{
+     await request(endpoint,{operation:"return",id:item.id,revision:item.editorial_revision,reason:reason.value});
+     offset=0;await load();status("Devolução registrada.");
+    }catch(error){status(error.message);submit.disabled=false;}
+   };
+   article.append(feedback);
+  }
   if(item.published_at&&!item.retired_at&&(['reviewer','admin'].includes(actor.role)||actor.role==='editor'&&actor.id===item.author_id)){
    const f=document.createElement('form'),label=node('label','Motivo da retirada (mín. 20 caracteres)'),reason=document.createElement('textarea'),b=node('button','Retirar de novas avaliações');
    reason.required=true;reason.minLength=20;reason.maxLength=1000;label.append(reason);f.append(label,b);f.onsubmit=async e=>{e.preventDefault();if(b.disabled)return;b.disabled=true;try{await request(endpoint,{operation:'retire',id:item.id,reason:reason.value});offset=0;await load();status('Item retirado de novas avaliações; histórico preservado.');}catch(e){status(e.message);b.disabled=false;}};article.append(f);

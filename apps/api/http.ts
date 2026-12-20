@@ -11,7 +11,7 @@ import {reviewNotices,reviewPreference,readReviewNotice,calendarReviews} from ".
 import {LearningConflict,learningOperation} from "./learning.ts";
 import { deleteStudent, exportStudent } from "./privacy.ts";
 import {essayPolicies,isEssayPolicy} from "./essay-policy.ts";
-import { DiagnosticConflict, diagnosticItems, draftDiagnosticItem, editDiagnosticItem, publishDiagnosticItem, retireDiagnosticItem, diagnosticOperation } from "./diagnostics.ts";
+import { DiagnosticConflict, diagnosticItems, draftDiagnosticItem, editDiagnosticItem, publishDiagnosticItem, returnDiagnosticItem, retireDiagnosticItem, diagnosticOperation } from "./diagnostics.ts";
 import { AssistantConflict, assistantHistory, assistantProposals, assistantTurn, confirmAssistantProposal } from "./assistant.ts";
 import { createEssayAttempt, enemCompetencies, essayHistory, essayThemes, registerEssayTheme, essayPractices, saveEssayPractice } from "./essays.ts";
 import { saveArtifact } from "./answer-artifacts.ts";
@@ -548,6 +548,11 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
           const revision=Number(f.get("revision")??1);
           if(!Number.isInteger(revision)||revision<1||revision>=2147483647)throw new HttpError(400);
           await publishDiagnosticItem(pool,actor,id,revision);json(response,200,{published:true});return;
+        }
+        if(f.get("operation")==="return"){
+          const id=f.get("id")??"";
+          if(!uuid.test(id))throw new HttpError(400);
+          json(response,200,await returnDiagnosticItem(pool,actor,id,Number(f.get("revision")),f.get("reason")??""));return;
         }
         if(f.get("operation")==="retire"){const id=f.get("id")??"";if(!uuid.test(id))throw new HttpError(400);json(response,200,await retireDiagnosticItem(pool,actor,id,f.get("reason")??""));return;}
         const skill=f.get("skill")??"";if(!uuid.test(skill))throw new HttpError(400);

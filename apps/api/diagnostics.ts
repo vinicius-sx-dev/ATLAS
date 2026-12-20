@@ -4,7 +4,7 @@ import {validateQuestionLevel} from "./question-level.ts";
 import {EditorialDenied} from './editorial.ts';
 export class DiagnosticConflict extends Error {}
 type Actor = {id:string;role:string};
-export const objectiveReviewStates=["all","pending","published","retired"] as const;
+export const objectiveReviewStates=["all","pending","returned","published","retired"] as const;
 export const objectiveReviewPurposes=["all","diagnostic","practice","module_check","proficiency","retention","simulation","institutional_mixed"] as const;
 type ObjectivePage={offset:number;limit:number;query:string;skillCode?:string;state?:string;purpose?:string};
 export async function diagnosticItems(pool:Pool,actor:Actor,page:ObjectivePage={offset:0,limit:100,query:""}) {
@@ -15,7 +15,7 @@ export async function diagnosticItems(pool:Pool,actor:Actor,page:ObjectivePage={
     WHERE ($1::text<>'editor' OR d.author_id=$2)
     AND ($3='' OR strpos(lower(concat_ws(' ',d.prompt,d.family,s.title,s.code,d.purpose)),lower($3))>0)
     AND ($6='' OR lower(s.code)=lower($6))
-    AND ($7='all' OR $7='pending' AND d.published_at IS NULL AND r.retired_at IS NULL OR $7='published' AND d.published_at IS NOT NULL AND r.retired_at IS NULL OR $7='retired' AND r.retired_at IS NOT NULL)
+    AND ($7='all' OR $7='pending' AND d.published_at IS NULL AND d.return_reason IS NULL AND r.retired_at IS NULL OR $7='returned' AND d.return_reason IS NOT NULL OR $7='published' AND d.published_at IS NOT NULL AND r.retired_at IS NULL OR $7='retired' AND r.retired_at IS NOT NULL)
     AND ($8='all' OR d.purpose=$8)
     ORDER BY d.published_at NULLS FIRST,d.id LIMIT $4 OFFSET $5`,[actor.role,actor.id,page.query,page.limit+1,page.offset,skillCode,state,purpose]);
   return {items:rows.slice(0,page.limit),hasMore:rows.length>page.limit,offset:page.offset};
@@ -46,7 +46,7 @@ export async function editDiagnosticItem(pool:Pool,actor:Actor,id:string,revisio
  // The same statement serializes author edits and reviewer publication.
  const {rows:[item]}=await pool.query(`UPDATE diagnostic_item SET
   prompt=$4,options=$5,correct_index=$6,expected_seconds=$7,source_url=$8,rights=$9,solution=$10,
-  academic_level=$11,level_reason=$12,editorial_revision=editorial_revision+1
+  academic_level=$11,level_reason=$12,return_reason=NULL,editorial_revision=editorial_revision+1
   WHERE id=$1 AND author_id=$2 AND editorial_revision=$3 AND published_at IS NULL
    AND skill_id=$13 AND family=$14 AND purpose=$15 AND dimension=$16 AND difficulty=$17
    AND cardinality(options)=cardinality($5::text[])
@@ -58,8 +58,23 @@ export async function editDiagnosticItem(pool:Pool,actor:Actor,id:string,revisio
 }
 export async function publishDiagnosticItem(pool:Pool,actor:Actor,id:string,revision=1) {
   if (!['reviewer','admin'].includes(actor.role)) throw new EditorialDenied();
-  const result=await pool.query(`UPDATE diagnostic_item SET reviewer_id=$2,published_at=now() WHERE id=$1 AND author_id<>$2 AND published_at IS NULL AND solution IS NOT NULL AND editorial_revision=$3`,[id,actor.id,revision]);
+  const result=await pool.query(`UPDATE diagnostic_item SET reviewer_id=$2,published_at=now() WHERE id=$1 AND author_id<>$2 AND published_at IS NULL AND solution IS NOT NULL AND return_reason IS NULL AND editorial_revision=$3`,[id,actor.id,revision]);
   if (!result.rowCount) throw new DiagnosticConflict('ITEM_UNAVAILABLE_OR_SELF_REVIEW');
+}
+export async function returnDiagnosticItem(pool:Pool,actor:Actor,id:string,revision:number,reason:string) {
+ if (!["reviewer","admin"].includes(actor.role)) throw new EditorialDenied();
+ if (!Number.isInteger(revision)||revision<1||revision>=2147483647) throw new RangeError("INVALID_OBJECTIVE_REVISION");
+ const note=reason.trim();
+ if(note.length<20||note.length>2000)throw new RangeError("OBJECTIVE_RETURN_REASON_REQUIRED");
+ const result=await pool.query(`WITH returned AS (
+  UPDATE diagnostic_item SET return_reason=$4,editorial_revision=editorial_revision+1
+  WHERE id=$1 AND author_id<>$2 AND editorial_revision=$3 AND published_at IS NULL AND return_reason IS NULL
+  RETURNING id
+ )
+ INSERT INTO objective_review_return(item_id,revision,reviewer_id,reason)
+ SELECT id,$3,$2,$4 FROM returned`,[id,actor.id,revision,note]);
+ if(!result.rowCount)throw new DiagnosticConflict("OBJECTIVE_DRAFT_CHANGED_OR_UNAVAILABLE");
+ return {returned:true,revision:revision+1};
 }
 export async function retireDiagnosticItem(pool:Pool,actor:Actor,id:string,reason:string){
  if(!["editor","reviewer","admin"].includes(actor.role))throw new EditorialDenied();

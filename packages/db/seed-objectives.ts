@@ -101,7 +101,7 @@ export async function seedObjectives(pool:Pool,email:string){
    else if(bank.stablePrefix==="probability:"&&row.slug==="pelo-menos-uma"&&(await c.query(
     `UPDATE diagnostic_item SET prompt=$2,options=$3,correct_index=$4,solution=$5,editorial_revision=editorial_revision+1
       WHERE id=$1 AND author_id=$6 AND published_at IS NULL AND reviewer_id IS NULL AND family=$7 AND skill_id=$8
-      AND editorial_revision=1 AND prompt=$9 AND options=$10 AND correct_index=$11 AND solution=$12 AND purpose='practice' AND difficulty=2 AND dimension='transfer'`,
+      AND editorial_revision=1 AND return_reason IS NULL AND prompt=$9 AND options=$10 AND correct_index=$11 AND solution=$12 AND purpose='practice' AND difficulty=2 AND dimension='transfer'`,
     [id,row.prompt,options,correct,row.solution,author.id,family,skill.id,
      "Uma moeda justa é lançada três vezes independentemente. Qual a chance de pelo menos uma cara?",
      (()=>{const old=["3/8","1/8","3/4"];old.splice(correct,0,"7/8");return old;})(),correct,
