@@ -30,7 +30,8 @@ import {systemsContent} from "./seeds/sistemas-ita.ts";
 import {variationArgumentContent} from "./seeds/enem-argumentacao-variacao.ts";
 import {variationDecisionContent} from "./seeds/enem-decisoes-variacao.ts";
 import {algebraArgumentContent} from "./seeds/enem-argumentacao-algebrica.ts";
-const materials=[...algebraArgumentContent,...variationDecisionContent,...variationArgumentContent,...systemsContent,...countingContent,...optimizationContent,...dependenceContent,...graphContent,...modelingContent,...itaFunctionsContent,...itaTrigonometryContent,...itaPolynomialContent,...approximationContent,...cpnuProportionsContent,...implicitContent,...cpnuMeasuresContent,...initialMath,...reasoningMath,...resourcesMath,...initialMedia,...originalDiagrams,...dynamicsContent,...probabilityContent,...itaWrittenDrafts,itaEssayDraft,...portugueseLessons,...arithmeticContent,...sequenceComplexContent,...calculusLimitsContent,...cpnuNumbersContent];
+import {geometryDecisionContent} from "./seeds/enem-decisoes-geometricas.ts";
+const materials=[...geometryDecisionContent,...algebraArgumentContent,...variationDecisionContent,...variationArgumentContent,...systemsContent,...countingContent,...optimizationContent,...dependenceContent,...graphContent,...modelingContent,...itaFunctionsContent,...itaTrigonometryContent,...itaPolynomialContent,...approximationContent,...cpnuProportionsContent,...implicitContent,...cpnuMeasuresContent,...initialMath,...reasoningMath,...resourcesMath,...initialMedia,...originalDiagrams,...dynamicsContent,...probabilityContent,...itaWrittenDrafts,itaEssayDraft,...portugueseLessons,...arithmeticContent,...sequenceComplexContent,...calculusLimitsContent,...cpnuNumbersContent];
 export function contentId(slug:string){
  const hex=createHash("sha256").update("atlas-mvp-content-v1:"+slug).digest("hex").slice(0,32);
  return hex.slice(0,8)+"-"+hex.slice(8,12)+"-5"+hex.slice(13,16)+"-a"+hex.slice(17,20)+"-"+hex.slice(20);
