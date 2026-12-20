@@ -280,3 +280,9 @@ vespertina), reservadas à finalidade simulation, com fonte e solução.
 Distribuição 15/15/15 em Noções de Direito, Matemática e Realidade
 Brasileira; revisão jurídica e editorial independente ainda necessária.
 Total candidato 1312 grupos e 41 lições; sem publicações automáticas.
+
+## Continuação — lote 10 (20/12/2026)
+
+ITA-MAT-04, trigonometria: 38 objetivas, duas lições e quatro abertas
+autoriais. Fecha o mínimo candidato local e a cadeia de ITA-MAT-05.
+Total 1354 grupos e 43 lições candidatas; sem publicação de produção.

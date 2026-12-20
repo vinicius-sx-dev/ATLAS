@@ -1202,3 +1202,24 @@ focalizada de exams.browser.ts 1/1. Suíte integral não certificada
 neste checkpoint. [Evidências](evidencias/continuacao-2026-12-20-lote09/).
 C01/C04/C06 continuam pendentes, assim como revisão independente
 e cobertura integral. Não se declara reaceite dos demais critérios.
+
+### Continuação — lote 10 (20/12/2026)
+
+Lote 09 confirmado em `a137ee0dba406de99b3b346ff76c266219db0186`.
+ITA-MAT-04 (trigonometria): 38 objetivas, duas lições e quatro questões
+abertas independentes em rascunho, com rubricas e fontes. Total
+1354 grupos candidatos (1224 objetivos, 130 abertos), 43 lições.
+ITA primeira fase 6/49 e segunda fase 15/55 com mínimo candidato.
+ITA-MAT-05 deixa de estar bloqueada por ITA-MAT-04; retirada temporária
+de um item de retenção na fixture volta a bloquear ambas. No banco
+descartável, publicação simulada exclusivamente por identidades de
+teste e auditoria real do pool, sem déficit local.
+TypeScript aprovado; PostgreSQL 17.5, 45 migrações, replay zero, seed
+1/1; Node 46/48 (dois condicionais). A repetição anterior da suíte
+Chromium sobre banco reutilizado encontrou HTTP 429 (rate limit
+persistente); com banco recém-criado, suíte integral 22/23, zero
+falhas, somente Firefox condicional não executado e restore na jornada
+não habilitado localmente. Não se alteraram as proteções de rate limit.
+[evidências](evidencias/continuacao-2026-12-20-lote10/).
+C01/C04/C06 pendentes de cobertura e revisão editorial humana real;
+nenhuma publicação de produção.

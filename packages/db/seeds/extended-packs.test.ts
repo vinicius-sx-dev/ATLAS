@@ -2,6 +2,8 @@ import {objectiveGraphs} from "./objetivas-enem-graficos.ts";
 import {graphContent} from "./enem-graficos.ts";
 import {objectiveModeling} from "./objetivas-enem-modelagem.ts";
 import {modelingContent} from "./enem-modelagem.ts";
+import {objectiveTrigonometry} from "./objetivas-trigonometria-ita.ts";
+import {itaTrigonometryContent} from "./trigonometria-ita.ts";
 import {objectiveItaFunctions} from "./objetivas-funcoes-ita.ts";
 import {itaFunctionsContent} from "./funcoes-ita.ts";
 import {test} from "node:test";
@@ -22,6 +24,7 @@ test("extended calculus, CPNU and ITA packs have complete independent assessment
  const packs=[
   {skill:"ENEM-MT-20",level:undefined,rows:objectiveGraphs,materials:graphContent},
   {skill:"ENEM-MT-21",level:undefined,rows:objectiveModeling,materials:modelingContent},
+  {skill:"ITA-MAT-04",level:undefined,rows:objectiveTrigonometry,materials:itaTrigonometryContent},
   {skill:"ITA-MAT-03",level:undefined,rows:objectiveItaFunctions,materials:itaFunctionsContent},
   {skill:"MIT1801-CALC-03",level:"higher_education",rows:objectiveApproximation,materials:approximationContent},
   {skill:"CPNU8-MT-03",level:"civil_service",rows:objectiveCpnuProportions,materials:cpnuProportionsContent},
