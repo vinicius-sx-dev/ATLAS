@@ -1,3 +1,4 @@
+import {objectiveDataArgument,dataArgumentSource} from "./seeds/enem-argumentacao-dados.ts";
 import {objectiveTableProblem,tableProblemSource} from "./seeds/enem-problemas-tabelas.ts";
 import {objectiveDataInference,dataInferenceSource} from "./seeds/enem-inferencia-dados.ts";
 import {objectiveGeometryDecision,geometryDecisionSource} from "./seeds/enem-decisoes-geometricas.ts";
@@ -40,6 +41,7 @@ import {objectiveCounting} from "./seeds/objetivas-contagem-ita.ts";
 // Balance answer positions across the complete FUVEST form, without a subject-local pattern.
 const fuvestPositions=new Map([...fuvestPhase1Drafts].sort((a,b)=>createHash("sha256").update("fuvest-key:"+a.slug).digest("hex").localeCompare(createHash("sha256").update("fuvest-key:"+b.slug).digest("hex"))).map((r,i)=>[r.slug,i%5]));
 const banks=[
+ {code:"ENEM-MT-26",prefix:"enem-dataarg-obj-",stablePrefix:"enem-dataarg:",source:dataArgumentSource,rows:objectiveDataArgument},
  {code:"ENEM-MT-25",prefix:"enem-tabprob-obj-",stablePrefix:"enem-tabprob:",source:tableProblemSource,rows:objectiveTableProblem},
  {code:"ENEM-MT-24",prefix:"enem-datainf-obj-",stablePrefix:"enem-datainf:",source:dataInferenceSource,rows:objectiveDataInference},
  {code:"ENEM-MT-23",prefix:"enem-geodec-obj-",stablePrefix:"enem-geodec:",source:geometryDecisionSource,rows:objectiveGeometryDecision},
