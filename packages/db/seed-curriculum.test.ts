@@ -584,6 +584,34 @@ test('official-source curriculum drafts load idempotently with distinct phases a
   assert.equal((await historicalList(pool,{...student,role:"student"})).length,3);
   assert.equal((await contentAudit(pool)).historicalLinked,3);
   assert.equal((await contentAudit(pool)).metrics.find(m=>m.metric==="authorized_historical_exams")?.actual,0);
+  // Exercise selection from the new candidate pools only in this fixture.
+  const newEnemSkills = ["ENEM-MT-18","ENEM-MT-22","ENEM-MT-23","ENEM-MT-24"];
+  const {rows: skillsForSelection} = await pool.query("SELECT id FROM curriculum_skill WHERE code=ANY($1::text[])",[newEnemSkills]);
+  assert.equal(skillsForSelection.length,4);
+  const skillIds = skillsForSelection.map(s=>s.id);
+  const {rows: newItems} = await pool.query(
+   "SELECT id FROM diagnostic_item WHERE skill_id=ANY($1::uuid[]) AND family LIKE ANY($2::text[])",
+   [skillIds,["enem-vardec-obj-%","enem-algarg-obj-%","enem-geodec-obj-%","enem-datainf-obj-%"]]
+  );
+  assert.equal(newItems.length,140);
+  for(const item of newItems) await publishDiagnosticItem(pool,reviewer,item.id);
+  const client = await pool.connect();
+  try {
+   const families = new Set<string>();
+   for(const kind of ["practice","module_check","proficiency","retention"] as const){
+    const selected = await selectAssessmentItems(client,student.id,kind,skillIds);
+    assert.equal(selected.length,32);
+    for(const item of selected){
+     assert.ok(!families.has(item.family));
+     families.add(item.family);
+    }
+   }
+   assert.equal(families.size,128);
+   await assert.rejects(selectAssessmentItems(client,student.id,"proficiency",skillIds,[...families]),/INSUFFICIENT_UNSEEN_ITEMS/);
+  } finally {
+   client.release();
+  }
+  console.log(JSON.stringify({event:"enem_new_candidate_selector_validation",fixtureDatabase:true,skills:newEnemSkills,distinctSlots:128,productionPublications:0}));
   const before=await contentAudit(pool);
   assert.equal(before.releaseApproved,false);assert.equal(before.eligibleForReview,false);
   // At this point the fixture now reaches the question count, but must
