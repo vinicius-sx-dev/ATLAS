@@ -1273,3 +1273,24 @@ zero falhas, dois condicionais; TypeScript aprovado.
 [evidências](evidencias/continuacao-2026-12-20-lote13/).
 Nenhuma publicação produtiva. C01/C04/C06 não aprovados:
 cobertura, formatos e revisão independente permanecem pendentes.
+
+### Continuação — lote 14 (20/12/2026)
+
+Lote 13 confirmado em `0fcc236ff825fef3eab3710c030313b4b29db67e`.
+Planejamento editorial ganhou prioridade determinística por ganho
+marginal da cadeia: se todas as lacunas locais de uma habilidade
+fossem preenchidas, mantendo as demais inalteradas, quantas
+habilidades alcançariam mínimo candidato com pré-requisitos.
+Também informa dependentes impactados, sem somar ganhos ou declarar
+domínio/publicação. Grafo inválido não produz prioridades. Teste
+unitário compara a estimativa de cada opção com recálculo integral,
+incluindo múltiplos bloqueios e ordenação determinística.
+Fixture PostgreSQL: ENEM-MT-15 e MIT1801-CALC-03 retornam dois
+novos mínimos cada quando seus pools são restabelecidos. TypeScript
+aprovado, PostgreSQL 17.5 45 migrações/replay zero e seed 1/1;
+Node 47/49 (dois condicionais); Chromium 158.0.8127.0 22/23,
+zero falhas, Firefox condicional não executado; restore da jornada
+não habilitado localmente. Testes do CMS e WCAG automatizada
+aprovados nos cenários desktop e mobile. Não se alterou elegibilidade
+real, aprovação editorial ou seleção de itens.
+[evidências](evidencias/continuacao-2026-12-20-lote14/).

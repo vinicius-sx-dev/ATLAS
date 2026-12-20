@@ -85,10 +85,10 @@ export async function draftCoverage(pool:Pool){
    const closure=candidatePrerequisites(skills.map(s=>({id:s.code,prerequisiteIds:s.prerequisiteCodes,deficits:s.deficits})));
    const byCode=new Map(closure.skills.map(s=>[s.id,s.blockedBy]));
    return {id,objective:m.objective,edition:m.edition,phase:m.phase,published:m.published,total:skills.length,
-    withMinimum:skills.filter(s=>!s.deficits.length).length,withPrerequisiteClosure:closure.withPrerequisiteClosure,prerequisiteGraphVerified:closure.verified,prerequisiteGraphError:closure.error,skills:skills.map(s=>({...s,blockedBy:byCode.get(s.code)??null}))};
+    withMinimum:skills.filter(s=>!s.deficits.length).length,withPrerequisiteClosure:closure.withPrerequisiteClosure,prerequisiteGraphVerified:closure.verified,prerequisiteGraphError:closure.error,priority:closure.priority,skills:skills.map(s=>({...s,blockedBy:byCode.get(s.code)??null}))};
   });
   await c.query("COMMIT");
-  return {policy:"candidate-coverage-v2",planningOnly:true,rawQuestions:candidates.length,distinctGroups:normalized.groups.length,
+  return {policy:"candidate-coverage-v3",planningOnly:true,rawQuestions:candidates.length,distinctGroups:normalized.groups.length,
    qualifiedCandidateGroups:qualified.length,excludedGroups:normalized.groups.length-qualified.length,levels,
    activeLessons:activeLessons.length,lessonsWithTheoryExampleAndSource:usableLessons.length,
    exactDuplicates:normalized.duplicates.length,possibleNumericVariants:normalized.possibleNumericVariants.length,crossPoolGroups,matrices};

@@ -129,8 +129,16 @@ async function refreshCoverage() {
     summary.textContent=m.objective+" · "+m.edition+" · "+m.phase+": "+m.withMinimum+"/"+m.total+" habilidades com pools e lição mínimos";
     const closure=node("p",m.prerequisiteGraphVerified?m.withPrerequisiteClosure+"/"+m.total+" habilidades com mínimo candidato também em todos os pré-requisitos (não é domínio do aluno).":"Grafo de pré-requisitos não verificável; corrija a matriz antes de estimar a continuidade.");
     const deficitLabels={lesson:"lição",diagnostic:"diagnóstico",practice:"prática",module_check:"verificação de módulo",proficiency:"proficiência",retention:"retenção",independent_reasoning:"raciocínio independente"};
-    gaps.replaceChildren(...m.skills.filter(s=>s.deficits.length||s.blockedBy?.length).map(s=>{
+    const priority=new Map((m.priority??[]).map((p,i)=>[p.id,{...p,rank:i}]));
+    const pending=m.skills.filter(s=>s.deficits.length||s.blockedBy?.length);
+    pending.sort((a,b)=>(priority.get(a.code)?.rank??Infinity)-(priority.get(b.code)?.rank??Infinity)||a.code.localeCompare(b.code));
+    gaps.replaceChildren(...pending.map(s=>{
       const row=node("li",s.code+" — "+s.title+": "+[s.deficits.length?"Falta: "+s.deficits.map(d=>deficitLabels[d]??d).join(", "):"Mínimo local disponível",s.blockedBy?.length?"Pré-requisitos sem mínimo: "+s.blockedBy.join(", "):""].filter(Boolean).join(". "));
+      const impact=priority.get(s.code);
+      if(impact){
+        const count=impact.newlyReady.length;
+        row.append(document.createTextNode(" · Se todas as lacunas locais forem preenchidas, "+count+" "+(count===1?"habilidade chegaria":"habilidades chegariam")+" ao mínimo da cadeia; "+impact.affectedDownstream.length+" dependentes ainda afetados por esta lacuna. Estimativa de rascunhos, não aprovação."));
+      }
       const link=node("a","Revisar objetivas de "+s.code);link.href="/editorial/diagnostico?"+new URLSearchParams({skillCode:s.code});row.append(document.createTextNode(" · "),link);return row;
     }));
     details.append(summary,closure,gaps);item.append(details);return item;

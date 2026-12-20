@@ -100,6 +100,7 @@ test('official-source curriculum drafts load idempotently with distinct phases a
   const missingGrad=(await draftCoverage(pool)).matrices.find(m=>m.objective==="Graduação — MIT 18.01SC")!;
   assert.deepEqual(missingGrad.skills.find(s=>s.code==="MIT1801-CALC-04")!.blockedBy,["MIT1801-CALC-03"]);
   assert.equal(missingGrad.withPrerequisiteClosure,2);
+  assert.deepEqual(missingGrad.priority.find(p=>p.id==="MIT1801-CALC-03")!.newlyReady,["MIT1801-CALC-03","MIT1801-CALC-04"]);
   await pool.query("UPDATE diagnostic_item SET purpose='retention' WHERE id=$1",[gradRetention.id]);
   const enemCandidate=candidates.matrices.find(m=>m.objective==="ENEM")!;
   assert.equal(enemCandidate.prerequisiteGraphVerified,true);
@@ -113,6 +114,7 @@ test('official-source curriculum drafts load idempotently with distinct phases a
   const missingDependency=(await draftCoverage(pool)).matrices.find(m=>m.objective==="ENEM")!;
   assert.deepEqual(missingDependency.skills.find(s=>s.code==="ENEM-MT-16")!.blockedBy,["ENEM-MT-15"]);
   assert.equal(missingDependency.withPrerequisiteClosure,enemCandidate.withPrerequisiteClosure-2);
+  assert.deepEqual(missingDependency.priority.find(p=>p.id==="ENEM-MT-15"),{id:"ENEM-MT-15",localDeficits:1,affectedDownstream:["ENEM-MT-16"],newlyReady:["ENEM-MT-15","ENEM-MT-16"]});
   await pool.query("UPDATE diagnostic_item SET purpose='retention' WHERE id=$1",[dependencyRetention.id]);
   const modeling= enemCandidate.skills.find(s=>s.code==="ENEM-MT-21")!;
   assert.deepEqual(modeling.deficits,[]);

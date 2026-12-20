@@ -305,3 +305,11 @@ MIT1801-CALC-04 — otimização, taxas relacionadas e Newton:
 38 objetivas, quatro abertas, duas lições; 168 questões de graduação
 candidatas no total, quatro habilidades com mínimo candidato.
 1480 grupos e 49 lições candidatas; sem publicação de produção.
+
+## Continuação — lote 14 (20/12/2026)
+
+A auditoria candidata v3 ordena lacunas por ganho marginal de
+continuidade, depois dependentes impactados, quantidade de tipos
+de lacuna e código. Não é estimativa de horas, nem indica que
+um conjunto de reparos tenha ganho igual à soma dos individuais.
+A cobertura publicada e a aprovação humana continuam separadas.

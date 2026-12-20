@@ -200,6 +200,8 @@ test("editor drafts structured lesson, independent reviewer publishes and studen
       assert.match(await candidate.locator("summary").innerText(),/0\/1 habilidades/);
       assert.match(await candidate.locator("p").innerText(),/0\/1 habilidades com mínimo candidato também em todos os pré-requisitos/);
       assert.match(await candidate.locator("li").innerText(),/lição.*diagnóstico.*proficiência/);
+      assert.match(await candidate.locator("li").innerText(),/1 habilidade chegaria ao mínimo da cadeia; 0 dependentes/);
+      assert.match(await candidate.locator("li").innerText(),/não aprovação/);
       assert.equal(await candidate.getByRole("link",{name:"Revisar objetivas de "+skill}).getAttribute("href"),"/editorial/diagnostico?skillCode="+skill);
       for(const width of [390,320]){
         await reviewer.setViewportSize({width,height:844});
