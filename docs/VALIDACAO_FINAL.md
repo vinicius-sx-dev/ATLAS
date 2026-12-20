@@ -1241,3 +1241,19 @@ neste lote de conteúdo. [Evidências](evidencias/continuacao-2026-12-20-lote11/
 Não há equivalência entre candidatos e acervo aprovado. Aceite
 histórico 7/10; C01/C04/C06 ainda pendentes de cobertura e revisão
 independente real. Nenhuma publicação de produção.
+
+### Continuação — lote 12 (20/12/2026)
+
+Lote 11 confirmado em `692801053c627a62d1049009a5a9990dc2b6050c`;
+CI remoto 50634002729 concluído com sucesso.
+ENEM-MT-15 (dependência entre grandezas): 38 questões objetivas,
+quatro abertas e duas lições autorais. Ao completar o mínimo local
+candidato, elimina o bloqueio de pré-requisito de ENEM-MT-16.
+Teste de remoção temporária de uma questão de retenção volta a
+bloquear as duas habilidades. Total 1438 grupos candidatos
+(1300 objetivos, 138 abertos), 47 lições; ENEM 7/120 com mínimo.
+PostgreSQL 17.5, schema atualizado e replay zero, seed 1/1; Node
+46/48, zero falhas e dois condicionais; TypeScript aprovado.
+[evidências](evidencias/continuacao-2026-12-20-lote12/).
+Não houve publicação produtiva nem nova aprovação dos critérios
+C01/C04/C06. O gate exige revisão real e cobertura integral.

@@ -25,7 +25,9 @@ import {objectiveImplicit} from "./seeds/objetivas-calculo-implicita.ts";
 import {objectiveCpnuMeasures} from "./seeds/objetivas-cpnu-medidas.ts";
 import {objectiveApproximation} from "./seeds/objetivas-calculo-aproximacao.ts";
 import {objectiveCpnuProportions} from "./seeds/objetivas-cpnu-proporcoes.ts";
+import {objectiveDependence} from "./seeds/objetivas-enem-dependencia.ts";
 const banks=[
+ {code:"ENEM-MT-15",prefix:"enem-dep-",stablePrefix:"enem-dep:",source:"https://download.inep.gov.br/download/enem/matriz_referencia.pdf",rows:objectiveDependence},
  ...[...new Set(cpnuAfternoonDrafts.map(r=>r.skill))].map(code=>({code,prefix:"cpnu-tarde-",stablePrefix:"cpnu2024-tarde:",source:cpnuAfternoonSource,rows:cpnuAfternoonDrafts.filter(r=>r.skill===code)})),
  {code:"MIT1801-CALC-03",prefix:"grad-approx-obj-",stablePrefix:"grad-approx:",source:"https://ocw.mit.edu/courses/18-01sc-single-variable-calculus-fall-2010/",rows:objectiveApproximation},
  {code:"CPNU8-MT-03",prefix:"cpnu-ratio-obj-",stablePrefix:"cpnu-ratio:",source:"https://www.gov.br/gestao/pt-br/concursonacional/editais/edital_bloco8_versaoretificada01out2024.pdf#page=43",rows:objectiveCpnuProportions},

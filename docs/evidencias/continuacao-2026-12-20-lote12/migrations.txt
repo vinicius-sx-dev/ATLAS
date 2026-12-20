@@ -1,0 +1,4 @@
+$ node migrate.ts
+Schema current. 0 migration(s) applied.
+$ node migrate.ts
+Schema current. 0 migration(s) applied.

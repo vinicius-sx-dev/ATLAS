@@ -292,3 +292,9 @@ Total 1354 grupos e 43 lições candidatas; sem publicação de produção.
 ITA-MAT-06, polinômios e equações algébricas: 38 objetivas, duas
 lições e quatro abertas autorais, com rubricas e referência. Total
 1396 grupos e 45 lições candidatas; nenhuma publicação real.
+
+## Continuação — lote 12 (20/12/2026)
+
+ENEM-MT-15 — dependência de grandezas: 38 objetivas, quatro abertas,
+duas lições. Completa a cadeia candidata de ENEM-MT-16.
+1438 grupos e 47 lições candidatas, sem publicação produtiva.
