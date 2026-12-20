@@ -1,9 +1,14 @@
+import {fuvestPhase1Drafts} from "./seeds/objetivas-fuvest-fase1.ts";
+import {fuvestProgramSource} from "./seeds/fuvest-curriculum.ts";
 import {cpnuAfternoonDrafts,cpnuAfternoonSource} from "./seeds/objetivas-cpnu-tarde.ts";
 import {Pool} from "pg";
 import {itaPhase1Drafts} from "./seeds/objetivas-ita-fase1.ts";
 import {enemDay2Drafts} from "./seeds/objetivas-enem-dia2.ts";
 import {institutionalObjectiveFormats,type InstitutionalFormat} from "../domain/institutional-exam.ts";
 const forms=[
+ {id:"5c69ec29-b178-4d73-91a6-249991cc1418",title:"FUVEST 2027 — primeira fase, forma autoral Atlas",policy:"fuvest-2027-phase1-atlas" as InstitutionalFormat,
+  matrixSource:fuvestProgramSource,prefix:"fuvest-phase1-",items:fuvestPhase1Drafts,
+  scope:"80 itens de cinco alternativas em 300 minutos. A distribuição entre 12 componentes é editorial Atlas, não quotas oficiais. Questões e textos originais; não cobre integralmente leituras obrigatórias, interdisciplinaridade ou segunda fase; não é caderno oficial nem equivalência de dificuldade. Revisão independente de programa, retificações, banco e blueprint obrigatória."},
  {id:"b33ec6e1-8b16-4dd8-8af2-38168ff78290",title:"CPNU 2024 — Bloco 8, tarde, forma autoral Atlas",policy:"cpnu-2024-bloco8-afternoon" as InstitutionalFormat,
   matrixSource:cpnuAfternoonSource,prefix:"cpnu-tarde-",items:cpnuAfternoonDrafts,
   scope:"Sessão objetiva da tarde, 45 itens/180 minutos, 15 por disciplina. Não inclui turno da manhã (Português/redação), notas ponderadas, títulos, classificação nem previsão de aprovação. Questões autorais; conteúdo jurídico histórico deve ser revisado à luz da edição de 2024. Não é caderno oficial."},

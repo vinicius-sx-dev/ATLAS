@@ -32,3 +32,20 @@ test("historical CPNU afternoon structure is exact and never reports full contes
  assert.match(result.scoring,/Não é a nota oficial/);
  assert.equal(institutionalResult(key,items.slice(1))!.complete,false);
 });
+
+test("FUVEST 2027 uses 80 items, not the historic 90, and labels its own allocation",()=>{
+ const key="fuvest-2027-phase1-atlas",p=institutionalPolicy(key)!;
+ assert.equal(Object.values(p.sections).reduce((n,s)=>n+s,0),80);
+ assert.equal(p.seconds,18000);assert.equal(p.optionCount,5);
+ assert.ok(matchInstitutionalFormat(key,p,18000,5,p.sections));
+ assert.ok(!matchInstitutionalFormat(key,p,18000,5,{...p.sections,Matemática:22}));
+ assert.ok(!matchInstitutionalFormat(key,p,14400,5,p.sections));
+ assert.ok(!matchInstitutionalFormat(key,p,18000,4,p.sections));
+ assert.ok(!matchInstitutionalFormat(key,{...p,edition:"2026"},18000,5,p.sections));
+ const items=Object.entries(p.sections).flatMap(([subject,n])=>Array.from({length:n},()=>({subject,choice:null,correct_index:0})));
+ const result=institutionalResult(key,items)!;
+ assert.ok(result.complete);assert.equal(result.itaIndicativeMean,null);
+ assert.equal(result.sections.reduce((n,s)=>n+s.blank,0),80);
+ assert.match(result.scoring,/distribuição editorial Atlas, não quotas oficiais/);
+ assert.equal(institutionalResult(key,items.slice(1))!.complete,false);
+});

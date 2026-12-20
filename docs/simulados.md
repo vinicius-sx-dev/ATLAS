@@ -110,3 +110,26 @@ O banco é original e não reproduz questões oficiais. A política de
 formato por edição é verificada no domínio e no banco (migração 0045).
 Publicação exige revisão independente do blueprint e dos itens;
 a correção é por disciplina e acertos, sem nota oficial.
+
+## FUVEST 2027 — primeira fase autoral (migração 0046)
+
+A política `fuvest-2027-phase1-atlas` exige 80 itens com cinco alternativas
+em 300 minutos, vinculados à matriz candidata de conhecimentos gerais.
+A edição de 2027 não deve ser confundida com o formato de 90 questões
+de edições anteriores. A composição Atlas é editorial, e não uma quota
+oficial de disciplinas: Matemática e Português 12 cada, Inglês 6,
+Artes e Educação Física 2 cada, Física, Química, Biologia, Geografia e
+História 8 cada, Filosofia e Sociologia 3 cada. A distribuição é validada
+no servidor e no banco; as posições das respostas são balanceadas
+entre as cinco alternativas (16 de cada). O resultado explicita que
+não há nota oficial, equivalência de dificuldade ou previsão de aprovação.
+As questões são originais e a forma não assegura a cobertura de leituras
+obrigatórias, interdisciplinaridade plena ou segunda fase por carreira.
+
+Referências institucionais consultadas em 20/12/2026:
+[Resolução CoG 9008, artigos 4 e 11 e Anexo II](https://fuvest.br/arquivos/vestibular/fuvest2027-resolucao-DOE.pdf);
+[programa 2027](https://www.fuvest.br/wp-content/uploads/fuvest2027-programa-vestibular.pdf);
+[confirmação da aplicação e gabaritos](https://www.fuvest.br/fuvest-2027-gabaritos-e-cadernos-de-provas-da-1a-fase-da-fuvest-ja-estao-disponiveis-para-consulta/).
+As retificações listadas no [portal oficial](https://www.fuvest.br/vestibular-da-usp/),
+as leituras obrigatórias e o mapeamento original ainda exigem conferência
+editorial independente. Seeds não publicam matriz, itens nem template.

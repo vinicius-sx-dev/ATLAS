@@ -19,6 +19,15 @@ export const institutionalObjectiveFormats={
   checked:"2026-12-17",
   scoring:"Acertos por área; não estima TRI oficial."
  },
+ "fuvest-2027-phase1-atlas":{
+  objective:"FUVEST",edition:"2027",phase:"Primeira fase — conhecimentos gerais",seconds:18000,optionCount:5,
+  sections:{"Matemática":12,"Português":12,"Inglês":6,"Artes":2,"Educação Física":2,"Física":8,"Química":8,"Biologia":8,"Geografia":8,"História":8,"Filosofia":3,"Sociologia":3},
+  source:"https://fuvest.br/arquivos/vestibular/fuvest2027-resolucao-DOE.pdf",
+  locator:"Artigos 4 e 11, Anexo II",
+  confirmation:"https://www.fuvest.br/fuvest-2027-gabaritos-e-cadernos-de-provas-da-1a-fase-da-fuvest-ja-estao-disponiveis-para-consulta/",
+  checked:"2026-12-20",
+  scoring:"Acertos por disciplina, em distribuição editorial Atlas, não quotas oficiais FUVEST. Não representa nota oficial, classificação, previsão de aprovação ou equivalência de dificuldade."
+ },
  "cpnu-2024-bloco8-afternoon":{
   objective:"CPNU — Bloco 8",edition:"2024 — retificação 21/11/2024",phase:"Primeira etapa — provas objetiva e redação",seconds:10800,optionCount:5,
   sections:{"Noções de Direito":15,"Matemática":15,"Realidade Brasileira":15},

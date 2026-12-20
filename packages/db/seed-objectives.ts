@@ -1,3 +1,5 @@
+import {fuvestPhase1Drafts} from "./seeds/objetivas-fuvest-fase1.ts";
+import {fuvestProgramSource} from "./seeds/fuvest-curriculum.ts";
 import {cpnuAfternoonDrafts,cpnuAfternoonSource} from "./seeds/objetivas-cpnu-tarde.ts";
 import {objectiveGraphs} from "./seeds/objetivas-enem-graficos.ts";
 import {objectiveModeling} from "./seeds/objetivas-enem-modelagem.ts";
@@ -28,7 +30,10 @@ import {objectiveCpnuProportions} from "./seeds/objetivas-cpnu-proporcoes.ts";
 import {objectiveDependence} from "./seeds/objetivas-enem-dependencia.ts";
 import {objectiveOptimization} from "./seeds/objetivas-calculo-otimizacao.ts";
 import {objectiveCounting} from "./seeds/objetivas-contagem-ita.ts";
+// Balance answer positions across the complete FUVEST form, without a subject-local pattern.
+const fuvestPositions=new Map([...fuvestPhase1Drafts].sort((a,b)=>createHash("sha256").update("fuvest-key:"+a.slug).digest("hex").localeCompare(createHash("sha256").update("fuvest-key:"+b.slug).digest("hex"))).map((r,i)=>[r.slug,i%5]));
 const banks=[
+ ...[...new Set(fuvestPhase1Drafts.map(r=>r.skill))].map(code=>({code,prefix:"fuvest-phase1-",stablePrefix:"fuvest2027-phase1:",source:fuvestProgramSource,rows:fuvestPhase1Drafts.filter(r=>r.skill===code)})),
  {code:"ITA-MAT-07",prefix:"ita-count-",stablePrefix:"ita-count:",source:"https://www.vestibular.ita.br/instrucoes/edital_2027.pdf",rows:objectiveCounting},
  {code:"MIT1801-CALC-04",prefix:"grad-opt-",stablePrefix:"grad-opt:",source:"https://ocw.mit.edu/courses/18-01sc-single-variable-calculus-fall-2010/pages/unit-2-applications-of-differentiation/part-b-optimization-related-rates-and-newtons-method/",rows:objectiveOptimization},
  {code:"ENEM-MT-15",prefix:"enem-dep-",stablePrefix:"enem-dep:",source:"https://download.inep.gov.br/download/enem/matriz_referencia.pdf",rows:objectiveDependence},
@@ -70,7 +75,7 @@ export async function seedObjectives(pool:Pool,email:string){
   const {rows:[skill]}=await c.query("SELECT id FROM curriculum_skill WHERE code=$1",[bank.code]);
   if(!skill)throw new Error("Run curriculum seed first");
   for(const [index,row] of bank.rows.entries()){
-   const id=stable(bank.stablePrefix+row.slug),family=bank.prefix+row.slug,options=[...row.distractors];const correct=["portuguese-operational:","writing-operational:"].includes(bank.stablePrefix)?createHash("sha256").update(id).digest()[0]%4:row.purpose==="institutional_mixed"?[2,4,1,3,0,1,0,4,2,3,4,0,3,1,2][itaPortugueseDrafts.findIndex(i=>i.slug===row.slug)]:index%(options.length+1);options.splice(correct,0,row.answer);
+   const id=stable(bank.stablePrefix+row.slug),family=bank.prefix+row.slug,options=[...row.distractors];const correct=bank.stablePrefix==="fuvest2027-phase1:"?fuvestPositions.get(row.slug)!:["portuguese-operational:","writing-operational:"].includes(bank.stablePrefix)?createHash("sha256").update(id).digest()[0]%4:row.purpose==="institutional_mixed"?[2,4,1,3,0,1,0,4,2,3,4,0,3,1,2][itaPortugueseDrafts.findIndex(i=>i.slug===row.slug)]:index%(options.length+1);options.splice(correct,0,row.answer);
    if(![4,...(["simulation","institutional_mixed"].includes(row.purpose)?[5]:[])].includes(options.length)||new Set(options).size!==options.length||row.solution.length<20)throw new Error("Invalid authored item "+row.slug);
    const result=await c.query(`INSERT INTO diagnostic_item(id,skill_id,family,prompt,options,correct_index,difficulty,expected_seconds,source_url,rights,author_id,purpose,dimension,solution,academic_level,level_reason)
      VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) ON CONFLICT(id) DO NOTHING`,[id,skill.id,family,row.prompt,options,correct,row.difficulty,row.difficulty===1?60:row.difficulty===2?90:150,row.source??bank.source,rights,author.id,row.purpose,row.dimension,row.solution,row.level??"unclassified",row.levelReason??""]);

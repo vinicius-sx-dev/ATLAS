@@ -1,3 +1,4 @@
+import {fuvestSkills,fuvestProgramSource} from "./fuvest-curriculum.ts";
 // Original short labels, not transcription of institutional documents.
 // Source locators and edition uncertainties must be reviewed before publication.
 export type SeedSkill={code:string;subject:string;title:string;locator:string;prerequisites:string[]};
@@ -60,6 +61,7 @@ const cnu2024=[
  ...groups('CPNU8-RD','Redação',['Desenvolvimento do tema e argumentação','Coesão, coerência e organização','Expressão escrita e norma padrão'],()=> 'Edital, seção 7.1.2, prova de redação')
 ];
 export const sourceSets={
+  fuvest2027:{url:fuvestProgramSource,title:'Programa do Vestibular FUVEST 2027',publisher:'Fundação Universitária para o Vestibular / Universidade de São Paulo',edition:'2027 — programa e Resolução CoG 9008, Anexo II',rights:'Apenas referência por link; agrupamentos Atlas não oficiais. Revisão independente das retificações, leituras obrigatórias e cobertura antes da publicação. Segunda fase por carreira e competências específicas ainda não mapeadas.',consulted:'2026-12-20'},
   cpnu8:{url:'https://www.gov.br/gestao/pt-br/concursonacional/editais/edital_bloco8_versaoretificada-21nov2024.pdf',title:'Edital 08/2024 CPNU — Bloco 8, versão retificada',publisher:'Ministério da Gestão e da Inovação em Serviços Públicos',edition:'2024 — alterações de 09/10 e 21/11/2024',rights:'Apenas referência por link, rótulos e exercícios autorais. Concurso histórico, não edital vigente; revisão jurídica e editorial independente obrigatória antes de publicar.',consulted:'2026-12-18'},
   mit1801:{url:'https://ocw.mit.edu/courses/18-01sc-single-variable-calculus-fall-2010/',title:'18.01SC Single Variable Calculus — course outline',publisher:'Massachusetts Institute of Technology, OpenCourseWare',edition:'Fall 2010 — undergraduate independent study',rights:'Referência por link ao programa histórico; mapeamento Atlas em português e exercícios originais, sem creditação MIT ou reprodução de avaliações. Revisão independente obrigatória.',consulted:'2026-12-18'},
   enem:{url:'https://download.inep.gov.br/download/enem/matriz_referencia.pdf',title:'Matriz de referência ENEM',publisher:'INEP',edition:'Documento histórico; reconferir publicação 2026',rights:'Referência por link; rótulos originais Atlas; não redistribui prova nem documento.',consulted:'2026-12-16'},
@@ -69,6 +71,7 @@ export const sourceSets={
 } as const;
 export type SeedMatrix={key:string;objective:string;edition:string;phase:string;source:keyof typeof sourceSets;skills:SeedSkill[]};
 export const seedMatrices:SeedMatrix[]=[
+  {key:'fuvest-2027-primeira-fase',objective:'FUVEST',edition:'2027',phase:'Primeira fase — conhecimentos gerais',source:'fuvest2027',skills:fuvestSkills},
   {key:'enem-matriz-referencia-historica',objective:'ENEM',edition:'Referência histórica — revisão 2026 pendente',phase:'Prova objetiva — matriz de referência',source:'enem',skills:enem},
   {key:'ita-2027-fase1',objective:'ITA',edition:'2027 — Anexo D a verificar',phase:'Primeira fase',source:'ita',skills:[...itaMath,...itaPhysics,...itaChem,...itaEnglish]},
   {key:'ita-2027-fase2',objective:'ITA',edition:'2027 — Anexo D a verificar',phase:'Segunda fase',source:'ita',skills:[...itaMath,...itaPhysics,...itaChem,...itaPortuguese,...itaWriting]},
@@ -84,6 +87,10 @@ export const seedMatrices:SeedMatrix[]=[
 // Atlas pedagogical proposals; NOT prescribed institutional prerequisite edges.
 // An independent editor must validate them together with the draft scope.
 const required:Record<string,string[]>={
+  'FUVEST-MT-02':['FUVEST-MT-01'],'FUVEST-MT-04':['FUVEST-MT-02'],'FUVEST-MT-07':['FUVEST-MT-06'],'FUVEST-MT-09':['FUVEST-MT-08'],
+  'FUVEST-FIS-02':['FUVEST-FIS-01'],'FUVEST-FIS-06':['FUVEST-FIS-05'],'FUVEST-QUI-02':['FUVEST-QUI-01'],'FUVEST-QUI-04':['FUVEST-QUI-02'],
+  'FUVEST-BIO-02':['FUVEST-BIO-01'],'FUVEST-BIO-03':['FUVEST-BIO-02'],
+
   'CPNU8-MT-02':['CPNU8-MT-01'],'CPNU8-MT-03':['CPNU8-MT-01'],'CPNU8-MT-05':['CPNU8-MT-04'],'CPNU8-MT-06':['CPNU8-MT-01'],'CPNU8-MT-08':['CPNU8-MT-07'],'CPNU8-MT-11':['CPNU8-MT-10'],
   'MIT1801-CALC-02':['MIT1801-CALC-01'],'MIT1801-CALC-03':['MIT1801-CALC-02'],'MIT1801-CALC-04':['MIT1801-CALC-03'],'MIT1801-CALC-05':['MIT1801-CALC-04'],'MIT1801-CALC-06':['MIT1801-CALC-05'],'MIT1801-CALC-07':['MIT1801-CALC-06'],'MIT1801-CALC-08':['MIT1801-CALC-07'],'MIT1801-CALC-09':['MIT1801-CALC-08'],'MIT1801-CALC-10':['MIT1801-CALC-09'],'MIT1801-CALC-11':['MIT1801-CALC-10'],'MIT1801-CALC-12':['MIT1801-CALC-11'],'MIT1801-CALC-13':['MIT1801-CALC-12'],
   'ENEM-MT-03':['ENEM-MT-01'],'ENEM-MT-08':['ENEM-MT-07'],'ENEM-MT-12':['ENEM-MT-10'],

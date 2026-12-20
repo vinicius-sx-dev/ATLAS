@@ -319,3 +319,19 @@ A cobertura publicada e a aprovação humana continuam separadas.
 ITA-MAT-07 — contagem e probabilidade: 38 objetivas, quatro abertas
 e duas lições autorais, com referência curricular.
 1522 grupos e 51 lições candidatas, sem publicação de produção.
+
+## Continuação — lote 16 (20/12/2026)
+
+FUVEST 2027: matriz candidata de primeira fase com 81 agrupamentos Atlas
+em 12 componentes, não códigos oficiais; 80 itens originais destinados
+exclusivamente ao pool de simulação, com solução e cinco alternativas.
+A forma autoral emprega o total e tempo da edição (80/300 min), não
+reproduz questões oficiais, e a distribuição interna não é quota
+institucional. Não há ainda habilidades FUVEST com mínimo de lição e
+pools operacionais; leituras obrigatórias, segunda fase, retificações e
+revisão semântica independente permanecem pendentes.
+Inventário de 1602 grupos (1456 objetivos e 146 abertos), 51 lições,
+nove matrizes e cinco famílias candidatas; quatro políticas objetivas
+e quatro sessões ITA escritas/mistas candidatas. Zero publicação de
+produção pelos seeds. Ver [simulados](simulados.md) e
+[evidências](evidencias/continuacao-2026-12-20-lote16/).

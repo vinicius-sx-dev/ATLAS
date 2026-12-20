@@ -2,16 +2,16 @@
 
 **SHA de implementação validado anteriormente:** `b6c7726cdc1d979a04c68230cf8a3ab2d882f23c`. Branch [feat/atlas-mvp-rebuild](https://github.com/vinicius-sx-dev/ATLAS/tree/feat/atlas-mvp-rebuild), pushes progressivos confirmados por fetch remoto e igualdade de árvores Git. [Execução GitHub Actions vinculada ao SHA](https://github.com/vinicius-sx-dev/ATLAS/actions/runs/50044976398). Não existe tag de release aprovado.
 
-## Estado atualizado — implementação até b6df067
+## Estado atualizado — continuação lote 16 (20/12/2026)
 
 | ID | Estado | Evidência e pendência |
 |---|---|---|
-| C01 | REPROVADO | Quatro famílias candidatas (ENEM, ITA, MIT 18.01SC histórico, CPNU 2024 Bloco 8), proteção de escopo e lacunas no onboarding testadas; cobertura e publicação insuficientes, revisão independente de fontes/retificações pendente. |
+| C01 | REPROVADO | Cinco famílias candidatas (ENEM, ITA, MIT 18.01SC histórico, CPNU 2024 Bloco 8, FUVEST 2027), proteção de escopo e lacunas no onboarding testadas; cobertura e publicação insuficientes, revisão independente de fontes/retificações pendente. |
 | C02 | APROVADO | SMTP e scheduler real, inscrição Web Push nativa Firefox local e revogação; não alegada entrega externa. |
 | C03 | APROVADO | BKT/FSRS, DKT/AKT, diagnóstico, retificação e registry testados; sem promoção neural não calibrada. |
-| C04 | REPROVADO | DAG, provas inéditas, revisão, reforço e proficiência combinada implementados/testados; quatro sessões ITA segunda fase e duas formas objetivas completas implementadas; 12 habilidades ITA adicionais e duas de graduação/concurso com pools iniciais completos testados; faltam os demais formatos e cobertura curricular. |
+| C04 | REPROVADO | DAG, provas inéditas, revisão, reforço e proficiência combinada implementados/testados; quatro sessões ITA segunda fase e quatro formas objetivas autorais candidatas, incluindo recortes ENEM/CPNU; mínimos candidatos ENEM 7/120, ITA 8/49 e 17/55, MIT 4/13, CPNU 3/49, FUVEST 0/81; faltam os demais formatos e cobertura curricular. |
 | C05 | APROVADO | Calendário persistente, estados, mouse/toque/teclado e responsividade. |
-| C06 | REPROVADO | CMS e recursos estruturados; corpus de rascunhos insuficiente (875 objetivas, 98 abertas, 27 lições, 100 cartões, 30 recursos), metas de outros formatos e revisão independente real pendentes. |
+| C06 | REPROVADO | CMS e recursos estruturados; corpus de rascunhos insuficiente (1456 objetivas, 146 abertas, 51 lições, 100 cartões, 30 recursos), metas de outros formatos e revisão independente real pendentes. |
 | C07 | APROVADO | PDF, texto, fórmulas, duas fotos autênticas licenciadas, nota parcial e confirmação; integração local, sem validação externa. |
 | C08 | APROVADO | Rubricas e reescrita longitudinal, integração local comprovada. |
 | C09 | APROVADO | Tools reais, dados conciliados, replanejamento determinístico. |
@@ -1313,3 +1313,31 @@ integral Chromium em lote 14, sem nova execução neste lote de acervo.
 Aceite histórico 7/10; C01/C04/C06 ainda sem aprovação. O volume
 candidato não é acervo publicado e continuam faltando cobertura,
 formatos institucionais e revisão independente real.
+
+### Continuação — lote 16 (20/12/2026)
+
+Lote 15 confirmado em `609860a515acf37f7ef3590513a77b66c992e179`,
+CI 50646073740 concluído com sucesso. Nova família candidata FUVEST 2027:
+matriz 81 agrupamentos autorais em 12 componentes, 80 questões originais
+com solução, política versionada de 80 itens / 300 minutos / cinco
+alternativas, quotas exclusivamente editoriais Atlas. Fonte oficial,
+limites de escopo e pendências de retificações/leituras em
+[simulados](simulados.md). Nove matrizes candidatas, cinco famílias,
+quatro formas objetivas candidatas e quatro sessões ITA escritas/mistas.
+Pré-auditoria do inventário: 1602 grupos, 51 lições; zero duplicatas exatas,
+variantes numéricas sinalizadas e colisões de pools; 103 candidatos
+militares avançados, 168 graduação e 171 concurso. Não é revisão
+semântica ou publicação. FUVEST 0/81 com mínimo candidato, ainda sem
+lições/pools operacionais.
+
+TypeScript aprovado; PostgreSQL 17.5: 46 migrações, replay zero; seed
+integrado 1/1, Node 49/51 (dois testes condicionais), Chromium 1/1 na
+nova forma com retomada desktop/mobile, 78 em branco e resultado em
+12 disciplinas. A publicação sem itens revisados falhou; duração e
+opções erradas rejeitadas pelo banco; todas as publicações ocorreram
+somente no banco de testes descartável. Sem nova execução integral do
+browser neste lote. [Evidências](evidencias/continuacao-2026-12-20-lote16/).
+
+Aceite permanece 7/10; C01, C04 e C06 não aprovados. A cobertura,
+formatos institucionais e revisão humana independente continuam
+pendentes. Nenhum release ou conteúdo foi publicado em produção.
