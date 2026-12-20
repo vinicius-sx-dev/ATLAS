@@ -1,3 +1,5 @@
+import {objectiveOptimization} from "./objetivas-calculo-otimizacao.ts";
+import {optimizationContent} from "./calculo-otimizacao.ts";
 import {objectiveDependence} from "./objetivas-enem-dependencia.ts";
 import {dependenceContent} from "./enem-dependencia.ts";
 import {objectiveGraphs} from "./objetivas-enem-graficos.ts";
@@ -26,6 +28,7 @@ import {seedMatrices} from "./curriculum.ts";
 
 test("extended calculus, CPNU and ITA packs have complete independent assessment pools and referenced lessons",()=>{
  const packs=[
+  {skill:"MIT1801-CALC-04",level:"higher_education",rows:objectiveOptimization,materials:optimizationContent},
   {skill:"ENEM-MT-15",level:undefined,rows:objectiveDependence,materials:dependenceContent},
   {skill:"ENEM-MT-20",level:undefined,rows:objectiveGraphs,materials:graphContent},
   {skill:"ENEM-MT-21",level:undefined,rows:objectiveModeling,materials:modelingContent},

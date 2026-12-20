@@ -26,7 +26,9 @@ import {objectiveCpnuMeasures} from "./seeds/objetivas-cpnu-medidas.ts";
 import {objectiveApproximation} from "./seeds/objetivas-calculo-aproximacao.ts";
 import {objectiveCpnuProportions} from "./seeds/objetivas-cpnu-proporcoes.ts";
 import {objectiveDependence} from "./seeds/objetivas-enem-dependencia.ts";
+import {objectiveOptimization} from "./seeds/objetivas-calculo-otimizacao.ts";
 const banks=[
+ {code:"MIT1801-CALC-04",prefix:"grad-opt-",stablePrefix:"grad-opt:",source:"https://ocw.mit.edu/courses/18-01sc-single-variable-calculus-fall-2010/pages/unit-2-applications-of-differentiation/part-b-optimization-related-rates-and-newtons-method/",rows:objectiveOptimization},
  {code:"ENEM-MT-15",prefix:"enem-dep-",stablePrefix:"enem-dep:",source:"https://download.inep.gov.br/download/enem/matriz_referencia.pdf",rows:objectiveDependence},
  ...[...new Set(cpnuAfternoonDrafts.map(r=>r.skill))].map(code=>({code,prefix:"cpnu-tarde-",stablePrefix:"cpnu2024-tarde:",source:cpnuAfternoonSource,rows:cpnuAfternoonDrafts.filter(r=>r.skill===code)})),
  {code:"MIT1801-CALC-03",prefix:"grad-approx-obj-",stablePrefix:"grad-approx:",source:"https://ocw.mit.edu/courses/18-01sc-single-variable-calculus-fall-2010/",rows:objectiveApproximation},

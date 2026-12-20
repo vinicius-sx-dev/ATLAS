@@ -298,3 +298,10 @@ lições e quatro abertas autorais, com rubricas e referência. Total
 ENEM-MT-15 — dependência de grandezas: 38 objetivas, quatro abertas,
 duas lições. Completa a cadeia candidata de ENEM-MT-16.
 1438 grupos e 47 lições candidatas, sem publicação produtiva.
+
+## Continuação — lote 13 (20/12/2026)
+
+MIT1801-CALC-04 — otimização, taxas relacionadas e Newton:
+38 objetivas, quatro abertas, duas lições; 168 questões de graduação
+candidatas no total, quatro habilidades com mínimo candidato.
+1480 grupos e 49 lições candidatas; sem publicação de produção.

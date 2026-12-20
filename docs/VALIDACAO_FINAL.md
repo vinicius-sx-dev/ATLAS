@@ -1257,3 +1257,19 @@ PostgreSQL 17.5, schema atualizado e replay zero, seed 1/1; Node
 [evidências](evidencias/continuacao-2026-12-20-lote12/).
 Não houve publicação produtiva nem nova aprovação dos critérios
 C01/C04/C06. O gate exige revisão real e cobertura integral.
+
+### Continuação — lote 13 (20/12/2026)
+
+Lote 12 confirmado em `15943506a1c02cd3181e67439e662e41d3368140`,
+árvore idêntica à local. MIT1801-CALC-04, otimização, taxas relacionadas
+e Newton: 38 objetivas, quatro abertas e duas lições originais.
+Fonte histórica de graduação consultada: [MIT 18.01SC, unidade 2B](https://ocw.mit.edu/courses/18-01sc-single-variable-calculus-fall-2010/pages/unit-2-applications-of-differentiation/part-b-optimization-related-rates-and-newtons-method/).
+Total 1480 grupos candidatos (1338 objetivos, 142 abertos),
+49 lições; graduação 168 questões candidatas, quatro de 13 habilidades
+com mínimo e cadeia completos na auditoria de rascunhos. A retirada
+temporária de item de retenção de CALC-03 bloqueia CALC-03 e CALC-04.
+PostgreSQL 17.5, 45 migrações/replay zero, seed 1/1; Node 46/48,
+zero falhas, dois condicionais; TypeScript aprovado.
+[evidências](evidencias/continuacao-2026-12-20-lote13/).
+Nenhuma publicação produtiva. C01/C04/C06 não aprovados:
+cobertura, formatos e revisão independente permanecem pendentes.
