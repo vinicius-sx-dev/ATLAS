@@ -1,3 +1,4 @@
+import {objectiveNumericRepresentation,numericRepresentationSource} from "./seeds/enem-representacoes-numericas.ts";
 import {imePhase1Drafts} from "./seeds/objetivas-ime-fase1.ts";
 import {imeAtiva2027Source} from "./seeds/ime-curriculum.ts";
 import {objectiveSpatialGeometry,spatialGeometrySource} from "./seeds/ita-geometria-espacial.ts";
@@ -49,6 +50,7 @@ import {objectiveCounting} from "./seeds/objetivas-contagem-ita.ts";
 const fuvestPositions=new Map([...fuvestPhase1Drafts].sort((a,b)=>createHash("sha256").update("fuvest-key:"+a.slug).digest("hex").localeCompare(createHash("sha256").update("fuvest-key:"+b.slug).digest("hex"))).map((r,i)=>[r.slug,i%5]));
 const imePositions=new Map([...imePhase1Drafts].sort((a,b)=>createHash("sha256").update("ime-key:"+a.slug).digest("hex").localeCompare(createHash("sha256").update("ime-key:"+b.slug).digest("hex"))).map((r,i)=>[r.slug,i%5]));
 const banks=[
+ {code:"ENEM-MT-01",prefix:"enem-numrep-obj-",stablePrefix:"enem-numrep:",source:numericRepresentationSource,rows:objectiveNumericRepresentation},
  ...[...new Set(imePhase1Drafts.map(r=>r.skill))].map(code=>({code,prefix:"ime-phase1-",stablePrefix:"ime2027-phase1:",source:imeAtiva2027Source,rows:imePhase1Drafts.filter(r=>r.skill===code)})),
  {code:"ITA-MAT-11",prefix:"ita-spatial-obj-",stablePrefix:"ita-spatial:",source:spatialGeometrySource,rows:objectiveSpatialGeometry},
  {code:"ITA-MAT-10",prefix:"ita-analytic-obj-",stablePrefix:"ita-analytic:",source:analyticGeometrySource,rows:objectiveAnalyticGeometry},
