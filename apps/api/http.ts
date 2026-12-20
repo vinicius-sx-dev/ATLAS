@@ -395,7 +395,7 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
       }
       if(request.method==="GET" && url.pathname==="/api/v1/editorial/diagnostic") {
         const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);
-        json(response,200,await diagnosticItems(pool,actor,catalogPage(url)));return;
+        json(response,200,await diagnosticItems(pool,actor,{...catalogPage(url),skillCode:url.searchParams.get("skillCode")?.trim(),state:url.searchParams.get("state")??undefined,purpose:url.searchParams.get("purpose")??undefined}));return;
       }
       if(request.method==="GET"&&url.pathname==="/api/v1/planner"){
         const actor=await findSession(pool,token);if(!actor)throw new HttpError(401);

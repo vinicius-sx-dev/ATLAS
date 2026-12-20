@@ -42,3 +42,12 @@ A lista de matrizes no CMS permite abrir as lacunas de lição/pools por habilid
 O relatório é estrutural: URLs e direitos registrados não são uma verificação humana da fonte.
 Não expõe enunciados ou chaves. `content:validate` continua exclusivamente sobre o corpus
 publicado e revisado; a opção de rascunhos é incompatível com validação de release.
+
+### Revisão objetiva dirigida por habilidade
+
+Em Banco de avaliação, filtre código exato da habilidade, estado e finalidade
+em conjunto com a busca textual. O painel de lacunas aponta para a fila
+pendente dessa habilidade. A página é paginada, e publicar ou retirar um
+item recarrega a fila. Não existe aprovação em lote: cada questão exige
+decisão de uma conta revisora distinta da autora. Os filtros não alteram
+a seleção de itens dos alunos ou a auditoria de release.

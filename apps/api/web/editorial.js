@@ -129,7 +129,10 @@ async function refreshCoverage() {
     summary.textContent=m.objective+" · "+m.edition+" · "+m.phase+": "+m.withMinimum+"/"+m.total+" habilidades com pools e lição mínimos";
     const closure=node("p",m.prerequisiteGraphVerified?m.withPrerequisiteClosure+"/"+m.total+" habilidades com mínimo candidato também em todos os pré-requisitos (não é domínio do aluno).":"Grafo de pré-requisitos não verificável; corrija a matriz antes de estimar a continuidade.");
     const deficitLabels={lesson:"lição",diagnostic:"diagnóstico",practice:"prática",module_check:"verificação de módulo",proficiency:"proficiência",retention:"retenção",independent_reasoning:"raciocínio independente"};
-    gaps.replaceChildren(...m.skills.filter(s=>s.deficits.length||s.blockedBy?.length).map(s=>node("li",s.code+" — "+s.title+": "+[s.deficits.length?"Falta: "+s.deficits.map(d=>deficitLabels[d]??d).join(", "):"Mínimo local disponível",s.blockedBy?.length?"Pré-requisitos sem mínimo: "+s.blockedBy.join(", "):""].filter(Boolean).join(". "))));
+    gaps.replaceChildren(...m.skills.filter(s=>s.deficits.length||s.blockedBy?.length).map(s=>{
+      const row=node("li",s.code+" — "+s.title+": "+[s.deficits.length?"Falta: "+s.deficits.map(d=>deficitLabels[d]??d).join(", "):"Mínimo local disponível",s.blockedBy?.length?"Pré-requisitos sem mínimo: "+s.blockedBy.join(", "):""].filter(Boolean).join(". "));
+      const link=node("a","Revisar objetivas de "+s.code);link.href="/editorial/diagnostico?"+new URLSearchParams({skillCode:s.code});row.append(document.createTextNode(" · "),link);return row;
+    }));
     details.append(summary,closure,gaps);item.append(details);return item;
   }));
   const f=byId("corpus-review"),allowed=["reviewer","admin"].includes(actor?.role)&&audit.eligibleForReview;

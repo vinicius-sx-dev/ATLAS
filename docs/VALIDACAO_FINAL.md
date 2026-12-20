@@ -1165,3 +1165,21 @@ check TypeScript e teste adicional das figuras 2/2 em execução separada.
 [evidências](evidencias/continuacao-2026-12-19-lote07/).
 Não houve publicação real; C01/C04/C06 e teste editorial independente
 continuam pendentes.
+
+### Continuação — lote 08 (19/12/2026)
+
+Lote 07 confirmado em `35244cc48d20d0ecc8899f1263b77d2a22fc4d57`,
+árvore local igual à remota. CI lote 06 (50556596603) success.
+Banco objetivo ganha filtros combináveis por código exato da habilidade,
+finalidade e estado editorial, paginação e acesso contextual a partir
+das lacunas do painel. Filtros parametrizados no backend, inválidos
+retornam 400 e estudante recebe 403; autoria e revisão individual
+preservadas (sem publicação em lote). Rascunhos e retirados continuam
+distintos. PostgreSQL 17.5: Node 44/46 (zero falhas, dois condicionais);
+TypeScript aprovado. Chromium real 3/3: diagnóstico editorial, CMS
+editorial e acessibilidade automatizada WCAG desktop/320 px, sem
+overflow/violações detectadas nas rotas testadas. Esses testes não
+substituem revisão de mérito por humanos.
+[evidências](evidencias/continuacao-2026-12-19-lote08/).
+Aceite histórico permanece 7/10, C01/C04/C06 pendentes de cobertura
+e revisão independentes. Nenhum conteúdo de produção publicado.

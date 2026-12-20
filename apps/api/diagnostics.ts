@@ -4,10 +4,20 @@ import {validateQuestionLevel} from "./question-level.ts";
 import {EditorialDenied} from './editorial.ts';
 export class DiagnosticConflict extends Error {}
 type Actor = {id:string;role:string};
-export async function diagnosticItems(pool:Pool,actor:Actor,page={offset:0,limit:100,query:""}) {
+export const objectiveReviewStates=["all","pending","published","retired"] as const;
+export const objectiveReviewPurposes=["all","diagnostic","practice","module_check","proficiency","retention","simulation","institutional_mixed"] as const;
+type ObjectivePage={offset:number;limit:number;query:string;skillCode?:string;state?:string;purpose?:string};
+export async function diagnosticItems(pool:Pool,actor:Actor,page:ObjectivePage={offset:0,limit:100,query:""}) {
   if (!['editor','reviewer','admin'].includes(actor.role)) throw new EditorialDenied();
-  const {rows}=await pool.query(`SELECT d.*,s.title AS skill,r.retired_at,r.reason AS retirement_reason FROM diagnostic_item d JOIN curriculum_skill s ON s.id=d.skill_id LEFT JOIN objective_item_retirement r ON r.item_id=d.id
-    WHERE ($1::text<>'editor' OR d.author_id=$2) AND ($3='' OR strpos(lower(concat_ws(' ',d.prompt,d.family,s.title,d.purpose)),lower($3))>0) ORDER BY d.published_at NULLS FIRST,d.id LIMIT $4 OFFSET $5`,[actor.role,actor.id,page.query,page.limit+1,page.offset]);
+  const skillCode=page.skillCode??"",state=page.state??"all",purpose=page.purpose??"all";
+  if(skillCode.length>160||!objectiveReviewStates.some(v=>v===state)||!objectiveReviewPurposes.some(v=>v===purpose))throw new RangeError("INVALID_OBJECTIVE_FILTER");
+  const {rows}=await pool.query(`SELECT d.*,s.title AS skill,s.code AS skill_code,r.retired_at,r.reason AS retirement_reason FROM diagnostic_item d JOIN curriculum_skill s ON s.id=d.skill_id LEFT JOIN objective_item_retirement r ON r.item_id=d.id
+    WHERE ($1::text<>'editor' OR d.author_id=$2)
+    AND ($3='' OR strpos(lower(concat_ws(' ',d.prompt,d.family,s.title,s.code,d.purpose)),lower($3))>0)
+    AND ($6='' OR lower(s.code)=lower($6))
+    AND ($7='all' OR $7='pending' AND d.published_at IS NULL AND r.retired_at IS NULL OR $7='published' AND d.published_at IS NOT NULL AND r.retired_at IS NULL OR $7='retired' AND r.retired_at IS NOT NULL)
+    AND ($8='all' OR d.purpose=$8)
+    ORDER BY d.published_at NULLS FIRST,d.id LIMIT $4 OFFSET $5`,[actor.role,actor.id,page.query,page.limit+1,page.offset,skillCode,state,purpose]);
   return {items:rows.slice(0,page.limit),hasMore:rows.length>page.limit,offset:page.offset};
 }
 export async function draftDiagnosticItem(pool:Pool,actor:Actor,input:{skill:string;family:string;prompt:string;options:string[];correct:number;difficulty:number;seconds:number;source:string;rights:string;solution:string;purpose?:string;dimension?:string;level?:string;levelReason?:string}) {

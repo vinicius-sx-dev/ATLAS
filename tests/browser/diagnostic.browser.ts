@@ -51,11 +51,16 @@ test('diagnostic editorial review, scope, mobile/desktop response divergence, mi
    const row=(await pool.query('SELECT id FROM diagnostic_item WHERE skill_id=$1',[skill])).rows[0];
    const denied=await editor.context().request.post(new URL('/api/v1/editorial/diagnostic',publicUrl).href,{headers:{origin:publicUrl.origin},form:{operation:'publish',id:row.id}});
    assert.equal(denied.status(),403);
-   await reviewer.goto(new URL('/editorial/diagnostico',publicUrl).href);
+   await reviewer.goto(new URL('/editorial/diagnostico?skillCode='+skill,publicUrl).href);
+   assert.equal(await reviewer.getByLabel('Estado editorial').inputValue(),'pending');
+   assert.equal(await reviewer.getByLabel('Código exato da habilidade').inputValue(),skill);
    await reviewer.getByLabel('Buscar itens').fill('anchor-'+key);
    await reviewer.getByRole('button',{name:'Buscar',exact:true}).click();
    await reviewer.getByText('Âncora teste',{exact:true}).waitFor();
    await reviewer.locator('#items article').filter({hasText:'anchor-'+key}).getByRole('button',{name:'Publicar após revisão'}).click();
+   await reviewer.getByText('Nenhum item',{exact:true}).waitFor();
+   await reviewer.getByLabel('Estado editorial').selectOption('published');
+   await reviewer.getByRole('button',{name:'Buscar',exact:true}).click();
    await reviewer.getByText('Publicado',{exact:true}).waitFor();
    // Other reviewed test questions: equal duration, different difficulty, and outside scope.
    for(const [target,difficulty,prompt] of [[skill,1,'Fundamento teste'],[skill,3,'Transferência teste'],[other,2,'Fora teste']] as const){
@@ -68,6 +73,15 @@ test('diagnostic editorial review, scope, mobile/desktop response divergence, mi
    const nextPage=await (await reviewer.context().request.get(paged.href)).json();
    assert.equal(nextPage.items.length,1);assert.notEqual(firstPage.items[0].id,nextPage.items[0].id);
    paged.searchParams.set('limit','201');assert.equal((await reviewer.context().request.get(paged.href)).status(),400);
+   const filters=new URL('/api/v1/editorial/diagnostic',publicUrl);
+   filters.searchParams.set('skillCode',skill);filters.searchParams.set('state','published');filters.searchParams.set('purpose','diagnostic');
+   const selected=await (await reviewer.context().request.get(filters.href)).json();
+   assert.equal(selected.items.length,3);assert.ok(selected.items.every((item:{skill_code:string;purpose:string})=>item.skill_code===skill&&item.purpose==='diagnostic'));
+   assert.equal((await first.context().request.get(filters.href)).status(),403);
+   filters.searchParams.set('purpose','practice');assert.equal((await (await reviewer.context().request.get(filters.href)).json()).items.length,0);
+   filters.searchParams.set('state','invalid');assert.equal((await reviewer.context().request.get(filters.href)).status(),400);
+   await reviewer.getByLabel('Estado editorial').selectOption('all');
+   await reviewer.getByLabel('Código exato da habilidade').fill('');
    await reviewer.getByLabel('Buscar itens').fill('Transferência teste');
    await reviewer.getByRole('button',{name:'Buscar',exact:true}).click();
    await reviewer.getByText('Transferência teste',{exact:true}).waitFor();
