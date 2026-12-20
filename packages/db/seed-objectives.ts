@@ -1,3 +1,4 @@
+import {objectiveAlgebraArgument,algebraArgumentSource} from "./seeds/enem-argumentacao-algebrica.ts";
 import {objectiveVariationDecision,variationDecisionSource} from "./seeds/enem-decisoes-variacao.ts";
 import {objectiveVariation} from "./seeds/objetivas-enem-variacao.ts";
 import {objectiveSystems} from "./seeds/objetivas-sistemas-ita.ts";
@@ -36,6 +37,7 @@ import {objectiveCounting} from "./seeds/objetivas-contagem-ita.ts";
 // Balance answer positions across the complete FUVEST form, without a subject-local pattern.
 const fuvestPositions=new Map([...fuvestPhase1Drafts].sort((a,b)=>createHash("sha256").update("fuvest-key:"+a.slug).digest("hex").localeCompare(createHash("sha256").update("fuvest-key:"+b.slug).digest("hex"))).map((r,i)=>[r.slug,i%5]));
 const banks=[
+ {code:"ENEM-MT-22",prefix:"enem-algarg-obj-",stablePrefix:"enem-algarg:",source:algebraArgumentSource,rows:objectiveAlgebraArgument},
  {code:"ENEM-MT-18",prefix:"enem-vardec-obj-",stablePrefix:"enem-vardec:",source:variationDecisionSource,rows:objectiveVariationDecision},
  {code:"ENEM-MT-17",prefix:"enem-vararg-obj-",stablePrefix:"enem-vararg:",source:"https://download.inep.gov.br/download/enem/matriz_referencia.pdf",rows:objectiveVariation},
  {code:"ITA-MAT-08",prefix:"ita-systems-",stablePrefix:"ita-systems:",source:"https://www.vestibular.ita.br/instrucoes/edital_2027.pdf",rows:objectiveSystems},
