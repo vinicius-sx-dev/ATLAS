@@ -313,3 +313,9 @@ continuidade, depois dependentes impactados, quantidade de tipos
 de lacuna e código. Não é estimativa de horas, nem indica que
 um conjunto de reparos tenha ganho igual à soma dos individuais.
 A cobertura publicada e a aprovação humana continuam separadas.
+
+## Continuação — lote 15 (20/12/2026)
+
+ITA-MAT-07 — contagem e probabilidade: 38 objetivas, quatro abertas
+e duas lições autorais, com referência curricular.
+1522 grupos e 51 lições candidatas, sem publicação de produção.

@@ -1,3 +1,5 @@
+import {objectiveCounting} from "./objetivas-contagem-ita.ts";
+import {countingContent} from "./contagem-ita.ts";
 import {objectiveOptimization} from "./objetivas-calculo-otimizacao.ts";
 import {optimizationContent} from "./calculo-otimizacao.ts";
 import {objectiveDependence} from "./objetivas-enem-dependencia.ts";
@@ -28,6 +30,7 @@ import {seedMatrices} from "./curriculum.ts";
 
 test("extended calculus, CPNU and ITA packs have complete independent assessment pools and referenced lessons",()=>{
  const packs=[
+  {skill:"ITA-MAT-07",level:undefined,rows:objectiveCounting,materials:countingContent},
   {skill:"MIT1801-CALC-04",level:"higher_education",rows:objectiveOptimization,materials:optimizationContent},
   {skill:"ENEM-MT-15",level:undefined,rows:objectiveDependence,materials:dependenceContent},
   {skill:"ENEM-MT-20",level:undefined,rows:objectiveGraphs,materials:graphContent},

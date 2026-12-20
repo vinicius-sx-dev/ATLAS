@@ -1294,3 +1294,22 @@ não habilitado localmente. Testes do CMS e WCAG automatizada
 aprovados nos cenários desktop e mobile. Não se alterou elegibilidade
 real, aprovação editorial ou seleção de itens.
 [evidências](evidencias/continuacao-2026-12-20-lote14/).
+
+### Continuação — lote 15 (20/12/2026)
+
+Lote 14 confirmado em `22c0f46ea791fe26e7a3ce31233085a6cdc5c542`,
+árvore idêntica à local. CI lotes 12 (50645223374) e 13
+(50645432186) concluídos com sucesso.
+ITA-MAT-07, contagem e probabilidade: 38 objetivas, quatro abertas e
+duas lições candidatas, 1522 grupos no inventário (1376 objetivos,
+146 abertos) e 51 lições. ITA primeira fase 8/49 e segunda fase
+17/55 com mínimo candidato. Teste da auditoria real em banco
+descartável confirmou pools por finalidade e quatro famílias
+discursivas independentes. Sem publicação de produção.
+PostgreSQL 17.5: 45 migrações, replay zero, seed 1/1; Node 47/49,
+zero falhas, dois condicionais; TypeScript aprovado. Última suíte
+integral Chromium em lote 14, sem nova execução neste lote de acervo.
+[evidências](evidencias/continuacao-2026-12-20-lote15/).
+Aceite histórico 7/10; C01/C04/C06 ainda sem aprovação. O volume
+candidato não é acervo publicado e continuam faltando cobertura,
+formatos institucionais e revisão independente real.
