@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 340" role="img" aria-labelledby="titulo descricao">
+ <title id="titulo">Mesmos valores em duas escalas verticais</title><desc id="descricao">Dois gráficos de barras mostram A=95 e B=100. À esquerda a escala vai de 0 a 110; à direita começa em 90 e vai a 110. A diferença numérica sempre é 5.</desc>
+ <rect width="700" height="340" fill="white"/>
+ <g fill="#222" font-family="sans-serif" font-size="17" text-anchor="middle"><text x="190" y="25">Eixo completo: 0 a 110</text><text x="510" y="25">Eixo truncado: 90 a 110</text></g>
+ <g stroke="#ddd"><path d="M70 65H310 M70 165H310 M70 265H310 M390 45H630 M390 155H630 M390 210H630 M390 265H630"/></g>
+ <g stroke="#222" stroke-width="2" fill="none"><path d="M70 45V265H310 M390 45V265H630"/></g>
+ <!-- escala esquerda de 2 px/unidade: 95 -> y75, 100 -> y65. direita 11 px/unidade: 95 -> y210, 100 -> y155. -->
+ <g fill="#075caa"><rect x="110" y="75" width="58" height="190"/><rect x="210" y="65" width="58" height="200"/><rect x="430" y="210" width="58" height="55"/><rect x="530" y="155" width="58" height="110"/></g>
+ <g fill="#222" font-family="sans-serif" font-size="14" text-anchor="end"><text x="60" y="269">0</text><text x="60" y="169">50</text><text x="60" y="69">100</text><text x="380" y="269">90</text><text x="380" y="214">95</text><text x="380" y="159">100</text><text x="380" y="49">110</text></g>
+ <g fill="#222" font-family="sans-serif" font-size="14" text-anchor="middle"><text x="139" y="68">95</text><text x="239" y="58">100</text><text x="459" y="203">95</text><text x="559" y="148">100</text><text x="139" y="285">A</text><text x="239" y="285">B</text><text x="459" y="285">A</text><text x="559" y="285">B</text><text x="350" y="320">A diferença continua sendo 5 unidades em ambos.</text></g>
+</svg>

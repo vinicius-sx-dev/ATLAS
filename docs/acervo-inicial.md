@@ -265,3 +265,10 @@ O painel editorial diferencia acervo mínimo local e acervo mínimo em
 toda a cadeia de pré-requisitos da mesma versão. Um grafo inválido não
 recebe estimativa positiva de continuidade. O painel não mede domínio
 do aluno, nem publica rascunhos ou certifica equivalência pedagógica.
+
+## Continuação — lote 07 (19/12/2026)
+
+`ENEM-MT-20` — gráficos cartesianos: 38 objetivas, quatro abertas,
+duas lições e duas figuras originais vinculadas. Completa o mínimo
+candidato local que faltava à cadeia de ENEM-MT-21. Total 1267 grupos
+e 41 lições candidatas; revisão independente obrigatória.

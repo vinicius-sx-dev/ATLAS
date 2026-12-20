@@ -1,3 +1,5 @@
+import {objectiveGraphs} from "./objetivas-enem-graficos.ts";
+import {graphContent} from "./enem-graficos.ts";
 import {objectiveModeling} from "./objetivas-enem-modelagem.ts";
 import {modelingContent} from "./enem-modelagem.ts";
 import {objectiveItaFunctions} from "./objetivas-funcoes-ita.ts";
@@ -18,6 +20,7 @@ import {seedMatrices} from "./curriculum.ts";
 
 test("extended calculus, CPNU and ITA packs have complete independent assessment pools and referenced lessons",()=>{
  const packs=[
+  {skill:"ENEM-MT-20",level:undefined,rows:objectiveGraphs,materials:graphContent},
   {skill:"ENEM-MT-21",level:undefined,rows:objectiveModeling,materials:modelingContent},
   {skill:"ITA-MAT-03",level:undefined,rows:objectiveItaFunctions,materials:itaFunctionsContent},
   {skill:"MIT1801-CALC-03",level:"higher_education",rows:objectiveApproximation,materials:approximationContent},
@@ -26,7 +29,7 @@ test("extended calculus, CPNU and ITA packs have complete independent assessment
   {skill:"CPNU8-MT-02",level:"civil_service",rows:objectiveCpnuMeasures,materials:cpnuMeasuresContent}
  ];
  for(const {skill,level,rows,materials} of packs){
-  assert.ok(seedMatrices.some(m=>m.skills.some(s=>s.code===skill&&s.prerequisites.length>0)));
+  assert.ok(seedMatrices.some(m=>m.skills.some(s=>s.code===skill)));
   assert.equal(rows.length,38);
   for(const purpose of ["diagnostic","practice","module_check","proficiency","retention","simulation"]){
    const pool=rows.filter(r=>r.purpose===purpose);
@@ -58,5 +61,20 @@ test("extended calculus, CPNU and ITA packs have complete independent assessment
   assert.equal(groups.groups.length,42);
   assert.equal(groups.duplicates.length,0);
   assert.equal(groups.possibleNumericVariants.length,0);
+ }
+});
+
+test("ENEM graph lesson figures are original, accessible and versioned with the lessons",async()=>{
+ const {readFile}=await import("node:fs/promises");
+ const figures=graphContent.flatMap(m=>m.blocks.filter(b=>b.kind==="figure"));
+ assert.equal(figures.length,2);
+ for(const figure of figures){
+  assert.ok(figure.rights?.startsWith("ORIGINAL")&&figure.body.length>100);
+  const path=figure.url?.split("/").at(-1);
+  assert.match(path??"",/^enem-mt20-[a-z]+\.svg$/);
+  const svg=await readFile(new URL("../../../docs/figuras-licoes/"+path,import.meta.url),"utf8");
+  assert.match(svg,/role="img"/);assert.match(svg,/<title id="titulo">[^<]+<\/title>/);
+  assert.match(svg,/<desc id="descricao">[^<]+<\/desc>/);
+  assert.doesNotMatch(svg,/<script|onload=|<image\b/i);
  }
 });

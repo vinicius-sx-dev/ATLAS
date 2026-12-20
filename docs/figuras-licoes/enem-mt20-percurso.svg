@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-labelledby="titulo descricao">
+ <title id="titulo">Distância acumulada em uma caminhada</title><desc id="descricao">Segmentos ligam os pares (0,0), (2,6), (4,6) e (6,10), em horas e quilômetros. Trecho horizontal entre 2 e 4 horas.</desc>
+ <rect width="640" height="360" fill="#fff"/>
+ <g stroke="#ddd" stroke-width="1"><path d="M80 260H600 M80 220H600 M80 180H600 M80 140H600 M80 100H600 M80 60H600 M160 60V300 M240 60V300 M320 60V300 M400 60V300 M480 60V300 M560 60V300"/></g>
+ <path d="M80 55V300H600" stroke="#222" fill="none" stroke-width="2"/>
+ <g fill="#222" font-family="sans-serif" font-size="14" text-anchor="end"><text x="69" y="305">0</text><text x="69" y="265">2</text><text x="69" y="225">4</text><text x="69" y="185">6</text><text x="69" y="145">8</text><text x="69" y="105">10</text><text x="69" y="65">12</text></g>
+ <g fill="#222" font-family="sans-serif" font-size="14" text-anchor="middle"><text x="80" y="320">0</text><text x="160" y="320">1</text><text x="240" y="320">2</text><text x="320" y="320">3</text><text x="400" y="320">4</text><text x="480" y="320">5</text><text x="560" y="320">6</text><text x="340" y="345">Tempo (h)</text><text x="230" y="28" font-size="17">Distância acumulada (km)</text></g>
+ <path d="M80 300L240 180H400L560 100" fill="none" stroke="#075caa" stroke-width="4" stroke-linejoin="round"/>
+ <g fill="#075caa"><circle cx="80" cy="300" r="5"/><circle cx="240" cy="180" r="5"/><circle cx="400" cy="180" r="5"/><circle cx="560" cy="100" r="5"/></g>
+ <g fill="#075caa" font-family="sans-serif" font-size="14"><text x="150" y="230">3 km/h</text><text x="300" y="169">parada</text><text x="460" y="125">2 km/h</text></g>
+</svg>

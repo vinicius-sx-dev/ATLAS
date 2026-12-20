@@ -1147,3 +1147,21 @@ replay zero, seed 1/1; Node 43/45, zero falhas, dois condicionais;
 Chromium real 158.0.8127.0 teste editorial 1/1 (incluindo 390 e 320 px).
 [evidências](evidencias/continuacao-2026-12-19-lote06/).
 C01/C04/C06 continuam reprovados: cobertura integral e revisão real pendentes.
+
+### Continuação — lote 07 (19/12/2026)
+
+Lote 06 confirmado no remoto em `715f26a3ba6c8a8e514da512aeb582f92729a50d`,
+árvore idêntica à local. ENEM-MT-20 (leitura de gráficos cartesianos) recebe
+38 objetivas, quatro abertas e duas lições com duas figuras vetoriais
+originais, acessíveis por descrição textual e link versionado. As questões
+descrevem coordenadas e escalas em texto; não há novo renderizador de
+gráficos interativos no ambiente de avaliação. O total candidato passa a
+1267 grupos (1141 objetivos, 126 abertos), 41 lições. ENEM 6/120 com mínimo
+candidato. ENEM-MT-21 perde o bloqueio de pré-requisito candidato; em fixture
+a troca temporária de um item de retenção para simulação reduz em duas
+unidades a continuidade candidata e recoloca o bloqueio, revertido no fim.
+PostgreSQL 17.5: seed 1/1, Node 43/45 (zero falhas, dois condicionais);
+check TypeScript e teste adicional das figuras 2/2 em execução separada.
+[evidências](evidencias/continuacao-2026-12-19-lote07/).
+Não houve publicação real; C01/C04/C06 e teste editorial independente
+continuam pendentes.
