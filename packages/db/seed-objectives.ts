@@ -1,3 +1,4 @@
+import {objectiveSpatialOrientation,spatialOrientationSource} from "./seeds/enem-orientacao-espacial.ts";
 import {objectiveNumericDecision,numericDecisionSource} from "./seeds/enem-decisoes-numericas.ts";
 import {objectiveNumericValidation,numericValidationSource} from "./seeds/enem-validacao-numerica.ts";
 import {objectiveCountingPattern,countingPatternSource} from "./seeds/enem-padroes-contagem.ts";
@@ -54,6 +55,7 @@ import {objectiveCounting} from "./seeds/objetivas-contagem-ita.ts";
 const fuvestPositions=new Map([...fuvestPhase1Drafts].sort((a,b)=>createHash("sha256").update("fuvest-key:"+a.slug).digest("hex").localeCompare(createHash("sha256").update("fuvest-key:"+b.slug).digest("hex"))).map((r,i)=>[r.slug,i%5]));
 const imePositions=new Map([...imePhase1Drafts].sort((a,b)=>createHash("sha256").update("ime-key:"+a.slug).digest("hex").localeCompare(createHash("sha256").update("ime-key:"+b.slug).digest("hex"))).map((r,i)=>[r.slug,i%5]));
 const banks=[
+ {code:"ENEM-MT-06",prefix:"enem-orientation-obj-",stablePrefix:"enem-orientation:",source:spatialOrientationSource,rows:objectiveSpatialOrientation},
  {code:"ENEM-MT-05",prefix:"enem-numdec-obj-",stablePrefix:"enem-numdec:",source:numericDecisionSource,rows:objectiveNumericDecision},
  {code:"ENEM-MT-04",prefix:"enem-numcheck-obj-",stablePrefix:"enem-numcheck:",source:numericValidationSource,rows:objectiveNumericValidation},
  {code:"ENEM-MT-02",prefix:"enem-countpat-obj-",stablePrefix:"enem-countpat:",source:countingPatternSource,rows:objectiveCountingPattern},
