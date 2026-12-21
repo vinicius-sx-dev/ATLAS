@@ -168,7 +168,8 @@ export async function learningOperation(pool:Pool,user:string,input:Input,now=ne
     if(["reasoning","start"].includes(input.operation)&&(await c.query(`SELECT 1 FROM exam_attempt WHERE user_id=$1 AND status='active' AND deadline_at>$2
       UNION ALL SELECT 1 FROM written_exam_attempt WHERE user_id=$1 AND status='active' AND deadline_at>$2
       UNION ALL SELECT 1 FROM reasoning_assignment WHERE user_id=$1 AND submitted_at IS NULL AND deadline_at>$2
-      UNION ALL SELECT 1 FROM learning_assessment x JOIN student_goal g ON g.id=x.goal_id WHERE g.user_id=$1 AND x.status='active' AND x.deadline_at>$2`,[user,now])).rowCount)throw new LearningConflict("ASSESSMENT_ALREADY_ACTIVE");
+      UNION ALL SELECT 1 FROM learning_assessment x JOIN student_goal g ON g.id=x.goal_id WHERE g.user_id=$1 AND x.status='active' AND x.deadline_at>$2
+      UNION ALL SELECT 1 FROM diagnostic_session d JOIN student_goal g ON g.id=d.goal_id WHERE g.user_id=$1 AND d.status='active' AND d.active_since+(d.budget_seconds-d.consumed_seconds)*interval '1 second'>$2`,[user,now])).rowCount)throw new LearningConflict("ASSESSMENT_ALREADY_ACTIVE");
     if(input.operation==="reasoning"){
       const m=state.modules.find(m=>m.id===input.skill&&m.canReasoning)??state.finalReasoning.find(m=>m.id===input.skill);
       if(!m?.canReasoning||!m.checkId)throw new LearningConflict("EVIDENCE_OR_PREREQUISITE_GATE");

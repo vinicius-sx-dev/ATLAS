@@ -1,7 +1,7 @@
 const el=id=>document.getElementById(id);
 const endpoint='/api/v1/diagnostic';
 const status=text=>el('status').textContent=text;
-async function request(url,body){const r=await fetch(url,body?{method:'POST',body:new URLSearchParams(body)}:{});if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}
+async function request(url,body){const r=await fetch(url,body?{method:'POST',body:new URLSearchParams(body)}:{});if(!r.ok){const data=await r.json();throw new Error(data.error??'HTTP '+r.status);}return r.json();}
 const node=(tag,txt)=>{const n=document.createElement(tag);n.textContent=txt;return n;};
 let state=null,busy=false,loadedAt=0,skillsGeneration=0,skillsLoading=false;
 function draw(result){
@@ -15,7 +15,7 @@ function draw(result){
 }
 async function load(){const goal=el('goal').value;el('diagnostic').hidden=true;if(goal){const result=await request(endpoint+'?'+new URLSearchParams({goal}));if(el('goal').value===goal){draw(result);el('diagnostic').hidden=false;}}}
 async function action(operation,extra={}){
-  if(busy)return;busy=true;try{draw(await request(endpoint,{goal:el('goal').value,operation,revision:state?.session?.revision??0,...extra}));status('');}catch(e){status('Não foi possível realizar a ação. Atualize o diagnóstico. '+e.message);await load().catch(()=>{});}finally{busy=false;}
+  if(busy)return;busy=true;try{draw(await request(endpoint,{goal:el('goal').value,operation,revision:state?.session?.revision??0,...extra}));status('');}catch(e){status(e.message==='ASSESSMENT_ALREADY_ACTIVE'?'Há uma avaliação em andamento. Conclua-a antes de iniciar ou retomar o diagnóstico.':'Não foi possível realizar a ação. Atualize o diagnóstico. '+e.message);await load().catch(()=>{});}finally{busy=false;}
 }
 async function goals(selected){const {goals}=await request('/api/v1/goals');el('goal').replaceChildren();for(const g of goals){const o=node('option',g.objective+' · '+g.edition+' · '+g.phase+' · '+g.target_date.slice(0,10));o.value=g.id;el('goal').append(o);}if(selected)el('goal').value=selected;await load();}
 async function skills(){

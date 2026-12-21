@@ -165,7 +165,8 @@ export async function startExam(pool:Pool,user:string,input:{goal:string;bluepri
   await lockUser(c,user);const now=time(clock);const live=await active(c,user,now);
   if((await c.query(`SELECT 1 FROM reasoning_assignment WHERE user_id=$1 AND submitted_at IS NULL AND deadline_at>$2
    UNION ALL SELECT 1 FROM written_exam_attempt WHERE user_id=$1 AND status='active' AND deadline_at>$2
-   UNION ALL SELECT 1 FROM learning_assessment a JOIN student_goal g ON g.id=a.goal_id WHERE g.user_id=$1 AND a.status='active' AND a.deadline_at>$2`,[user,now])).rowCount)throw new ExamConflict("ASSESSMENT_ALREADY_ACTIVE");
+   UNION ALL SELECT 1 FROM learning_assessment a JOIN student_goal g ON g.id=a.goal_id WHERE g.user_id=$1 AND a.status='active' AND a.deadline_at>$2
+   UNION ALL SELECT 1 FROM diagnostic_session d JOIN student_goal g ON g.id=d.goal_id WHERE g.user_id=$1 AND d.status='active' AND d.active_since+(d.budget_seconds-d.consumed_seconds)*interval '1 second'>$2`,[user,now])).rowCount)throw new ExamConflict("ASSESSMENT_ALREADY_ACTIVE");
   const {rows:[replay]}=await c.query("SELECT id,goal_id,blueprint_id FROM exam_attempt WHERE user_id=$1 AND start_request=$2",[user,input.request]);
   if(replay){if(replay.goal_id!==input.goal||replay.blueprint_id!==input.blueprint)throw new ExamConflict("REQUEST_REUSED");return view(c,user,replay.id,now);}
   if(live)throw new ExamConflict("EXAM_ALREADY_ACTIVE");

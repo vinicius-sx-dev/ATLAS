@@ -137,7 +137,12 @@ export async function diagnosticOperation(pool:Pool,user:string,input:{goal:stri
     await client.query('SELECT id FROM atlas_user WHERE id=$1 FOR UPDATE',[user]);
     const goal=(await client.query('SELECT id FROM student_goal WHERE id=$1 AND user_id=$2',[input.goal,user])).rows[0];
     if(!goal) throw new EditorialDenied();
-    if((await client.query("SELECT 1 FROM written_exam_attempt WHERE user_id=$1 AND status='active' AND deadline_at>$2",[user,now])).rowCount)throw new DiagnosticConflict("ASSESSMENT_ALREADY_ACTIVE");
+    if(["start","resume"].includes(input.operation)&&(await client.query(`SELECT 1 FROM written_exam_attempt WHERE user_id=$1 AND status='active' AND deadline_at>$2
+      UNION ALL SELECT 1 FROM exam_attempt WHERE user_id=$1 AND status='active' AND deadline_at>$2
+      UNION ALL SELECT 1 FROM reasoning_assignment WHERE user_id=$1 AND submitted_at IS NULL AND deadline_at>$2
+      UNION ALL SELECT 1 FROM learning_assessment a JOIN student_goal g ON g.id=a.goal_id WHERE g.user_id=$1 AND a.status='active' AND a.deadline_at>$2
+      UNION ALL SELECT 1 FROM diagnostic_session d JOIN student_goal g ON g.id=d.goal_id WHERE g.user_id=$1 AND g.id<>$3 AND d.status='active'
+        AND d.active_since+(d.budget_seconds-d.consumed_seconds)*interval '1 second'>$2`,[user,now,input.goal])).rowCount)throw new DiagnosticConflict("ASSESSMENT_ALREADY_ACTIVE");
     let s=(await client.query<Session>('SELECT * FROM diagnostic_session WHERE goal_id=$1 ORDER BY created_at DESC,id DESC LIMIT 1 FOR UPDATE',[input.goal])).rows[0];
     if(input.operation==='start' && !s) {
       const budget=input.budget??1200;
