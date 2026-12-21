@@ -101,7 +101,7 @@ test("responsive workspace, real participation, two-week bonus, and private iden
     assert.equal((await leaderboard(pool,now)).length,30);
     assert.ok(!(await leaderboard(pool,now)).some(student=>student.nickname==="OutroAtlas"));
 
-    now=at(80);
+    now=at(115);
     server=createAuthServer(pool,randomBytes(32),origin,null,()=>now);
     await new Promise<void>((resolve,reject)=>{server!.once("error",reject);server!.listen(0,"127.0.0.1",resolve);});
     const address=server.address();assert.ok(address&&typeof address!=="string");origin.port=String(address.port);
@@ -170,13 +170,21 @@ test("responsive workspace, real participation, two-week bonus, and private iden
     await page.getByText("<b>Minha solução</b>",{exact:true}).waitFor();
     assert.equal(await page.locator(".material-comments b").count(),0);
     await page.getByText("MeuAtlas",{exact:true}).waitFor();
+    // Control the clock and the pulse order without depending on window focus in headless Chromium.
+    await page.route("**/api/v1/material-study*",async route=>{
+      const body=new URLSearchParams(route.request().postData()??"");
+      if(["pulse","pause"].includes(body.get("operation")??""))await route.fulfill({status:204});
+      else await route.continue();
+    });
     await page.goto(new URL("/materiais?kind=video&id="+video,origin).href);
     await page.getByRole("heading",{name:"Vídeo de proporções"}).waitFor();
     const clientId=await page.evaluate(()=>sessionStorage.getItem("atlas-study-tab"));
     assert.ok(clientId);
-    for(const elapsed of [80,90,100,110]){
+    for(const elapsed of [115,125,135,145]){
       now=at(elapsed);
-      assert.equal((await post("/api/v1/material-study",{entry:video,clientId,operation:"pulse"})).status(),200);
+      const response=await post("/api/v1/material-study",{entry:video,clientId,operation:"pulse"});
+      assert.equal(response.status(),200);
+      assert.equal((await response.json()).seconds,elapsed-115);
     }
     await page.reload();
     await page.getByRole("button",{name:"Concluir estudo"}).click();
