@@ -6,12 +6,12 @@
 
 | ID | Estado | Evidência e pendência |
 |---|---|---|
-| C01 | REPROVADO | Oito famílias candidatas (ENEM, ITA, MIT 18.01SC histórico, CPNU 2024 Bloco 8, FUVEST 2027, IME CFG/Ativa, UFPR e Unicamp), proteção de escopo e lacunas no onboarding testadas; cobertura e publicação insuficientes, revisão independente de fontes/retificações pendente. |
+| C01 | REPROVADO | Nove famílias candidatas (ENEM, ITA, MIT 18.01SC histórico, CPNU 2024 Bloco 8, FUVEST 2027, IME CFG/Ativa, UFPR, Unicamp e PAS/UnB), proteção de escopo e lacunas no onboarding testadas; cobertura e publicação insuficientes, revisão independente de fontes/retificações pendente. |
 | C02 | APROVADO | SMTP e scheduler real, inscrição Web Push nativa Firefox local e revogação; não alegada entrega externa. |
 | C03 | APROVADO | BKT/FSRS, DKT/AKT, diagnóstico, retificação e registry testados; sem promoção neural não calibrada. |
-| C04 | REPROVADO | DAG, provas inéditas, revisão, reforço e proficiência combinada implementados/testados; quatro sessões ITA segunda fase, sessão mista CPNU e seis formas objetivas autorais candidatas, incluindo recortes ENEM/CPNU; mínimos candidatos ENEM 23/120, ITA 12/49 e 21/55, MIT 4/13, CPNU 3/49, FUVEST 0/81; faltam os demais formatos e cobertura curricular. |
+| C04 | REPROVADO | DAG, provas inéditas, revisão, reforço e proficiência combinada implementados/testados; quatro sessões ITA segunda fase, sessão mista CPNU e seis formas objetivas autorais candidatas, incluindo recortes ENEM/CPNU; mínimos candidatos ENEM 24/120, ITA 12/49 e 21/55, MIT 4/13, CPNU 3/49, FUVEST 0/81; faltam os demais formatos e cobertura curricular. |
 | C05 | APROVADO | Calendário persistente, estados, mouse/toque/teclado e responsividade. |
-| C06 | REPROVADO | CMS e recursos estruturados; filtros de curadoria por habilidade e estado; corpus de rascunhos insuficiente (2283 objetivas, 227 abertas, 91 lições, 100 cartões, 30 recursos), metas de outros formatos e revisão independente real pendentes. |
+| C06 | REPROVADO | CMS e recursos estruturados; filtros de curadoria por habilidade e estado; corpus de rascunhos insuficiente (2318 objetivas, 231 abertas, 93 lições, 100 cartões, 30 recursos), metas de outros formatos e revisão independente real pendentes. |
 | C07 | APROVADO | PDF, texto, fórmulas, duas fotos autênticas licenciadas, nota parcial e confirmação; integração local, sem validação externa. |
 | C08 | APROVADO | Rubricas e reescrita longitudinal, integração local comprovada. |
 | C09 | APROVADO | Tools reais, dados conciliados, replanejamento determinístico. |
@@ -1468,3 +1468,21 @@ editorial Atlas. O PostgreSQL exige a cota da forma e o Chromium conferiu
 retomada em celular, entrega definitiva e acertos por disciplina.
 São seis formas objetivas candidatas e 2510 famílias de questões no
 inventário. A revisão humana continua necessária para publicar.
+
+O PAS/UnB ganhou uma matriz candidata da primeira etapa de conhecimentos
+do subprograma 2026/2028, com recorte de Inglês. Os 75 agrupamentos remetem
+aos objetivos numerados de Humanidades, Linguagens, Matemática e Ciências
+da Natureza. A fonte de dezembro de 2022 declara aplicabilidade a partir
+do subprograma 2023, e está vinculada à edição tratada no portal. Redação,
+idiomas alternativos, obras e etapas seguintes permanecem fora desse recorte.
+[Portal da etapa](https://www.cebraspe.org.br/pas/subprogramas/2026_2028/1),
+[matriz](https://cdn.cebraspe.org.br/pas/arquivos/05D3C40304B6A01CC99FA0D61E19F28CF67B10CE0E18C243CA39CAB1F4335219.pdf),
+[edital retificado](https://cdn.cebraspe.org.br/pas/arquivos/6325B7A7E5D1CE881BD2C3AD509D2DC7EA23C1031D0D5880E3C85DA9B48ED3A7.pdf) e
+[lista de obras](https://cdn.cebraspe.org.br/wp-content/uploads/2026/01/Obras-PAS-1-2026-2028.pdf).
+
+O lote H8 elevou o ENEM a 24/120 habilidades com mínimo candidato. O
+inventário tem 2549 famílias e 93 lições. A integração verificou o
+pré-requisito H7 em cadeia. A auditoria de simulados passou a conferir
+a composição com famílias distintas e duração viável. Retirar a matriz
+preserva o histórico e impede novas tentativas dos simulados associados.
+O seed idempotente passou sem publicar em produção.

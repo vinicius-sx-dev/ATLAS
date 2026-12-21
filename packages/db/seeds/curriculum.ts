@@ -1,3 +1,4 @@
+import {pas1MatrixSource,pas1Skills} from "./pas-unb-curriculum.ts";
 import {ufpr2027Program,ufpr2027Skills} from "./ufpr-curriculum.ts";
 import {unicamp2027Program,unicamp2027Skills} from "./unicamp-curriculum.ts";
 import {imeAtiva2027Source,imeFirstPhaseSkills} from "./ime-curriculum.ts";
@@ -64,6 +65,7 @@ const cnu2024=[
  ...groups('CPNU8-RD','Redação',['Desenvolvimento do tema e argumentação','Coesão, coerência e organização','Expressão escrita e norma padrão'],()=> 'Edital, seção 7.1.2, prova de redação')
 ];
 export const sourceSets={
+  pasUnb2026:{url:pas1MatrixSource,title:'Matrizes de Referências — PAS 1',publisher:'Universidade de Brasília / Cebraspe',edition:'Versão dez/2022, aplicável desde o subprograma 2023',rights:'Referência por link e rótulos Atlas. Subprograma 2026/2028, conhecimentos com recorte de Inglês. Redação, outros idiomas, obras, etapas seguintes e retificações exigem curadoria independente.',consulted:'2026-12-21'},
   ufpr2027:{url:ufpr2027Program,title:'Programa Oficial de Prova — Vestibular UFPR 2027',publisher:'Núcleo de Concursos / UFPR',edition:'2027 — programa com retificação 21/2026',rights:'Link e agrupamentos originais Atlas. Sessão geral com o recorte de Inglês. Demais línguas, provas específicas e confirmação independente das retificações ficam pendentes.',consulted:'2026-12-21'},
   unicamp2027:{url:unicamp2027Program,title:'Programa das Provas — Vestibular Unicamp 2027',publisher:'Comvest / Unicamp',edition:'2027 — programa da Comvest',rights:'Link e agrupamentos originais Atlas para a primeira fase. Nenhum trecho das leituras obrigatórias foi reproduzido. Segunda fase, provas específicas e revisão de fontes pendentes.',consulted:'2026-12-21'},
   imeAtiva2027:{url:imeAtiva2027Source,title:'Edital nº 2 de 5 de maio de 2026 — IME CFG/Ativa',publisher:'Instituto Militar de Engenharia / Diário Oficial da União',edition:'2026/2027 — CFG/Ativa',rights:'Referência por link e rótulos Atlas autorais. Conferir retificações e discrepância de edição no preâmbulo antes da publicação. Recorte: primeira fase, sem matérias exclusivas da segunda fase.',consulted:'2026-12-20'},
@@ -77,6 +79,7 @@ export const sourceSets={
 } as const;
 export type SeedMatrix={key:string;objective:string;edition:string;phase:string;source:keyof typeof sourceSets;skills:SeedSkill[]};
 export const seedMatrices:SeedMatrix[]=[
+  {key:'pas-unb-2026-2028-etapa1-conhecimentos-ingles',objective:'PAS/UnB',edition:'Subprograma 2026 — 2026/2028',phase:'Primeira etapa — conhecimentos, Inglês',source:'pasUnb2026',skills:pas1Skills},
   {key:'ufpr-2027-sessao-geral-ingles',objective:'UFPR',edition:'2027',phase:'Sessão geral — Inglês',source:'ufpr2027',skills:ufpr2027Skills},
   {key:'unicamp-2027-primeira-fase',objective:'Unicamp',edition:'2027',phase:'Primeira fase — prova objetiva',source:'unicamp2027',skills:unicamp2027Skills},
   {key:'ime-cfg-ativa-2026-2027-fase1',objective:'IME — CFG/Ativa',edition:'2026/2027',phase:'Primeira fase — exame objetivo',source:'imeAtiva2027',skills:imeFirstPhaseSkills},
@@ -96,6 +99,9 @@ export const seedMatrices:SeedMatrix[]=[
 // Atlas pedagogical proposals; NOT prescribed institutional prerequisite edges.
 // An independent editor must validate them together with the draft scope.
 const required:Record<string,string[]>={
+  'PAS26-MAT-02':['PAS26-MAT-01'],'PAS26-MAT-03':['PAS26-MAT-01'],'PAS26-MAT-04':['PAS26-MAT-01'],
+  'PAS26-MAT-08':['PAS26-MAT-06'],'PAS26-MAT-09':['PAS26-MAT-06'],'PAS26-MAT-11':['PAS26-MAT-10'],
+  'PAS26-MAT-14':['PAS26-MAT-08','PAS26-MAT-13'],'PAS26-MAT-16':['PAS26-MAT-10','PAS26-MAT-15'],
   'UFPR27-FIS-02':['UFPR27-FIS-01'],'UFPR27-FIS-03':['UFPR27-FIS-02'],'UFPR27-FIS-04':['UFPR27-FIS-03'],
   'UFPR27-MAT-02':['UFPR27-MAT-01'],'UFPR27-MAT-06':['UFPR27-MAT-04','UFPR27-MAT-05'],
   'UFPR27-MAT-08':['UFPR27-MAT-07'],'UFPR27-MAT-09':['UFPR27-MAT-07'],
