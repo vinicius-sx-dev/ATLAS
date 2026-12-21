@@ -1,3 +1,4 @@
+import {objectiveShapeProperties,shapePropertiesSource} from "./seeds/enem-propriedades-geometricas.ts";
 import {cpnuMorningDrafts,cpnuMorningPrefix,cpnuMorningSource} from "./seeds/cpnu-matutino.ts";
 import {objectiveSpatialOrientation,spatialOrientationSource} from "./seeds/enem-orientacao-espacial.ts";
 import {objectiveNumericDecision,numericDecisionSource} from "./seeds/enem-decisoes-numericas.ts";
@@ -57,6 +58,7 @@ const fuvestPositions=new Map([...fuvestPhase1Drafts].sort((a,b)=>createHash("sh
 const imePositions=new Map([...imePhase1Drafts].sort((a,b)=>createHash("sha256").update("ime-key:"+a.slug).digest("hex").localeCompare(createHash("sha256").update("ime-key:"+b.slug).digest("hex"))).map((r,i)=>[r.slug,i%5]));
 const cpnuMorningPositions=new Map([...cpnuMorningDrafts].sort((a,b)=>createHash("sha256").update(cpnuMorningPrefix+a.slug).digest("hex").localeCompare(createHash("sha256").update(cpnuMorningPrefix+b.slug).digest("hex"))).map((r,i)=>[r.slug,i%5]));
 const banks=[
+ {code:"ENEM-MT-07",prefix:"enem-shapes-obj-",stablePrefix:"enem-shapes:",source:shapePropertiesSource,rows:objectiveShapeProperties},
  ...[...new Set(cpnuMorningDrafts.map(r=>r.skill))].map(code=>({code,prefix:cpnuMorningPrefix,stablePrefix:"cpnu8-2024-morning:",source:cpnuMorningSource,rows:cpnuMorningDrafts.filter(r=>r.skill===code)})),
  {code:"ENEM-MT-06",prefix:"enem-orientation-obj-",stablePrefix:"enem-orientation:",source:spatialOrientationSource,rows:objectiveSpatialOrientation},
  {code:"ENEM-MT-05",prefix:"enem-numdec-obj-",stablePrefix:"enem-numdec:",source:numericDecisionSource,rows:objectiveNumericDecision},
