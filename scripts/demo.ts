@@ -92,7 +92,7 @@ try{
   await new Promise<void>((resolve,reject)=>{server.once("error",reject);server.listen(port,"127.0.0.1",resolve);});
   console.log(`Atlas de demonstração: ${origin.href}\nE-mail: aluno@atlas.test\nSenha desta execução: ${password}\nEncerre com Ctrl+C para descartar o banco.`);
   await new Promise<void>(resolve=>{
-    const stop=()=>server.close(()=>resolve());
+    const stop=()=>{server.close(()=>resolve());server.closeAllConnections();};
     process.once("SIGINT",stop);process.once("SIGTERM",stop);
   });
 }finally{

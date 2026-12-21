@@ -1,6 +1,6 @@
 const el=id=>document.getElementById(id), endpoint='/api/v1/learning';
 const labels={practice:'Prática independente',module_check:'Avaliação de habilidade',proficiency:'Etapa objetiva da proficiência',retention:'Prova de retenção',application:'Aplicação',transfer:'Transferência',passed:'Aprovado',failed:'Não aprovado',abandoned:'Encerrado sem concluir',offered:'Proposta',accepted:'Aceita',skipped:'Recusada',completed:'Concluída'};
-let state=null,busy=false;
+let state=null,busy=false,loading=false,generation=0;
 const status=t=>el('status').textContent=t;
 const node=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n;};
 async function request(url,body){const r=await fetch(url,body?{method:'POST',body:new URLSearchParams(body)}:{});const result=await r.json();if(!r.ok)throw new Error(result.error??'HTTP '+r.status);return result;}
@@ -20,7 +20,7 @@ function draw(s){
   for(const m of s.modules){
     const group=s.groups?.find(g=>g.skillIds.includes(m.id));
     if(group&&group.id!==previousGroup&&group.skillIds.length>1){const section=node('section','');section.className='curricular-group';section.append(node('h2',group.subject+' · '+group.title),node('p',group.approvedSkills+' de '+group.skillIds.length+' habilidades aprovadas'));modules.append(section);}previousGroup=group?.id;
-    const article=node('article','');article.className='learning-module';
+    const article=node('article','');article.className='learning-module';article.dataset.moduleState=m.mastered?'passed':m.blocked.length?'blocked':'available';
     article.append(node('h3',m.subject+' · '+m.title),node('p',m.mastered?(m.reasoning_required?'Avaliações objetiva e discursiva aprovadas':'Avaliação objetiva aprovada'):m.blocked.length?'Bloqueada · pré-requisitos: '+m.blocked.map(title).join(', '):m.remediation?'Reforço necessário · nova prática e avaliação inéditas':m.practiceReady?'Prática aprovada · avaliação disponível quando elegível':'Prática independente necessária'));
     const recovery=s.reinforcement?.find(x=>x.skill===m.id);
     if(recovery&&!m.mastered){
@@ -36,8 +36,8 @@ function draw(s){
       if(m.canReasoning)article.append(button('Reservar questão discursiva inédita',()=>plannedAction('reasoning',{skill:m.id})));
       if(m.reasoning){const link=node('a',m.reasoning.submittedAt?'Consultar resposta e avaliação':'Abrir questão reservada');link.href='/questao?assignment='+m.reasoning.id;article.append(link);}
     }
-    if(m.canPractice)article.append(button('Iniciar prática',()=>plannedAction('practice',{skill:m.id})));
-    if(m.canCheck)article.append(button('Iniciar avaliação',()=>plannedAction('module_check',{skill:m.id})));
+    if(m.canPractice){const b=button('Iniciar prática',()=>plannedAction('practice',{skill:m.id}));b.className='primary-action';article.append(b);}
+    if(m.canCheck){const b=button('Iniciar avaliação',()=>plannedAction('module_check',{skill:m.id}));b.className='primary-action';article.append(b);}
     modules.append(article);
   }
   el('proficiency').textContent=s.proficient?'Proficiência interna aprovada. Não é certificação geral de domínio.':s.finalObjectivePassed?'Etapa objetiva final aprovada; a proficiência depende da avaliação discursiva independente.':s.canProficiency?'Habilidades aprovadas; prova final inédita disponível.':'Bloqueada até aprovação nas habilidades selecionadas.';
@@ -74,8 +74,9 @@ function draw(s){
     el('tasks').append(article);
   }
 }
-async function load(){const goal=el('goal').value;if(goal){const result=await request(endpoint+'?'+new URLSearchParams({goal}));if(el('goal').value===goal){draw(result);const target=document.getElementById(location.hash.slice(1));if(target)target.scrollIntoView({block:'center'});}}}
-async function action(operation,extra={}){if(busy)return;busy=true;el('goal').disabled=true;try{draw(await request(endpoint,{goal:el('goal').value,operation,...extra}));if(['start','reasoning'].includes(operation)&&extra.session){planned.delete('plannedSession');planned.delete('kind');planned.delete('skill');planned.delete('task');history.replaceState(null,'',location.pathname+'?'+planned+location.hash);}status('');}catch(e){const messages={ASSESSMENT_ALREADY_ACTIVE:'Há uma avaliação ou diagnóstico em andamento. Conclua ou pause antes de iniciar outra atividade.',INSUFFICIENT_UNSEEN_REASONING:'Não há questão discursiva inédita revisada para esta habilidade.',INSUFFICIENT_UNSEEN_ITEMS:'O banco ainda não possui questões inéditas suficientes em todas as dimensões.',EVIDENCE_OR_PREREQUISITE_GATE:'Pré-requisitos, prática ou prazo ainda não atendidos.',MAINTENANCE_NOT_DUE:'A revisão ainda não está devida.',ASSESSMENT_SESSION_UNAVAILABLE:'A sessão planejada já foi utilizada ou foi alterada. Volte ao calendário e recalcule o plano.'};status(messages[e.message]??e.message);await load().catch(()=>{});}finally{busy=false;el('goal').disabled=false;}}
+function controls(){el('goal').disabled=busy;for(const button of el('workspace').querySelectorAll('button'))button.disabled=busy||loading;for(const input of el('choices').querySelectorAll('input'))input.disabled=busy||loading;}
+async function load(){const goal=el('goal').value,token=++generation;loading=true;state=null;controls();for(const id of ['assessment','result','maintenance'])el(id).hidden=true;el('modules').replaceChildren();el('final-reasoning').replaceChildren();el('final').hidden=true;el('proficiency').textContent='';try{if(goal){const result=await request(endpoint+'?'+new URLSearchParams({goal}));if(token===generation&&el('goal').value===goal){draw(result);const target=document.getElementById(location.hash.slice(1));if(target)target.scrollIntoView({block:'center'});}}}finally{if(token===generation){loading=false;controls();}}}
+async function action(operation,extra={}){if(busy||loading||!state)return;busy=true;controls();try{draw(await request(endpoint,{goal:el('goal').value,operation,...extra}));if(['start','reasoning'].includes(operation)&&extra.session){planned.delete('plannedSession');planned.delete('kind');planned.delete('skill');planned.delete('task');history.replaceState(null,'',location.pathname+'?'+planned+location.hash);}status('');if(['start','answer','abandon'].includes(operation)){if(state.assessment)el('prompt').focus();else if(state.latest)el('result-heading').focus();}}catch(e){const messages={ASSESSMENT_ALREADY_ACTIVE:'Há uma avaliação ou diagnóstico em andamento. Conclua ou pause antes de iniciar outra atividade.',INSUFFICIENT_UNSEEN_REASONING:'Não há questão discursiva inédita revisada para esta habilidade.',INSUFFICIENT_UNSEEN_ITEMS:'O banco ainda não possui questões inéditas suficientes em todas as dimensões.',EVIDENCE_OR_PREREQUISITE_GATE:'Pré-requisitos, prática ou prazo ainda não atendidos.',MAINTENANCE_NOT_DUE:'A revisão ainda não está devida.',ASSESSMENT_SESSION_UNAVAILABLE:'A sessão planejada já foi utilizada ou foi alterada. Volte ao calendário e recalcule o plano.'};status(messages[e.message]??e.message);await load().catch(()=>{});}finally{busy=false;controls();}}
 el('goal').onchange=()=>load().catch(e=>status(e.message));
 el('final').onclick=()=>plannedAction('proficiency');
 el('answer').onsubmit=e=>{e.preventDefault();const a=state.assessment;action('answer',{id:a.id,revision:a.revision,position:a.current.position,choice:new FormData(e.target).get('choice')});};

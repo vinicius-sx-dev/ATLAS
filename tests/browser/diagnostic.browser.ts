@@ -152,9 +152,23 @@ test('diagnostic editorial review, scope, mobile/desktop response divergence, mi
     await page.getByLabel(/Álgebra teste/).check();
     await page.getByLabel(/Sem itens/).check();
     await page.getByLabel('Data-alvo').fill('2030-01-01');
-    await page.getByRole('button',{name:'Criar objetivo'}).click();
+    // A slow connection and repeated submit events must create exactly one objective.
+    let goalPosts=0;
+    await page.route('**/api/v1/goals',async route=>{
+     if(route.request().method()==='POST'){goalPosts++;await new Promise(resolve=>setTimeout(resolve,250));}
+     await route.continue();
+    });
+    await page.locator('#goal-form').evaluate((form:HTMLFormElement)=>{form.requestSubmit();form.requestSubmit();});
+    await page.getByText('Objetivo criado.',{exact:true}).waitFor();
+    assert.equal(goalPosts,1);
+    await page.unroute('**/api/v1/goals');
+    await page.route('**/api/v1/diagnostic',async route=>{await new Promise(resolve=>setTimeout(resolve,250));await route.continue();});
     await page.getByRole('button',{name:'Iniciar diagnóstico'}).click();
+    assert.equal(await page.locator('#goal').isDisabled(),true);
+    assert.equal(await page.getByRole('button',{name:'Criar objetivo'}).isDisabled(),true);
     await page.getByRole('heading',{name:'Âncora teste'}).waitFor().catch(async e=>{console.error(await page.locator('main').innerText());throw e;});
+    assert.equal(await page.locator('#prompt').evaluate(n=>document.activeElement===n),true);
+    await page.unroute('**/api/v1/diagnostic');
     goals.push(await page.locator('#goal').inputValue());
     await page.reload();
     await page.getByRole('heading',{name:'Âncora teste'}).waitFor().catch(async e=>{console.error(await page.locator('main').innerText());throw e;});

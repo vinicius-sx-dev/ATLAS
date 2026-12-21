@@ -221,3 +221,47 @@ img, video { max-width: 100%; }
 #weekdays { display: flex; flex-wrap: wrap; gap: 4px 9px; }
 #weekdays label { display: flex; align-items: center; }
 @media (max-width: 690px) { .exam-catalog, .planner-layout { grid-template-columns: minmax(0,1fr); } }
+
+/* Study workspace: the current task leads; setup is always within reach. */
+main h1 { font-size: clamp(2.1rem, 4.4vw, 3.5rem); line-height: 1.1; letter-spacing: -.035em; }
+.atlas-nav a[aria-current=page], .atlas-more .current-area { background: #ffffff0c; font-weight: 650; }
+.atlas-nav > nav a { padding-inline: 8px; }
+.study-surface { min-width: 0; padding: clamp(16px, 2.8vw, 30px); background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; box-shadow: var(--shade); }
+.study-surface > h2 { margin: 0 0 16px; font: 500 1.65rem/1.2 Georgia, serif; color: var(--deep); }
+.goal-layout { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: clamp(16px, 3vw, 32px); align-items: start; max-width: 1120px; }
+.goal-current { grid-column: 1; grid-row: 1; }
+.goal-create { grid-column: 2; grid-row: 1; }
+.goal-layout:not(:has(.goal-current:not([hidden]))) .goal-create { grid-column: 1; }
+.goal-layout form, .goal-current select { max-width: 100%; }
+.goal-layout fieldset { min-width: 0; margin: 0; border: 1px solid var(--rule); border-radius: 5px; padding: 12px; }
+.goal-layout #skills label { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 5px 0; }
+.goal-layout #skills input { width: 20px; height: 20px; flex: 0 0 20px; }
+.goal-layout #skills .skill-coverage-label + .skill-coverage-label { border-top: 1px solid var(--rule); }
+.goal-layout #curriculum-coverage { font-size: .9rem; color: var(--soft-ink); }
+.goal-current #diagnostic { margin-top: 20px; border-top: 1px solid var(--rule); padding-top: 14px; }
+.goal-current #actions { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.goal-current #report p { overflow-wrap: anywhere; }
+.primary-action { color: #fffdf6; background: var(--green); border-color: var(--green); font-weight: 650; }
+.primary-action:hover:not(:disabled) { background: var(--deep); color: #fffdf6; }
+#assessment { max-width: 920px; padding: clamp(16px, 3vw, 30px); border: 1px solid var(--rule); border-top: 4px solid var(--green); border-radius: 7px; box-shadow: var(--shade); }
+#assessment form { max-width: 100%; }
+#assessment h2 { font: 500 1.6rem/1.2 Georgia,serif; margin-top: 0; color: var(--deep); }
+#assessment #progress, #assessment #deadline, .goal-current #timer { color: var(--soft-ink); font-variant-numeric: tabular-nums; }
+#assessment #choices, .goal-current #choices { display: grid; gap: 8px; }
+#assessment #choices label, .goal-current #choices label { min-height: 48px; border: 1px solid var(--rule); border-radius: 5px; padding: 10px 12px; align-items: center; font-weight: 500; cursor: pointer; }
+#assessment #choices label:has(input:checked), .goal-current #choices label:has(input:checked) { border-color: var(--green); background: #e4ebdc; }
+#assessment #choices input, .goal-current #choices input { flex: 0 0 18px; inline-size: 18px; block-size: 18px; margin: 0; min-height: 18px; }
+.learning-module { padding: 16px 18px; border-radius: 6px; }
+.learning-module[data-module-state=available] { border-left: 3px solid #63806a; }
+.learning-module[data-module-state=passed] { border-left: 3px solid #38714d; }
+.learning-module[data-module-state=blocked] { background: #f2efe5; border-left: 3px solid #b3ad9b; }
+.learning-module p { color: var(--soft-ink); margin-block: 8px 12px; }
+.day[aria-current=date] .day-heading { border-bottom-color: #c58f70; }
+.day-rest { color: var(--soft-ink); }
+@media(max-width: 760px) { .goal-layout { grid-template-columns: minmax(0,1fr); } .goal-current, .goal-create { grid-column: 1; grid-row: auto; } .goal-current { order: -1; } }
+@media(max-width: 650px) {
+  .atlas-nav > nav { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); flex: 1; gap: 0 2px; }
+  .atlas-nav > nav a { justify-content: center; padding-inline: 2px; }
+  .atlas-nav .atlas-more { align-self: start; }
+  .atlas-mast { min-height: 56px; }
+}

@@ -121,6 +121,8 @@ test("independent practice, prerequisite gates, unseen checks, remediation, fina
    await phone.reload();
    await answerForm(phone,8,true);
    await module(phone,"Desdobramento").getByRole("button",{name:"Iniciar prática"}).click();
+   await phone.waitForFunction(()=>document.activeElement?.id==='prompt');
+   assert.equal(await phone.locator('#prompt').evaluate(n=>{const r=n.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight;}),true);
    await answerForm(phone,8,true);
    await module(phone,"Desdobramento").getByRole("button",{name:"Iniciar avaliação"}).click();
    await answerForm(phone,8,true);
