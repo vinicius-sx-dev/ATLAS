@@ -1,6 +1,6 @@
 import {createHash,randomUUID} from "node:crypto";
 import type {Pool,PoolClient} from "pg";
-import {composeExam,type Quota,type ExamCandidate} from "../../packages/domain/exam.ts";
+import {composeExam,composeFastestExam,type Quota,type ExamCandidate} from "../../packages/domain/exam.ts";
 import {institutionalPolicy,matchInstitutionalFormat,institutionalResult} from "../../packages/domain/institutional-exam.ts";
 import {EditorialDenied} from "./editorial.ts";
 export class ExamConflict extends Error {}
@@ -30,11 +30,15 @@ async function select(c:PoolClient,b:Blueprint,user:string|null,seed:string){
  const q=await quotas(c,b.id),items=await candidates(c,b,user);
  // Server entropy changes equivalent candidates; the full form is immutable and
  // its SHA is persisted. Duration is a hard constraint; do not fill a quota with
- // an incompatible item. A viable matching is not guaranteed if time is tight.
+ // an incompatible item. Try the fastest viable matching before rejecting time.
  items.sort((a,b)=>hash(seed+a.id).localeCompare(hash(seed+b.id)));
- const form=composeExam(q,items);
+ let form=composeExam(q,items);
  if(!form?.length)throw new ExamConflict("EXAM_QUOTA_UNAVAILABLE");
- if(form.reduce((sum,i)=>sum+i.expected_seconds,0)>b.duration_seconds)throw new ExamConflict("EXAM_DURATION_INSUFFICIENT");
+ const seconds=(rows:Item[])=>rows.reduce((sum,i)=>sum+i.expected_seconds,0);
+ if(seconds(form)>b.duration_seconds){
+  form=composeFastestExam(q,items);
+  if(!form||seconds(form)>b.duration_seconds)throw new ExamConflict("EXAM_DURATION_INSUFFICIENT");
+ }
  const policy=institutionalPolicy(b.format_policy);
  if(policy){
   const {rows}=await c.query<{id:string;subject:string}>("SELECT id,subject FROM curriculum_skill WHERE id=ANY($1::uuid[])",[form.map(i=>i.skill_id)]);

@@ -20,3 +20,63 @@ export function composeExam<T extends ExamCandidate>(quotas:Quota[],items:T[]):T
  for(const slot of order)if(!place(slot,new Set()))return null;
  return slots.map((_,i)=>assigned.get(i)!);
 }
+
+// Only used when the ordinary matching fills the quotas but takes too long.
+// A unit of flow assigns one candidate. Residual edges allow an earlier
+// assignment to move when that makes room for a cheaper full form.
+type Edge={to:number;remaining:number;cost:number;reverse:Edge};
+function connect(graph:Edge[][],from:number,to:number,capacity:number,cost:number):Edge{
+ const forward={to,remaining:capacity,cost} as Edge;
+ const reverse={to:from,remaining:0,cost:-cost,reverse:forward};
+ forward.reverse=reverse;
+ graph[from].push(forward);
+ graph[to].push(reverse);
+ return forward;
+}
+
+export function composeFastestExam<T extends ExamCandidate>(quotas:Quota[],items:T[]):T[]|null{
+ const families=[...new Set(items.map(i=>i.family))];
+ const firstFamily=quotas.length+1,sink=firstFamily+families.length,source=0;
+ const graph:Edge[][]=Array.from({length:sink+1},()=>[]);
+ const familyVertices=new Map(families.map((family,i)=>[family,firstFamily+i]));
+ for(const vertex of familyVertices.values())connect(graph,vertex,sink,1,0);
+ const assignments=quotas.map((quota,i)=>{
+  const vertex=i+1;
+  connect(graph,source,vertex,quota.quantity,0);
+  const eligible=new Map<string,T>();
+  for(const item of items){
+   if(item.skill_id!==quota.skill_id||item.difficulty!==quota.difficulty)continue;
+   const previous=eligible.get(item.family);
+   if(!previous||item.expected_seconds<previous.expected_seconds)eligible.set(item.family,item);
+  }
+  return [...eligible.values()].map(item=>({
+   item,edge:connect(graph,vertex,familyVertices.get(item.family)!,1,item.expected_seconds),
+  }));
+ });
+ const total=quotas.reduce((sum,q)=>sum+q.quantity,0);
+ for(let filled=0;filled<total;filled++){
+  const distance=Array<number>(graph.length).fill(Infinity);
+  const predecessor=Array<Edge|undefined>(graph.length);
+  const queued=new Set<number>([source]),queue=[source];
+  distance[source]=0;
+  for(let cursor=0;cursor<queue.length;cursor++){
+   const vertex=queue[cursor];
+   queued.delete(vertex);
+   if(vertex===sink)continue;
+   for(const edge of graph[vertex]){
+    if(!edge.remaining||distance[vertex]+edge.cost>=distance[edge.to])continue;
+    distance[edge.to]=distance[vertex]+edge.cost;
+    predecessor[edge.to]=edge;
+    if(!queued.has(edge.to)){queue.push(edge.to);queued.add(edge.to);}
+   }
+  }
+  if(!predecessor[sink])return null;
+  for(let vertex=sink;vertex!==source;){
+   const edge=predecessor[vertex]!;
+   edge.remaining--;
+   edge.reverse.remaining++;
+   vertex=edge.reverse.to;
+  }
+ }
+ return assignments.flatMap(group=>group.filter(({edge})=>edge.remaining===0).map(({item})=>item));
+}

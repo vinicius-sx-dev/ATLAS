@@ -155,6 +155,25 @@ test("versioned blueprint, scope, real exam autosave/reload, worker expiry, immu
    assert.deepEqual(fiveRecord,{n:5,choice:4,correct_index:4,duration:19800});
    await assert.rejects(pool.query("UPDATE exam_blueprint SET option_count=4 WHERE id=$1",[five]),/immutable/);
    console.log(JSON.stringify({event:"five_option_exam",...fiveRecord}));
+   // The ordinary family assignment takes 330s. The alternative takes 180s.
+   const [firstSkill,secondSkill]=skills.slice(0,2).sort();
+   for(const [skill,family,seconds] of [[firstSkill,"budget-shared",80],[firstSkill,"budget-a",240],[secondSkill,"budget-shared",90],[secondSkill,"budget-b",100]] as const){
+    const item=await draftDiagnosticItem(pool,{id:editor,role:"editor"},{skill,purpose:"simulation",family,prompt:"Questão de teste para orçamento de tempo "+family,options:["Resposta A","Resposta B","Resposta C","Resposta D"],correct:0,difficulty:2,seconds,solution:"Fixture de teste: alternativa A é a esperada.",source:"https://example.test",rights:"Fixture exclusiva do teste"});
+    await publishDiagnosticItem(pool,{id:reviewer,role:"reviewer"},item.id);
+   }
+   const tight=new URLSearchParams({operation:"draft",matrix,title:"Prova com duração de cinco minutos",kind:"personalized_objective",minutes:"5",source:"https://example.test",rights:"Fixture exclusiva de teste",scope:"Simulado local para verificação do orçamento de tempo."});
+   for(const skill of skills.slice(0,2)){
+    tight.append("skill",skill);tight.append("difficulty","2");tight.append("quantity","1");
+   }
+   const tightResponse=await ec.request.post(new URL("/api/v1/editorial/exams",url).href,{headers:{origin:url.origin,"content-type":"application/x-www-form-urlencoded"},data:tight.toString()});
+   assert.equal(tightResponse.status(),201);
+   const {id:tightBlueprint}=await tightResponse.json();
+   assert.equal((await api(rc,"/api/v1/editorial/exams",{operation:"publish",id:tightBlueprint})).status(),200);
+   const tightStart=await api(uc,"/api/v1/exams",{operation:"start",goal,blueprint:tightBlueprint,request:randomUUID()});
+   assert.equal(tightStart.status(),200);
+   const {attempt:tightAttempt}=await tightStart.json();
+   const {rows:tightItems}=await pool.query("SELECT family,expected_seconds FROM exam_attempt_item WHERE attempt_id=$1 ORDER BY expected_seconds",[tightAttempt.id]);
+   assert.deepEqual(tightItems,[{family:"budget-shared",expected_seconds:80},{family:"budget-b",expected_seconds:100}]);
    assert.deepEqual(errors,[]);
   }finally{await browser.close();}
  }finally{

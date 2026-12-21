@@ -10,9 +10,9 @@ grafo de compatibilidade. A ausência de itens ou duração suficiente impede
 iniciar, sem preencher lacunas por conteúdo incompatível. Escolhas equivalentes
 são ordenadas com entropia do servidor; o formulário efetivo (incluindo chave e
 fonte) é persistido, seu SHA-256 é registrado e somente apresentado após
-encerramento. A versão e o snapshot permanecem imutáveis. O algoritmo não é um
-otimizador global de duração: pode recusar uma composição cujo matching
-encontrado excedeu o tempo, mesmo que outra seleção fosse viável.
+encerramento. A versão e o snapshot permanecem imutáveis. Se a primeira composição exceder a duração, o servidor busca a de menor
+tempo estimado com as mesmas quotas e famílias independentes. Recusa por
+duração somente se nem essa composição couber.
 
 Cada resposta usa revisão otimista e UUID idempotente. O relógio é consultado
 após adquirir lock por usuário. O worker encerra tentativas devidas mesmo com
