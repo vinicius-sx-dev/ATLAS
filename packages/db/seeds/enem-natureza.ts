@@ -4,7 +4,7 @@ import type {ObjectiveRow} from "./objetivas-proporcao.ts";
 export const enemNaturezaSource="https://download.inep.gov.br/download/enem/matriz_referencia.pdf";
 type ObjectiveQuestion=[slug:string,prompt:string,answer:string,distractors:[string,string,string],solution:string];
 
-export function natureDrafts(skill:"ENEM-CN-17"|"ENEM-CN-20"|"ENEM-CN-21"|"ENEM-CN-22"){
+export function natureDrafts(skill:"ENEM-CN-17"|"ENEM-CN-18"|"ENEM-CN-20"|"ENEM-CN-21"|"ENEM-CN-22"){
  const reference:SeedBlock={kind:"reference",body:`INEP, Matriz de Referência do ENEM, Ciências da Natureza, H${Number(skill.slice(-2))}. Desenvolvimento original Atlas.`,
   url:enemNaturezaSource,rights:"LINK_ONLY — referência curricular, sem reprodução de questões."};
  return {

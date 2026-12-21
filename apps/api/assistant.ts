@@ -30,7 +30,7 @@ const properties = {
 const descriptions: Record<keyof typeof properties,string> = {
   get_student_goal:"Retorna os objetivos persistidos do usuário.",
   get_calendar:"Consulta sessões próprias sem texto pessoal, por data civil no formato YYYY-MM-DD.",
-  get_study_time:"Soma intervalos verificados de estudo realmente ocorridos no intervalo de datas civis; tempo histórico sem data é informado separadamente.",
+  get_study_time:"Soma intervalos verificados de sessões e materiais, sem contar sobreposições, nas datas civis; tempo histórico sem data é informado separadamente. sessions conta somente sessões planejadas.",
   get_review_queue:"Consulta as revisões FSRS próprias com datas de vencimento no intervalo de datas civis.",
   get_skill_evidence:"Resume evidência formativa, sem calcular domínio, para uma habilidade do usuário.",
   search_published_content:"Pesquisa material publicado e elegível ao escopo curricular do usuário.",

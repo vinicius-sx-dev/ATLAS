@@ -1,3 +1,4 @@
+import {objectiveTechnologyProperties} from "./seeds/enem-propriedades-tecnologia.ts";
 import {objectiveThermodynamics} from "./seeds/enem-termodinamica-eletromagnetismo.ts";
 import {objectiveRadiation} from "./seeds/enem-radiacao-materia.ts";
 import {enemNaturezaSource} from "./seeds/enem-natureza.ts";
@@ -74,6 +75,7 @@ const imePositions=new Map([...imePhase1Drafts].sort((a,b)=>createHash("sha256")
 const cpnuMorningPositions=new Map([...cpnuMorningDrafts].sort((a,b)=>createHash("sha256").update(cpnuMorningPrefix+a.slug).digest("hex").localeCompare(createHash("sha256").update(cpnuMorningPrefix+b.slug).digest("hex"))).map((r,i)=>[r.slug,i%5]));
 const unicampPositions=new Map([...unicampPhase1Drafts].sort((a,b)=>createHash("sha256").update("unicamp-key:"+a.slug).digest("hex").localeCompare(createHash("sha256").update("unicamp-key:"+b.slug).digest("hex"))).map((r,i)=>[r.slug,i%4]));
 const banks:{code:string;prefix:string;stablePrefix:string;source:string;rows:readonly ObjectiveRow[]}[]=[
+ {code:"ENEM-CN-18",prefix:"enem-cn18-obj-",stablePrefix:"enem-cn18:",source:enemNaturezaSource,rows:objectiveTechnologyProperties},
  {code:"ENEM-CN-17",prefix:"enem-cn17-obj-",stablePrefix:"enem-cn17:",source:enemNaturezaSource,rows:objectiveScientificRepresentation},
  {code:"ENEM-CN-20",prefix:"enem-cn20-obj-",stablePrefix:"enem-cn20:",source:enemNaturezaSource,rows:objectiveMotion},
  {code:"ENEM-CN-21",prefix:"enem-cn21-obj-",stablePrefix:"enem-cn21:",source:enemNaturezaSource,rows:objectiveThermodynamics},

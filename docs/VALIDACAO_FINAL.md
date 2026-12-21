@@ -1510,3 +1510,22 @@ A atualização do PostgreSQL da versão de schema 49 para a 52 manteve
 as respostas salvas de tentativas ITA objetiva e mista iniciadas antes
 da migração. Reexecutar a migração aplicou zero alterações, e os seeds
 novos integraram os rascunhos sem modificar as tentativas existentes.
+
+### Continuação — propriedades e tecnologia (21/12/2026)
+
+A habilidade ENEM-CN-18 recebeu 35 questões objetivas, quatro
+questões abertas com rubricas e duas lições autorais em rascunho.
+A [matriz do INEP](https://download.inep.gov.br/enem/outros_documentos/enem_matriz_referencia.pdf#page=12)
+orientou o recorte de propriedades e finalidades de tecnologias. A
+pré-auditoria encontrou 2.978 grupos distintos e 115 lições candidatas;
+35 das 120 habilidades do ENEM atingem o mínimo estrutural de rascunho.
+A integração em PostgreSQL descartável confirmou o seed idempotente,
+separação de famílias, rubricas e o fluxo de publicação por papéis
+independentes apenas no banco de teste. Não houve publicação de produção
+nem revisão humana real. C01, C04 e C06 seguem sem aceite; 7/10.
+
+O tempo de estudo consultado pelo assistente inclui intervalos verificados
+de materiais, além de sessões planejadas, usando a união dos intervalos
+para evitar contagem dupla. O teste em PostgreSQL e Chromium verificou
+sobreposição, data civil, leitura sem sessão, intervalo vazio e isolamento
+entre alunos. Tempo histórico sem data continua separado.

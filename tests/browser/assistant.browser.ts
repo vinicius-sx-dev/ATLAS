@@ -153,6 +153,24 @@ test("assistant uses actual owner-scoped tools and refuses an injected user ID",
       await pool.query("UPDATE study_session_timer SET verified_ms=verified_ms+20000 WHERE session_id=$1",[sessionId]);
       assert.equal((await studyTime(pool,user,"2030-01-02","2030-01-02","America/Sao_Paulo")).verified_ms,"10000");
       assert.equal((await studyTime(pool,user,"2030-01-03","2030-01-03","America/Sao_Paulo")).verified_ms,"10000");
+      // A material heartbeat overlaps the scheduled timer; the assistant must not count it twice.
+      // A second heartbeat has no overlap and crosses a civil-day boundary.
+      await pool.query(`INSERT INTO material_study_interval(user_id,started_at,ended_at) VALUES
+        ($1,'2030-01-01 09:00:10Z','2030-01-01 09:00:30Z'),
+        ($1,'2030-01-03 02:59:50Z','2030-01-03 03:00:20Z'),
+        ($1,'2030-01-04 12:00:00Z','2030-01-04 12:00:20Z'),
+        ($2,'2030-01-03 03:01:00Z','2030-01-03 03:01:30Z')`,[user,other]);
+      assert.equal((await studyTime(pool,user,"2030-01-01","2030-01-01","UTC")).verified_ms,"3600000");
+      assert.deepEqual(await studyTime(pool,user,"2030-01-02","2030-01-02","America/Sao_Paulo"),{
+        verified_ms:"10000",sessions:1,unattributed_historical_ms:"0",range_basis:"verified_interval",manual_time_included:false,
+      });
+      assert.deepEqual(await studyTime(pool,user,"2030-01-03","2030-01-03","America/Sao_Paulo"),{
+        verified_ms:"20000",sessions:1,unattributed_historical_ms:"0",range_basis:"verified_interval",manual_time_included:false,
+      });
+      assert.deepEqual(await studyTime(pool,user,"2030-01-04","2030-01-04","America/Sao_Paulo"),{
+        verified_ms:"20000",sessions:0,unattributed_historical_ms:"0",range_basis:"verified_interval",manual_time_included:false,
+      });
+      assert.equal((await studyTime(pool,user,"2030-01-05","2030-01-05","UTC")).verified_ms,"0");
 
       const repeat = await learner.request.post(new URL("/api/v1/assistant/confirm",url).href,{
         headers:{origin:url.origin},form:{id:proposal.id},
