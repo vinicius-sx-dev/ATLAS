@@ -1,3 +1,4 @@
+import {fileURLToPath} from "node:url";
 import {execFile} from "node:child_process";
 import {randomBytes,randomUUID} from "node:crypto";
 import {promisify} from "node:util";
@@ -27,7 +28,7 @@ try{
   await admin.connect();
   await admin.query("CREATE DATABASE "+db);
   created=true;
-  await promisify(execFile)(process.execPath,[new URL("../packages/db/migrate.ts",import.meta.url).pathname],
+  await promisify(execFile)(process.execPath,[fileURLToPath(new URL("../packages/db/migrate.ts",import.meta.url))],
     {env:{...process.env,DATABASE_URL:local.href}});
   pool=new Pool({connectionString:local.href});
   const [learner,author,reviewer,peer,source,matrix,skill]=Array.from({length:7},()=>randomUUID());
