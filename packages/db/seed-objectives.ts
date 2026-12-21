@@ -1,3 +1,4 @@
+import {objectiveAppliedGeometry,appliedGeometrySource} from "./seeds/enem-aplicacoes-geometricas.ts";
 import type {ObjectiveRow} from "./seeds/objetivas-proporcao.ts";
 import {unicampPhase1Drafts} from "./seeds/objetivas-unicamp-fase1.ts";
 import {unicamp2027Program} from "./seeds/unicamp-curriculum.ts";
@@ -62,6 +63,7 @@ const imePositions=new Map([...imePhase1Drafts].sort((a,b)=>createHash("sha256")
 const cpnuMorningPositions=new Map([...cpnuMorningDrafts].sort((a,b)=>createHash("sha256").update(cpnuMorningPrefix+a.slug).digest("hex").localeCompare(createHash("sha256").update(cpnuMorningPrefix+b.slug).digest("hex"))).map((r,i)=>[r.slug,i%5]));
 const unicampPositions=new Map([...unicampPhase1Drafts].sort((a,b)=>createHash("sha256").update("unicamp-key:"+a.slug).digest("hex").localeCompare(createHash("sha256").update("unicamp-key:"+b.slug).digest("hex"))).map((r,i)=>[r.slug,i%4]));
 const banks:{code:string;prefix:string;stablePrefix:string;source:string;rows:readonly ObjectiveRow[]}[]=[
+ {code:"ENEM-MT-08",prefix:"enem-appliedgeo-obj-",stablePrefix:"enem-appliedgeo:",source:appliedGeometrySource,rows:objectiveAppliedGeometry},
  ...[...new Set(unicampPhase1Drafts.map(r=>r.skill))].map(code=>({code,prefix:"unicamp-phase1-",stablePrefix:"unicamp2027-phase1:",source:unicamp2027Program,rows:unicampPhase1Drafts.filter(r=>r.skill===code)})),
  {code:"ENEM-MT-07",prefix:"enem-shapes-obj-",stablePrefix:"enem-shapes:",source:shapePropertiesSource,rows:objectiveShapeProperties},
  ...[...new Set(cpnuMorningDrafts.map(r=>r.skill))].map(code=>({code,prefix:cpnuMorningPrefix,stablePrefix:"cpnu8-2024-morning:",source:cpnuMorningSource,rows:cpnuMorningDrafts.filter(r=>r.skill===code)})),
