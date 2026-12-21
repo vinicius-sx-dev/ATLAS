@@ -11,7 +11,7 @@ import {matrixAction} from "../../apps/api/matrix-editorial.ts";
 import {publishDiagnosticItem} from "../../apps/api/diagnostics.ts";
 import {blueprintAction} from "../../apps/api/exams.ts";
 import {editorialAction} from "../../apps/api/editorial.ts";
-import {gradeWrittenExam} from "../../apps/api/written-exams.ts";
+import {gradeWrittenExam,writtenCatalog} from "../../apps/api/written-exams.ts";
 import {seedContent} from "../../packages/db/seed-content.ts";
 import {seedWrittenExams} from "../../packages/db/seed-written-exams.ts";
 import {contentAudit} from "../../packages/db/content-audit.ts";
@@ -132,6 +132,12 @@ test("authored CPNU sessions: editorial gates, shared morning timer and desktop/
    assert.ok(await phone.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
    assert.deepEqual(errors,[]);
    console.log(JSON.stringify({event:"authored_cpnu_morning_browser",fixtureDatabase:true,questions:15,essay:1,seconds:9000,essayScore:80,productionPublications:0}));
+   await matrixAction(pool,owner,matrix.id,"retire");
+   const archived=await writtenCatalog(pool,student,goal,new Date("2030-01-01T12:01:00Z"));
+   assert.equal(archived.blueprints.length,0);
+   assert.equal(archived.history[0].id,writtenId);
+   assert.equal((await written()).result.essayScore,80);
+
   }finally{await browser.close();}
  }finally{if(server)await new Promise<void>(resolve=>{server!.close(()=>resolve());server!.closeAllConnections();});await pool?.end();await admin.query("DROP DATABASE IF EXISTS "+db);await admin.end();}
 });

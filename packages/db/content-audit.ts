@@ -2,6 +2,7 @@ import {projectPublishedManifest} from "./content-manifest.ts";
 import {createHash} from "node:crypto";
 import {contentGateBlockers} from "../domain/content-gate.ts";
 import type {Pool,PoolClient} from "pg";
+import {composeTimedExam,type Quota,type ExamCandidate} from "../domain/exam.ts";
 import {supportsAssessmentForm} from "../domain/assessment-form.ts";
 
 // This is an engineering audit, never an assertion of scientific accuracy or
@@ -159,20 +160,41 @@ export async function contentAudit(pool:Pool,{includeManifest=false}:{includeMan
     const url=new URL(m.url);url.hash="";return url.href.replace(/\/$/,"")+"|"+normalizePrompt(m.locator);
   })).size]));
 
-  const {rows:[verified]}=await c.query(`SELECT count(DISTINCT b.format_policy)::int n
-    FROM exam_blueprint b JOIN curriculum_matrix m ON m.id=b.matrix_id
-    JOIN curriculum_matrix_editorial w ON w.matrix_id=m.id JOIN curriculum_source src ON src.id=m.source_id
-    WHERE b.kind='institutional_full_objective' AND b.published_at IS NOT NULL AND b.retired_at IS NULL
-    AND b.reviewer_id IS NOT NULL AND b.author_id<>b.reviewer_id
-    AND m.published_at IS NOT NULL AND m.retired_at IS NULL AND w.state='published' AND w.author_id<>w.reviewer_id
-    AND b.source_url !~* '^https://([^/]*\\.)?(example\\.(com|org|net|test)|localhost)([:/]|$)'
-    AND src.url !~* '^https://([^/]*\\.)?(example\\.(com|org|net|test)|localhost)([:/]|$)'
-    AND b.rights_note !~* '(unknown|desconhecid|fixture|lorem ipsum)' AND src.rights_note !~* '(unknown|desconhecid|fixture|lorem ipsum)'
-    AND NOT EXISTS(SELECT 1 FROM exam_blueprint_quota q WHERE q.blueprint_id=b.id AND q.quantity>(
-      SELECT count(DISTINCT i.family) FROM diagnostic_item i WHERE i.skill_id=q.skill_id AND i.difficulty=q.difficulty
-      AND i.purpose='simulation' AND i.published_at IS NOT NULL AND cardinality(i.options)=b.option_count
-      AND NOT EXISTS(SELECT 1 FROM objective_item_retirement r WHERE r.item_id=i.id)
-      AND NOT EXISTS(SELECT 1 FROM editorial_entry e WHERE e.kind='open_question' AND e.family=i.family)))`);
+  const {rows:reviewedForms}=await c.query<{id:string;policy:string;duration_seconds:number;quotas:Quota[]}>(`
+   SELECT b.id,b.format_policy policy,b.duration_seconds,
+    jsonb_agg(jsonb_build_object('skill_id',q.skill_id,'difficulty',q.difficulty,'quantity',q.quantity) ORDER BY q.skill_id,q.difficulty) quotas
+   FROM exam_blueprint b JOIN curriculum_matrix m ON m.id=b.matrix_id
+   JOIN curriculum_matrix_editorial w ON w.matrix_id=m.id JOIN curriculum_source src ON src.id=m.source_id
+   JOIN exam_blueprint_quota q ON q.blueprint_id=b.id
+   WHERE b.kind='institutional_full_objective' AND b.published_at IS NOT NULL AND b.retired_at IS NULL
+   AND b.reviewer_id IS NOT NULL AND b.author_id<>b.reviewer_id
+   AND m.published_at IS NOT NULL AND m.retired_at IS NULL AND w.state='published' AND w.author_id<>w.reviewer_id
+   AND b.source_url !~* '^https://([^/]*\\.)?(example\\.(com|org|net|test)|localhost)([:/]|$)'
+   AND src.url !~* '^https://([^/]*\\.)?(example\\.(com|org|net|test)|localhost)([:/]|$)'
+   AND b.rights_note !~* '(unknown|desconhecid|fixture|lorem ipsum)' AND src.rights_note !~* '(unknown|desconhecid|fixture|lorem ipsum)'
+   GROUP BY b.id ORDER BY b.id`);
+  // Use the same quota/time solver as the attempt. In the audit, two exact
+  // copies with different family labels still represent only one family.
+  const simulationFamily=new Map<string,string>();
+  for(const group of normalized.groups){
+   if(group.every(i=>i.format==="objective"&&i.purpose==="simulation")){
+    for(const item of group)simulationFamily.set(item.id,group[0].id);
+   }
+  }
+  const {rows:formItems}=await c.query<(ExamCandidate&{blueprint_id:string})>(`
+   SELECT q.blueprint_id,i.id,i.skill_id,i.family,i.difficulty,i.expected_seconds
+   FROM exam_blueprint_quota q JOIN exam_blueprint b ON b.id=q.blueprint_id
+   JOIN diagnostic_item i ON i.skill_id=q.skill_id AND i.difficulty=q.difficulty
+   WHERE q.blueprint_id=ANY($1::uuid[]) AND i.id=ANY($2::uuid[]) AND cardinality(i.options)=b.option_count
+   AND NOT EXISTS(SELECT 1 FROM editorial_entry e WHERE e.kind='open_question' AND e.family=i.family)
+   ORDER BY q.blueprint_id,i.id`,[reviewedForms.map(f=>f.id),[...simulationFamily.keys()]]);
+  const byForm=new Map<string,ExamCandidate[]>();
+  for(const i of formItems){
+   const bucket=byForm.get(i.blueprint_id)??[];
+   bucket.push({...i,family:simulationFamily.get(i.id)!});
+   byForm.set(i.blueprint_id,bucket);
+  }
+  const verifiedPolicies=new Set(reviewedForms.filter(f=>composeTimedExam(f.quotas,byForm.get(f.id)??[],f.duration_seconds).form).map(f=>f.policy));
   // Three subject sessions are required in addition to full objective templates;
   // they never inflate the count of complete institutional examinations.
   const {rows:writtenForms}=await c.query<{subject:string;items:string[]}>(`
@@ -228,7 +250,7 @@ export async function contentAudit(pool:Pool,{includeManifest=false}:{includeMan
    {metric:"licensed_videos_verified",actual:mediaCounts.video,target:10},
    {metric:"licensed_readings_verified",actual:mediaCounts.reading,target:10},
    {metric:"verified_process_families",actual:new Set(matrixMembership.map(m=>m.objective)).size,target:20},
-   {metric:"verified_exam_blueprints",actual:verified.n,target:12},
+   {metric:"verified_exam_blueprints",actual:verifiedPolicies.size,target:12},
    {metric:"verified_ita_written_sessions",actual:verifiedWrittenSubjects.size,target:3},
    {metric:"verified_ita_mixed_sessions",actual:verifiedMixed,target:1},
    {metric:"authorized_historical_exams",actual:historical.authorized,target:3},

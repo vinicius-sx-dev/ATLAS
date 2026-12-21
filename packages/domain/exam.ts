@@ -80,3 +80,12 @@ export function composeFastestExam<T extends ExamCandidate>(quotas:Quota[],items
  }
  return assignments.flatMap(group=>group.filter(({edge})=>edge.remaining===0).map(({item})=>item));
 }
+
+export function composeTimedExam<T extends ExamCandidate>(quotas:Quota[],items:T[],durationSeconds:number){
+ const initial=composeExam(quotas,items);
+ if(!initial?.length)return {form:null,failure:"EXAM_QUOTA_UNAVAILABLE" as const};
+ const fits=(form:T[])=>form.reduce((sum,item)=>sum+item.expected_seconds,0)<=durationSeconds;
+ if(fits(initial))return {form:initial,failure:null};
+ const fastest=composeFastestExam(quotas,items);
+ return fastest&&fits(fastest)?{form:fastest,failure:null}:{form:null,failure:"EXAM_DURATION_INSUFFICIENT" as const};
+}

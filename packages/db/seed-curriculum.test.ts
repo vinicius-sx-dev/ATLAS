@@ -4,9 +4,9 @@ import {seedWrittenExams} from "./seed-written-exams.ts";
 import {seedHistorical} from "./seed-historical.ts";
 import {historicalAction,historicalList} from "../../apps/api/historical-exams.ts";
 import {matrixAction} from "../../apps/api/matrix-editorial.ts";
-import {blueprintAction,startExam,updateExam} from "../../apps/api/exams.ts";
+import {blueprintAction,examCatalog,readExam,startExam,updateExam} from "../../apps/api/exams.ts";
 import {seedExams} from "./seed-exams.ts";
-import {publishDiagnosticItem} from "../../apps/api/diagnostics.ts";
+import {draftDiagnosticItem,publishDiagnosticItem,retireDiagnosticItem} from "../../apps/api/diagnostics.ts";
 import {draftCoverage} from "./draft-coverage.ts";
 import {contentAudit,distinctGroups,matrixStudentCoverage} from "./content-audit.ts";
 import {saveEditorial,editorialAction,readEditorial,reviewContentRelease} from "../../apps/api/editorial.ts";
@@ -727,6 +727,23 @@ test('official-source curriculum drafts load idempotently with distinct phases a
   assert.deepEqual(unicampDone.result?.institutional?.sections.map(s=>[s.subject,s.total]),Object.entries(institutionalObjectiveFormats["unicamp-2027-phase1-atlas"].sections));
   assert.equal((await contentAudit(pool)).metrics.find(m=>m.metric==="verified_exam_blueprints")?.actual,6);
   console.log(JSON.stringify({event:"authored_unicamp_phase1_seed_form",fixtureDatabase:true,questions:72,blank:72,productionPublications:0}));
+  // Two different labels for identical questions cannot satisfy separate slots.
+  const {rows:[removed,duplicated]}=await pool.query("SELECT * FROM diagnostic_item WHERE family LIKE 'unicamp-phase1-%' ORDER BY family LIMIT 2");
+  await retireDiagnosticItem(pool,reviewer,removed.id,"Retirar questão para verificar a cobertura da forma.");
+  const duplicate=await draftDiagnosticItem(pool,owner,{
+   skill:removed.skill_id,purpose:"simulation",family:"unicamp-repeated-prompt",prompt:duplicated.prompt,
+   options:duplicated.options,correct:duplicated.correct_index,difficulty:removed.difficulty,seconds:removed.expected_seconds,
+   source:duplicated.source_url,rights:duplicated.rights,solution:duplicated.solution,
+  });
+  await publishDiagnosticItem(pool,reviewer,duplicate.id);
+  assert.equal((await contentAudit(pool)).metrics.find(m=>m.metric==="verified_exam_blueprints")?.actual,5);
+  await retireDiagnosticItem(pool,reviewer,duplicate.id,"Remover a duplicata inserida na verificação do acervo.");
+  assert.equal((await readExam(pool,student.id,unicampForm.attempt.id)).result?.blank,72);
+  await matrixAction(pool,owner,unicamp.id,"retire");
+  assert.equal((await examCatalog(pool,student.id,unicampGoal.id)).blueprints.length,0);
+  assert.equal((await examCatalog(pool,student.id,unicampGoal.id)).history[0].id,unicampForm.attempt.id);
+  await assert.rejects(startExam(pool,student.id,{goal:unicampGoal.id,blueprint:unicampBlueprint.id,request:randomUUID()}),/BLUEPRINT_OUTSIDE_GOAL_OR_UNAVAILABLE/);
+
   const before=await contentAudit(pool);
   const portable=await contentAudit(pool,{includeManifest:true});
   assert.equal(portable.snapshotSha256,before.snapshotSha256);

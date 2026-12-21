@@ -139,7 +139,8 @@ export async function writtenCatalog(pool:Pool,user:string,goal:string,clock:Clo
       AND EXISTS(SELECT 1 FROM student_goal_skill gs WHERE gs.goal_id=g.id AND gs.skill_id=d.skill_id)
       AND NOT EXISTS(SELECT 1 FROM objective_family_exposure x WHERE x.user_id=$1 AND x.family=d.family))
       FROM written_exam_objective_blueprint i JOIN diagnostic_item d ON d.id=i.item_id WHERE i.blueprint_id=b.id)) available
-   FROM written_exam_blueprint b JOIN student_goal g ON g.matrix_id=b.matrix_id WHERE g.id=$2 AND b.published_at IS NOT NULL AND b.retired_at IS NULL ORDER BY b.subject,b.title,b.version`,[user,goal]);
+   FROM written_exam_blueprint b JOIN student_goal g ON g.matrix_id=b.matrix_id JOIN curriculum_matrix m ON m.id=b.matrix_id
+   WHERE g.id=$2 AND b.published_at IS NOT NULL AND b.retired_at IS NULL AND m.retired_at IS NULL ORDER BY b.subject,b.title,b.version`,[user,goal]);
   const {rows:history}=await c.query(`SELECT a.id,a.status,a.started_at,b.title,b.subject,b.version FROM written_exam_attempt a JOIN written_exam_blueprint b ON b.id=a.blueprint_id WHERE a.user_id=$1 AND (a.goal_id=$2 OR a.status='active') ORDER BY a.started_at DESC LIMIT 100`,[user,goal]);
   const {rows:[scope]}=await c.query("SELECT m.objective,m.edition,m.phase FROM student_goal g JOIN curriculum_matrix m ON m.id=g.matrix_id WHERE g.id=$1",[goal]);
   let phaseSummary=null;
@@ -186,7 +187,7 @@ export async function startWrittenExam(pool:Pool,user:string,input:{goal:string;
     UNION ALL SELECT 1 FROM reasoning_assignment WHERE user_id=$1 AND submitted_at IS NULL AND deadline_at>$2
     UNION ALL SELECT 1 FROM learning_assessment a JOIN student_goal g ON g.id=a.goal_id WHERE g.user_id=$1 AND a.status='active' AND a.deadline_at>$2
     UNION ALL SELECT 1 FROM diagnostic_session d JOIN student_goal g ON g.id=d.goal_id WHERE g.user_id=$1 AND d.status='active' AND d.active_since+(d.budget_seconds-d.consumed_seconds)*interval '1 second'>$2`,[user,now])).rowCount)throw new ExamConflict("ASSESSMENT_ALREADY_ACTIVE");
-  const {rows:[b]}=await c.query("SELECT b.* FROM written_exam_blueprint b JOIN student_goal g ON g.matrix_id=b.matrix_id JOIN curriculum_matrix m ON m.id=b.matrix_id WHERE g.id=$1 AND g.user_id=$2 AND b.id=$3 AND b.published_at IS NOT NULL AND b.retired_at IS NULL AND m.retired_at IS NULL FOR SHARE OF b",[input.goal,user,input.blueprint]);
+  const {rows:[b]}=await c.query("SELECT b.* FROM written_exam_blueprint b JOIN student_goal g ON g.matrix_id=b.matrix_id JOIN curriculum_matrix m ON m.id=b.matrix_id WHERE g.id=$1 AND g.user_id=$2 AND b.id=$3 AND b.published_at IS NOT NULL AND b.retired_at IS NULL AND m.retired_at IS NULL FOR SHARE OF b,m",[input.goal,user,input.blueprint]);
   if(!b)throw new ExamConflict("WRITTEN_BLUEPRINT_UNAVAILABLE");
   const f=await form(c,b.id);
   const o=await objectiveForm(c,b.id);

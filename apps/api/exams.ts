@@ -1,6 +1,6 @@
 import {createHash,randomUUID} from "node:crypto";
 import type {Pool,PoolClient} from "pg";
-import {composeExam,composeFastestExam,type Quota,type ExamCandidate} from "../../packages/domain/exam.ts";
+import {composeTimedExam,type Quota,type ExamCandidate} from "../../packages/domain/exam.ts";
 import {institutionalPolicy,matchInstitutionalFormat,institutionalResult} from "../../packages/domain/institutional-exam.ts";
 import {EditorialDenied} from "./editorial.ts";
 export class ExamConflict extends Error {}
@@ -32,13 +32,8 @@ async function select(c:PoolClient,b:Blueprint,user:string|null,seed:string){
  // its SHA is persisted. Duration is a hard constraint; do not fill a quota with
  // an incompatible item. Try the fastest viable matching before rejecting time.
  items.sort((a,b)=>hash(seed+a.id).localeCompare(hash(seed+b.id)));
- let form=composeExam(q,items);
- if(!form?.length)throw new ExamConflict("EXAM_QUOTA_UNAVAILABLE");
- const seconds=(rows:Item[])=>rows.reduce((sum,i)=>sum+i.expected_seconds,0);
- if(seconds(form)>b.duration_seconds){
-  form=composeFastestExam(q,items);
-  if(!form||seconds(form)>b.duration_seconds)throw new ExamConflict("EXAM_DURATION_INSUFFICIENT");
- }
+ const {form,failure}=composeTimedExam(q,items,b.duration_seconds);
+ if(!form)throw new ExamConflict(failure);
  const policy=institutionalPolicy(b.format_policy);
  if(policy){
   const {rows}=await c.query<{id:string;subject:string}>("SELECT id,subject FROM curriculum_skill WHERE id=ANY($1::uuid[])",[form.map(i=>i.skill_id)]);
@@ -144,7 +139,8 @@ export async function examCatalog(pool:Pool,user:string,goal:string,clock:Date|(
   const {rows:blueprints}=await c.query(`SELECT b.id,b.title,b.version,b.kind,b.format_policy,b.duration_seconds,b.option_count,b.scope_note,b.source_url,
    (SELECT sum(quantity)::int FROM exam_blueprint_quota WHERE blueprint_id=b.id) AS questions,
    NOT EXISTS(SELECT 1 FROM exam_blueprint_quota q WHERE q.blueprint_id=b.id AND NOT EXISTS(SELECT 1 FROM student_goal_skill s WHERE s.goal_id=g.id AND s.skill_id=q.skill_id)) AS in_scope
-   FROM exam_blueprint b JOIN student_goal g ON g.matrix_id=b.matrix_id WHERE g.id=$1 AND b.published_at IS NOT NULL AND b.retired_at IS NULL ORDER BY b.title,b.version`,[goal]);
+   FROM exam_blueprint b JOIN student_goal g ON g.matrix_id=b.matrix_id JOIN curriculum_matrix m ON m.id=b.matrix_id
+   WHERE g.id=$1 AND b.published_at IS NOT NULL AND b.retired_at IS NULL AND m.retired_at IS NULL ORDER BY b.title,b.version`,[goal]);
   const {rows:history}=await c.query(`SELECT a.id,a.status,a.started_at,a.finished_at,a.goal_id,b.title,b.version,
     CASE WHEN a.status<>'active' THEN (SELECT count(*)::int FROM exam_attempt_item i WHERE i.attempt_id=a.id AND i.choice=i.correct_index) ELSE NULL END AS correct,
     (SELECT count(*)::int FROM exam_attempt_item i WHERE i.attempt_id=a.id) AS total
@@ -164,9 +160,9 @@ export async function startExam(pool:Pool,user:string,input:{goal:string;bluepri
   const {rows:[replay]}=await c.query("SELECT id,goal_id,blueprint_id FROM exam_attempt WHERE user_id=$1 AND start_request=$2",[user,input.request]);
   if(replay){if(replay.goal_id!==input.goal||replay.blueprint_id!==input.blueprint)throw new ExamConflict("REQUEST_REUSED");return view(c,user,replay.id,now);}
   if(live)throw new ExamConflict("EXAM_ALREADY_ACTIVE");
-  const {rows:[b]}=await c.query<Blueprint>(`SELECT b.* FROM exam_blueprint b JOIN student_goal g ON g.matrix_id=b.matrix_id
-   WHERE g.id=$1 AND g.user_id=$2 AND b.id=$3 AND b.published_at IS NOT NULL AND b.retired_at IS NULL
-   AND NOT EXISTS(SELECT 1 FROM exam_blueprint_quota q WHERE q.blueprint_id=b.id AND NOT EXISTS(SELECT 1 FROM student_goal_skill s WHERE s.goal_id=g.id AND s.skill_id=q.skill_id)) FOR SHARE OF b`,[input.goal,user,input.blueprint]);
+  const {rows:[b]}=await c.query<Blueprint>(`SELECT b.* FROM exam_blueprint b JOIN student_goal g ON g.matrix_id=b.matrix_id JOIN curriculum_matrix m ON m.id=b.matrix_id
+   WHERE g.id=$1 AND g.user_id=$2 AND b.id=$3 AND b.published_at IS NOT NULL AND b.retired_at IS NULL AND m.retired_at IS NULL
+   AND NOT EXISTS(SELECT 1 FROM exam_blueprint_quota q WHERE q.blueprint_id=b.id AND NOT EXISTS(SELECT 1 FROM student_goal_skill s WHERE s.goal_id=g.id AND s.skill_id=q.skill_id)) FOR SHARE OF b,m`,[input.goal,user,input.blueprint]);
   if(!b)throw new ExamConflict("BLUEPRINT_OUTSIDE_GOAL_OR_UNAVAILABLE");
   const form=await select(c,b,user,randomUUID());
   const {rows:[a]}=await c.query("INSERT INTO exam_attempt(user_id,goal_id,matrix_id,blueprint_id,start_request,started_at,deadline_at,form_sha256) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id",[user,input.goal,b.matrix_id,b.id,input.request,now,new Date(now.getTime()+b.duration_seconds*1000),hash(form)]);

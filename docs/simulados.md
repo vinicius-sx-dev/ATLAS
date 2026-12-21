@@ -171,3 +171,10 @@ Retirar um blueprint não altera as tentativas existentes.
 
 [Programa das Provas 2027, p. 1](https://www.comvest.unicamp.br/wp-content/uploads/2026/07/Manual-Programa_provas_VU2027.pdf) e
 [caderno Q/Y, instruções](https://www.comvest.unicamp.br/vest2027/F1/F1_2027_Q_Y.pdf).
+
+A auditoria verifica se as cotas de uma forma publicada podem ser
+preenchidas com questões de origem elegível, sem repetição de famílias e
+dentro do tempo. Enunciados idênticos com identificadores distintos
+ocupam uma única vaga de família nessa verificação. A retirada da matriz
+remove a forma do catálogo de novas tentativas. O histórico e as
+tentativas já registradas permanecem disponíveis.
