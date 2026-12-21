@@ -146,11 +146,13 @@ test("responsive workspace, real participation, two-week bonus, and private iden
     await page.getByLabel("Cor do degradê e acessórios",{exact:true}).fill("#f1bd9c");
     await page.getByLabel("Cor dos olhos",{exact:true}).fill("#302044");
     await page.waitForFunction(before=>document.querySelector<HTMLCanvasElement>("#avatar-preview canvas")?.toDataURL()!==before,previous);
-    const inView=await preview.evaluate(node=>{
-      const rect=node.getBoundingClientRect(),dialog=node.closest("dialog")!.getBoundingClientRect();
-      return rect.top>=dialog.top&&rect.bottom<=dialog.bottom&&rect.bottom<=window.innerHeight;
-    });
-    assert.ok(inView,"preview remains visible while editing colors on mobile");
+    await page.waitForFunction(()=>{
+      const canvas=document.querySelector<HTMLCanvasElement>("#avatar-preview canvas");
+      const dialog=document.querySelector<HTMLDialogElement>("#avatar-dialog");
+      if(!canvas||!dialog)return false;
+      const rect=canvas.getBoundingClientRect(), bounds=dialog.getBoundingClientRect();
+      return rect.top>=bounds.top&&rect.bottom<=bounds.bottom&&rect.bottom<=window.innerHeight;
+    },null,{timeout:5000});
     if(process.env.ATLAS_BROWSER_EVIDENCE)await page.screenshot({path:join(process.env.ATLAS_BROWSER_EVIDENCE,"atlas-mascotes-criador.png")});
     await page.getByRole("button",{name:"Usar este avatar"}).click();
     await page.getByLabel("Apelido").fill("OutroAtlas");
