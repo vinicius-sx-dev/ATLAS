@@ -1534,3 +1534,16 @@ A fila de questões objetivas preserva a página durante publicação,
 devolução ou retirada e recua quando a última página fica vazia. O
 Chromium exercitou publicação e devolução em uma fila de 52 itens,
 com os registros restritos a um banco de teste descartável.
+
+A habilidade ENEM-CN-19 ganhou 35 questões objetivas, quatro abertas
+com rubricas e duas lições originais em rascunho, voltadas à avaliação
+de métodos e intervenções. A pré-auditoria contabilizou 3.017 grupos
+distintos e 117 lições candidatas; 36/120 habilidades da matriz ENEM
+atingem o mínimo estrutural candidato. O seed e sua repetição passaram
+em PostgreSQL descartável; a seleção após revisão simulada por papéis
+separados cobriu as seis habilidades de Ciências da Natureza incluídas.
+Isso não substitui revisão editorial real nem publica conteúdos em
+produção. C01, C04 e C06 continuam pendentes; aceite histórico 7/10.
+O teste de navegação editorial passou a acompanhar a contagem efetiva
+em vez de fixá-la no tamanho de um lote anterior; a regressão foi
+reexecutada em Chromium e PostgreSQL após a ampliação do acervo.
