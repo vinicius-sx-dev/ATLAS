@@ -68,6 +68,32 @@ export async function draftCoverage(pool:Pool){
   for(const g of independent){const bucket=bySkill.get(g[0].skill_id)??[];bucket.push(g);bySkill.set(g[0].skill_id,bucket);}
   const lessonsBySkill=new Map<string,number>();
   for(const l of usableLessons)lessonsBySkill.set(l.skill_id,(lessonsBySkill.get(l.skill_id)??0)+1);
+  type EditorialWork={objectivePending:number;objectiveReturned:number;lessonDraft:number;lessonSubmitted:number;openDraft:number;openSubmitted:number};
+  const editorialBySkill=new Map<string,EditorialWork>();
+  const workFor=(id:string)=>{
+   let work=editorialBySkill.get(id);
+   if(!work){
+    work={objectivePending:0,objectiveReturned:0,lessonDraft:0,lessonSubmitted:0,openDraft:0,openSubmitted:0};
+    editorialBySkill.set(id,work);
+   }
+   return work;
+  };
+  for(const item of objectives.filter(i=>!i.published_at)){
+   const work=workFor(item.skill_id);
+   if(item.return_reason)work.objectiveReturned++;
+   else work.objectivePending++;
+  }
+  for(const entry of entries){
+   if(entry.state!=="draft"&&entry.state!=="submitted")continue;
+   const work=workFor(entry.skill_id);
+   if(entry.kind==="lesson"){
+    if(entry.state==="draft")work.lessonDraft++;
+    else work.lessonSubmitted++;
+   }else{
+    if(entry.state==="draft")work.openDraft++;
+    else work.openSubmitted++;
+   }
+  }
   const matrices=Array.from(new Set(members.map(m=>m.matrix_id))).map(id=>{
    const rows=members.filter(m=>m.matrix_id===id),m=rows[0];
    const skills=rows.map(s=>{
@@ -81,7 +107,7 @@ export async function draftCoverage(pool:Pool){
     }
     const independentReasoning=groups.filter(g=>g[0].format==="open"&&g[0].purpose==="independent_reasoning").length;
     if(s.reasoning_required&&independentReasoning<2)deficits.push("independent_reasoning");
-    return {code:s.code,title:s.title,lessons,pools,independentReasoning,deficits,prerequisiteCodes:s.prerequisite_codes};
+    return {code:s.code,title:s.title,lessons,pools,independentReasoning,deficits,prerequisiteCodes:s.prerequisite_codes,editorialWork:editorialBySkill.get(s.id)??null};
    });
    const closure=candidatePrerequisites(skills.map(s=>({id:s.code,prerequisiteIds:s.prerequisiteCodes,deficits:s.deficits})));
    const byCode=new Map(closure.skills.map(s=>[s.id,s.blockedBy]));

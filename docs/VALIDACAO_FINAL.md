@@ -9,9 +9,9 @@
 | C01 | REPROVADO | Nove famílias candidatas (ENEM, ITA, MIT 18.01SC histórico, CPNU 2024 Bloco 8, FUVEST 2027, IME CFG/Ativa, UFPR, Unicamp e PAS/UnB), proteção de escopo e lacunas no onboarding testadas; cobertura e publicação insuficientes, revisão independente de fontes/retificações pendente. |
 | C02 | APROVADO | SMTP e scheduler real, inscrição Web Push nativa Firefox local e revogação; não alegada entrega externa. |
 | C03 | APROVADO | BKT/FSRS, DKT/AKT, diagnóstico, retificação e registry testados; sem promoção neural não calibrada. |
-| C04 | REPROVADO | DAG, provas inéditas, revisão, reforço e proficiência combinada implementados/testados; quatro sessões ITA segunda fase, sessão mista CPNU e seis formas objetivas autorais candidatas, incluindo recortes ENEM/CPNU; mínimos candidatos ENEM 24/120, ITA 12/49 e 21/55, MIT 4/13, CPNU 3/49, FUVEST 0/81; faltam os demais formatos e cobertura curricular. |
+| C04 | REPROVADO | DAG, provas inéditas, revisão, reforço e proficiência combinada implementados/testados; quatro sessões ITA segunda fase, sessão mista CPNU e seis formas objetivas autorais candidatas, incluindo recortes ENEM/CPNU; mínimos candidatos ENEM 30/120 (30/30 de Matemática), ITA 12/49 e 21/55, MIT 4/13, CPNU 3/49, FUVEST 0/81; faltam os demais formatos e cobertura curricular. |
 | C05 | APROVADO | Calendário persistente, estados, mouse/toque/teclado e responsividade. |
-| C06 | REPROVADO | CMS e recursos estruturados; filtros de curadoria por habilidade e estado; corpus de rascunhos insuficiente (2318 objetivas, 231 abertas, 93 lições, 100 cartões, 30 recursos), metas de outros formatos e revisão independente real pendentes. |
+| C06 | REPROVADO | CMS e recursos estruturados; filtros de curadoria por habilidade e estado; corpus de rascunhos insuficiente (2528 objetivas, 255 abertas, 105 lições, 100 cartões, 30 recursos), metas de outros formatos e revisão independente real pendentes. |
 | C07 | APROVADO | PDF, texto, fórmulas, duas fotos autênticas licenciadas, nota parcial e confirmação; integração local, sem validação externa. |
 | C08 | APROVADO | Rubricas e reescrita longitudinal, integração local comprovada. |
 | C09 | APROVADO | Tools reais, dados conciliados, replanejamento determinístico. |
@@ -1486,3 +1486,17 @@ pré-requisito H7 em cadeia. A auditoria de simulados passou a conferir
 a composição com famílias distintas e duração viável. Retirar a matriz
 preserva o histórico e impede novas tentativas dos simulados associados.
 O seed idempotente passou sem publicar em produção.
+
+Os lotes H9–H14 levaram as 30 habilidades de Matemática do ENEM ao
+mínimo estrutural candidato, com os pré-requisitos satisfeitos no
+inventário. O total da matriz continua em 30/120, pois as outras áreas
+ainda não atingiram o mínimo. O inventário de todos os objetivos passou
+a 2783 famílias distintas e 105 lições candidatas. A publicação simulada
+com papéis separados, em banco descartável, conferiu a cobertura
+disponível de Matemática para 30/30 habilidades. Esse ensaio não publica
+o acervo nem atesta qualidade editorial independente.
+
+A atualização do PostgreSQL da versão de schema 49 para a 52 manteve
+as respostas salvas de tentativas ITA objetiva e mista iniciadas antes
+da migração. Reexecutar a migração aplicou zero alterações, e os seeds
+novos integraram os rascunhos sem modificar as tentativas existentes.

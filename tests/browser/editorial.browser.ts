@@ -7,6 +7,9 @@ import { Client,Pool } from "pg";
 import { chromium } from "playwright-core";
 import { createAuthServer } from "../../apps/api/http.ts";
 import { hashPassword } from "../../apps/api/identity-secrets.ts";
+import { seedCurriculum } from "../../packages/db/seed-curriculum.ts";
+import { seedContent } from "../../packages/db/seed-content.ts";
+import { seedObjectives } from "../../packages/db/seed-objectives.ts";
 
 const connectionString = process.env.ATLAS_TEST_DATABASE_URL;
 if (!connectionString) throw new Error("ATLAS_TEST_DATABASE_URL is required for browser tests");
@@ -280,6 +283,30 @@ test("editor drafts structured lesson, independent reviewer publishes and studen
       await editor.getByRole("button", { name: "Retirar", exact: true }).click();
       await editor.getByText(/Matriz de teste.*Retirada/).waitFor();
       assert.deepEqual(await (await student.context().request.get(catalog)).json(), { matrices: [] });
+      await seedCurriculum(pool,emails[0]);
+      await seedContent(pool,emails[0]);
+      await seedObjectives(pool,emails[0]);
+      await reviewer.goto(new URL("/editorial",publicUrl).href);
+      await reviewer.locator("#coverage > summary").click();
+      const enemMatrix=reviewer.locator("#candidate-matrices > li > details").filter({has:reviewer.locator("summary",{hasText:"ENEM · 2026 ·"})});
+      await enemMatrix.locator(":scope > summary").click();
+      await enemMatrix.getByText("Curadoria de 30 habilidades com mínimo candidato",{exact:true}).click();
+      const queueLink=enemMatrix.getByRole("link",{name:"Objetivas em revisão de ENEM-MT-14 (36)",exact:true});
+      await queueLink.click();
+      await reviewer.locator("#items h3").first().waitFor();
+      assert.equal(await reviewer.locator("#filter-state").inputValue(),"pending");
+      assert.equal(await reviewer.locator("#filter-skill-code").inputValue(),"ENEM-MT-14");
+      const simulationItem=reviewer.locator("#items article").filter({hasText:"enem-day2-piso-embalagens"});
+      await simulationItem.getByLabel(/Motivo da devolução/).fill("Ajustar a redação das alternativas no item de simulado.");
+      await simulationItem.getByRole("button",{name:"Devolver para correção"}).click();
+      await reviewer.getByText("Devolução registrada.",{exact:true}).waitFor();
+      await reviewer.goto(new URL("/editorial",publicUrl).href);
+      await reviewer.locator("#coverage > summary").click();
+      await enemMatrix.locator(":scope > summary").click();
+      await enemMatrix.getByText("Curadoria de 30 habilidades com mínimo candidato",{exact:true}).click();
+      await enemMatrix.getByRole("link",{name:"Objetivas devolvidas de ENEM-MT-14 (1)",exact:true}).click();
+      await reviewer.getByText(/Devolvida · Ajustar a redação/).waitFor();
+      assert.equal(await reviewer.locator("#filter-state").inputValue(),"returned");
     } finally {
       await browser.close();
     }

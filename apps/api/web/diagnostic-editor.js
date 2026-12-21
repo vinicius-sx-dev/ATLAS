@@ -110,5 +110,12 @@ form.onsubmit=async event=>{
  }catch(error){status(error.message==="HTTP 409"?"A questão mudou desde a abertura. Atualize a lista antes de tentar novamente.":error.message);}
  finally{save.disabled=false;}
 };
-const initialSkill=new URLSearchParams(location.search).get('skillCode');if(initialSkill&&initialSkill.length<=160){el('filter-skill-code').value=initialSkill;el('filter-state').value='pending';}
+const initialFilters=new URLSearchParams(location.search);
+const initialSkill=initialFilters.get("skillCode");
+if(initialSkill&&initialSkill.length<=160){
+ el("filter-skill-code").value=initialSkill;
+ el("filter-state").value="pending";
+}
+const initialState=initialFilters.get("state");
+if([...el("filter-state").options].some(option=>option.value===initialState))el("filter-state").value=initialState;
 try{actor=await request('/api/v1/session');if(['reviewer','admin'].includes(actor.role))el('correction-panel').hidden=false;if(['editor','admin'].includes(actor.role)){el('draft').hidden=false;for(const s of (await request('/api/v1/editorial/skills')).skills){const o=node('option',s.title);o.value=s.id;el('draft').elements.skill.append(o);}}await load();}catch(e){status('Acesso editorial necessário. '+e.message);}

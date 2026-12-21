@@ -152,7 +152,34 @@ async function refreshCoverage() {
       }
       return row;
     }));
-    details.append(summary,closure,gaps);item.append(details);return item;
+    details.append(summary,closure,gaps);
+    if(["reviewer","admin"].includes(actor?.role)){
+      const reviewable=m.skills.filter(s=>!s.deficits.length&&!s.blockedBy?.length&&s.editorialWork);
+      if(reviewable.length){
+        const queue=document.createElement("details"),list=document.createElement("ul");
+        queue.append(node("summary","Curadoria de "+reviewable.length+" habilidades com mínimo candidato"),list);
+        for(const s of reviewable){
+          const row=node("li",s.code+" — "+s.title);
+          const filters=[
+            ["Objetivas em revisão",s.editorialWork.objectivePending,"/editorial/diagnostico",{state:"pending"}],
+            ["Objetivas devolvidas",s.editorialWork.objectiveReturned,"/editorial/diagnostico",{state:"returned"}],
+            ["Lições em rascunho",s.editorialWork.lessonDraft,"/editorial",{kind:"lesson",state:"draft"}],
+            ["Lições em revisão",s.editorialWork.lessonSubmitted,"/editorial",{kind:"lesson",state:"submitted"}],
+            ["Abertas em rascunho",s.editorialWork.openDraft,"/editorial",{kind:"open_question",state:"draft"}],
+            ["Abertas em revisão",s.editorialWork.openSubmitted,"/editorial",{kind:"open_question",state:"submitted"}],
+          ];
+          for(const [label,count,path,params] of filters){
+            if(!count)continue;
+            const link=node("a",label+" de "+s.code+" ("+count+")");
+            link.href=path+"?"+new URLSearchParams({skillCode:s.code,...params});
+            row.append(document.createTextNode(" · "),link);
+          }
+          list.append(row);
+        }
+        details.append(queue);
+      }
+    }
+    item.append(details);return item;
   }));
   const f=byId("corpus-review"),allowed=["reviewer","admin"].includes(actor?.role)&&audit.eligibleForReview;
   f.hidden=!allowed;f.elements.snapshot.value=audit.snapshotSha256;

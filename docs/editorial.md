@@ -76,3 +76,8 @@ seja retirada ou substituída pela revisão publicada.
 
 A pré-auditoria identifica o número e o estado de cada versão. A cobertura
 dos rascunhos continua sendo informação para curadoria.
+
+Na pré-auditoria, a fila de curadoria mostra as habilidades que atingiram
+o mínimo estrutural candidato, incluindo seus pré-requisitos. Cada linha
+mostra os estados das questões e lições ativas e abre o filtro correspondente.
+A fila orienta correções e revisão individual das fontes e dos itens.

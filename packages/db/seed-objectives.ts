@@ -1,3 +1,5 @@
+import {objectiveMeasurementValidation,measurementValidationSource} from "./seeds/enem-validacao-medidas.ts";
+import {objectiveMeasureDecision,measureDecisionSource} from "./seeds/enem-decisoes-medidas.ts";
 import {objectiveScaleRepresentation,scaleRepresentationSource} from "./seeds/enem-escalas.ts";
 import {objectiveMeasurementProblems,measurementProblemsSource} from "./seeds/enem-aplicacoes-medidas.ts";
 import {objectiveUnitRelations,unitRelationsSource} from "./seeds/enem-unidades.ts";
@@ -67,6 +69,8 @@ const imePositions=new Map([...imePhase1Drafts].sort((a,b)=>createHash("sha256")
 const cpnuMorningPositions=new Map([...cpnuMorningDrafts].sort((a,b)=>createHash("sha256").update(cpnuMorningPrefix+a.slug).digest("hex").localeCompare(createHash("sha256").update(cpnuMorningPrefix+b.slug).digest("hex"))).map((r,i)=>[r.slug,i%5]));
 const unicampPositions=new Map([...unicampPhase1Drafts].sort((a,b)=>createHash("sha256").update("unicamp-key:"+a.slug).digest("hex").localeCompare(createHash("sha256").update("unicamp-key:"+b.slug).digest("hex"))).map((r,i)=>[r.slug,i%4]));
 const banks:{code:string;prefix:string;stablePrefix:string;source:string;rows:readonly ObjectiveRow[]}[]=[
+ {code:"ENEM-MT-13",prefix:"enem-meascheck-obj-",stablePrefix:"enem-meascheck:",source:measurementValidationSource,rows:objectiveMeasurementValidation},
+ {code:"ENEM-MT-14",prefix:"enem-measuredec-obj-",stablePrefix:"enem-measuredec:",source:measureDecisionSource,rows:objectiveMeasureDecision},
  {code:"ENEM-MT-11",prefix:"enem-scales-obj-",stablePrefix:"enem-scales:",source:scaleRepresentationSource,rows:objectiveScaleRepresentation},
  {code:"ENEM-MT-12",prefix:"enem-measure-obj-",stablePrefix:"enem-measure:",source:measurementProblemsSource,rows:objectiveMeasurementProblems},
  {code:"ENEM-MT-10",prefix:"enem-units-obj-",stablePrefix:"enem-units:",source:unitRelationsSource,rows:objectiveUnitRelations},
