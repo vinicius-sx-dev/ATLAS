@@ -200,6 +200,27 @@ test("responsive workspace, real participation, two-week bonus, and private iden
     await page.getByText("<b>Minha solução</b>",{exact:true}).waitFor();
     assert.equal(await page.locator(".material-comments b").count(),0);
     await page.getByText("MeuAtlas",{exact:true}).waitFor();
+    // Rapid pagination clicks must produce one request and no duplicated comments.
+    await pool.query(`INSERT INTO material_comment(user_id,entry_id,body,created_at)
+      SELECT $1,$2,'Comentário de paginação '||n,$3::timestamptz-n*interval '1 second'
+      FROM generate_series(1,35) n`,[other,lesson,now]);
+    await page.reload();
+    const moreComments=page.getByRole("button",{name:"Carregar anteriores",exact:true});
+    await moreComments.waitFor();
+    let olderRequests=0;
+    await page.route("**/api/v1/material-comments?**",async route=>{
+      if(new URL(route.request().url()).searchParams.get("offset")==="30"){
+        olderRequests++;
+        await new Promise(resolve=>setTimeout(resolve,150));
+      }
+      await route.continue();
+    });
+    await moreComments.evaluate(button=>{const control=button as HTMLButtonElement;control.click();control.click();control.click();});
+    await page.waitForFunction(()=>document.querySelectorAll(".material-comments > li").length===36);
+    assert.equal(olderRequests,1);
+    const bodies=await page.locator(".material-comments > li > p").allTextContents();
+    assert.equal(new Set(bodies).size,36);
+    assert.equal(await moreComments.isVisible(),false);
     // Control the clock and the pulse order without depending on window focus in headless Chromium.
     await page.route("**/api/v1/material-study*",async route=>{
       const body=new URLSearchParams(route.request().postData()??"");

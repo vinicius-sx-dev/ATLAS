@@ -94,11 +94,15 @@ function comments(card,entry,closed){
   more.type="button";more.hidden=true;
   list.className="material-comments";
   section.append(heading,form,status,list,more);card.append(section);
-  let offset=0;
+  let offset=0,generation=0,loading=false;
   async function load(reset){
-    if(reset){offset=0;list.replaceChildren();}
+    if(!reset&&loading)return;
+    if(reset){generation++;offset=0;list.replaceChildren();}
+    const version=generation;
+    loading=true;more.disabled=true;
+    try{
     const data=await request(endpoint+"?"+new URLSearchParams({entry:entry.id,offset}));
-    if(closed())return;
+    if(closed()||version!==generation)return;
     if(reset&&!data.comments.length)status.textContent="Ainda não há comentários.";
     for(const comment of data.comments){
       const row=element("li"),header=element("div"),date=element("time",dateFormat.format(new Date(comment.createdAt)));
@@ -118,6 +122,9 @@ function comments(card,entry,closed){
       list.append(row);
     }
     offset+=data.comments.length;more.hidden=!data.hasMore;
+    }finally{
+      if(version===generation){loading=false;more.disabled=false;}
+    }
   }
   more.addEventListener("click",()=>void load(false).catch(()=>{status.textContent="Não foi possível carregar mais comentários.";}));
   form.addEventListener("submit",async event=>{

@@ -1547,3 +1547,12 @@ produção. C01, C04 e C06 continuam pendentes; aceite histórico 7/10.
 O teste de navegação editorial passou a acompanhar a contagem efetiva
 em vez de fixá-la no tamanho de um lote anterior; a regressão foi
 reexecutada em Chromium e PostgreSQL após a ampliação do acervo.
+
+### Continuação — paginação dos comentários (21/12/2026)
+
+A lista de comentários bloqueia pedidos simultâneos da próxima página
+e descarta respostas antigas após uma atualização. Chromium e PostgreSQL
+confirmaram que três cliques rápidos geram um único pedido e exibem
+36 comentários distintos, sem repetir registros nem saltar uma página.
+O fluxo de perfil, avatar, foto, Top 30 e conclusão de material também
+passou no mesmo cenário. O aceite cumulativo permanece 7/10.
