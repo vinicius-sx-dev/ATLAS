@@ -2,6 +2,7 @@ import {createHash,randomUUID} from "node:crypto";
 import type {Pool,PoolClient} from "pg";
 import {composeTimedExam,type Quota,type ExamCandidate} from "../../packages/domain/exam.ts";
 import {institutionalPolicy,matchInstitutionalFormat,institutionalResult} from "../../packages/domain/institutional-exam.ts";
+import {distinctGroups} from "../../packages/domain/question-family.ts";
 import {EditorialDenied} from "./editorial.ts";
 export class ExamConflict extends Error {}
 type Actor={id:string;role:string};
@@ -18,22 +19,30 @@ async function transaction<T>(pool:Pool,run:(c:PoolClient)=>Promise<T>){
 async function quotas(c:PoolClient,blueprint:string){
  return (await c.query<Quota>(`SELECT skill_id,difficulty,quantity FROM exam_blueprint_quota WHERE blueprint_id=$1 ORDER BY skill_id,difficulty`,[blueprint])).rows;
 }
-async function candidates(c:PoolClient,b:Blueprint,user:string|null){
+async function candidates(c:PoolClient,b:Blueprint){
  return (await c.query<Item>(`SELECT i.id,i.skill_id,i.family,i.difficulty,i.expected_seconds,i.prompt,i.options,i.correct_index,i.source_url,i.rights,i.solution
- FROM diagnostic_item i WHERE purpose='simulation' AND published_at IS NOT NULL AND NOT EXISTS(SELECT 1 FROM objective_item_retirement r WHERE r.item_id=i.id) AND cardinality(i.options)=$3
+ FROM diagnostic_item i WHERE purpose='simulation' AND published_at IS NOT NULL AND NOT EXISTS(SELECT 1 FROM objective_item_retirement r WHERE r.item_id=i.id) AND cardinality(i.options)=$2
  AND EXISTS(SELECT 1 FROM exam_blueprint_quota q WHERE q.blueprint_id=$1 AND q.skill_id=i.skill_id AND q.difficulty=i.difficulty)
- AND NOT EXISTS(SELECT 1 FROM objective_family_exposure e WHERE e.user_id=$2 AND e.family=i.family)
  AND NOT EXISTS(SELECT 1 FROM editorial_entry e WHERE e.kind='open_question' AND e.family=i.family)
- ORDER BY i.id FOR SHARE OF i`,[b.id,user,b.option_count])).rows;
+ ORDER BY i.id FOR SHARE OF i`,[b.id,b.option_count])).rows;
 }
 async function select(c:PoolClient,b:Blueprint,user:string|null,seed:string){
- const q=await quotas(c,b.id),items=await candidates(c,b,user);
- // Server entropy changes equivalent candidates; the full form is immutable and
- // its SHA is persisted. Duration is a hard constraint; do not fill a quota with
- // an incompatible item. Try the fastest viable matching before rejecting time.
- items.sort((a,b)=>hash(seed+a.id).localeCompare(hash(seed+b.id)));
- const {form,failure}=composeTimedExam(q,items,b.duration_seconds);
- if(!form)throw new ExamConflict(failure);
+ const q=await quotas(c,b.id),items=await candidates(c,b);
+ const seen=user?(await c.query<{family:string;prompt:string}>(
+  "SELECT DISTINCT family,prompt FROM objective_prompt_exposure WHERE user_id=$1",[user])).rows:[];
+ const exposure=seen.map((row,index)=>({...row,id:`seen-${index}`,seen:true as const}));
+ const known=new Map(items.map(item=>[item.id,item]));
+ // The assignment solver consumes one slot per deduplicated identity of the
+ // authored bank: family or exact normalized prompt. Persist original rows.
+ const grouped=distinctGroups([...items,...exposure]).groups;
+ const eligible=grouped.flatMap(group=>group.some(item=>"seen" in item)?[]:group.map(item=>({
+  ...known.get(item.id)!,family:group[0].id,
+ })));
+ // Server entropy changes equivalent candidates; duration is a hard limit.
+ eligible.sort((a,b)=>hash(seed+a.id).localeCompare(hash(seed+b.id)));
+ const result=composeTimedExam(q,eligible,b.duration_seconds);
+ if(!result.form)throw new ExamConflict(result.failure);
+ const form=result.form.map(item=>known.get(item.id)!);
  const policy=institutionalPolicy(b.format_policy);
  if(policy){
   const {rows}=await c.query<{id:string;subject:string}>("SELECT id,subject FROM curriculum_skill WHERE id=ANY($1::uuid[])",[form.map(i=>i.skill_id)]);

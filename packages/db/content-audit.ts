@@ -1,3 +1,5 @@
+import {distinctGroups,normalizePrompt} from "../domain/question-family.ts";
+export {distinctGroups,normalizePrompt} from "../domain/question-family.ts";
 import {projectPublishedManifest} from "./content-manifest.ts";
 import {createHash} from "node:crypto";
 import {contentGateBlockers} from "../domain/content-gate.ts";
@@ -7,31 +9,11 @@ import {supportsAssessmentForm} from "../domain/assessment-form.ts";
 
 // This is an engineering audit, never an assertion of scientific accuracy or
 // independent human review. No question text or key is returned in the report.
-type Item={id:string;skill_id:string;family:string;prompt:string;format:string;purpose:string|null;difficulty:number|null;dimension:string|null;source_ok:boolean;academic_level?:string;level_reason?:string};
-export function normalizePrompt(text:string){
- return text.normalize("NFKC").toLocaleLowerCase("pt-BR").replace(/\s+/g," ").trim();
-}
-export function distinctGroups(items:Item[]){
- const parent=items.map((_,i)=>i);
- const root=(i:number):number=>{while(parent[i]!==i){parent[i]=parent[parent[i]];i=parent[i];}return i;};
- const merge=(a:number,b:number)=>{parent[root(a)]=root(b);};
- const seenFamily=new Map<string,number>(),seenPrompt=new Map<string,number>(),variants=new Map<string,string[]>();
- const duplicates:string[][]=[];
- items.forEach((item,i)=>{
-  const prompt=normalizePrompt(item.prompt),previous=seenPrompt.get(prompt),family=seenFamily.get(item.family);
-  if(previous!==undefined){merge(previous,i);duplicates.push([items[previous].id,item.id]);}else seenPrompt.set(prompt,i);
-  if(family!==undefined)merge(family,i);else seenFamily.set(item.family,i);
-  const structure=prompt.replace(/\d+(?:[.,]\d+)*/g,"#");
-  const bucket=variants.get(structure)??[];bucket.push(item.id);variants.set(structure,bucket);
- });
- const groups=new Map<number,Item[]>();items.forEach((item,i)=>{const key=root(i),g=groups.get(key)??[];g.push(item);groups.set(key,g);});
- return {groups:[...groups.values()],duplicates,possibleNumericVariants:[...variants.values()].filter(ids=>ids.length>1)};
-}
-
+export type AuditQuestion={id:string;skill_id:string;family:string;prompt:string;format:string;purpose:string|null;difficulty:number|null;dimension:string|null;source_ok:boolean;academic_level?:string;level_reason?:string};
 // Shared snapshot calculation: the student sees the same minimum-pool
 // policy as the editorial audit, without hashing or returning the corpus.
 async function readPublishedCoverage(c:PoolClient){
-  const {rows:items}=await c.query<Item>(`
+  const {rows:items}=await c.query<AuditQuestion>(`
     SELECT d.id,d.skill_id,d.family,d.prompt,'objective' AS format,d.purpose,d.difficulty,d.dimension,d.academic_level,d.level_reason,
       d.reviewer_id IS NOT NULL AND d.reviewer_id<>d.author_id AND d.solution IS NOT NULL AND
       d.source_url !~* '^https://([^/]*\\.)?(example\\.(com|org|net|test)|localhost)([:/]|$)' AND

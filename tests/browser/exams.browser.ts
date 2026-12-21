@@ -174,6 +174,38 @@ test("versioned blueprint, scope, real exam autosave/reload, worker expiry, immu
    const {attempt:tightAttempt}=await tightStart.json();
    const {rows:tightItems}=await pool.query("SELECT family,expected_seconds FROM exam_attempt_item WHERE attempt_id=$1 ORDER BY expected_seconds",[tightAttempt.id]);
    assert.deepEqual(tightItems,[{family:"budget-shared",expected_seconds:80},{family:"budget-b",expected_seconds:100}]);
+   assert.equal((await api(uc,"/api/v1/exams",{id:tightAttempt.id,operation:"submit",request:randomUUID(),revision:String(tightAttempt.revision)})).status(),200);
+
+   // Publishing and starting an exam count exact prompt copies as one family,
+   // even when the labels differ. A new label cannot make a seen prompt new.
+   async function publishCopy(family:string,prompt:string){
+    const item=await draftDiagnosticItem(pool!,{id:editor,role:"editor"},{skill:skills[0],purpose:"simulation",family,prompt,
+     options:["Resposta A","Resposta B","Resposta C","Resposta D"],correct:0,difficulty:3,seconds:60,
+     source:"https://example.test",rights:"Fixture exclusiva de teste",solution:"Fixture de teste: alternativa A é a esperada."});
+    await publishDiagnosticItem(pool!,{id:reviewer,role:"reviewer"},item.id);
+   }
+   await publishCopy("prompt-original","Qual é a unidade deste registro?");
+   await publishCopy("prompt-copy","QUAL　É A UNIDADE DESTE REGISTRO?");
+   const draft=await api(ec,"/api/v1/editorial/exams",{operation:"draft",matrix,title:"Verificar enunciados repetidos",
+    kind:"personalized_objective",minutes:"5",source:"https://example.test",rights:"Fixture exclusiva de teste",
+    scope:"Simulado local para verificar independência dos enunciados.",skill:skills[0],difficulty:"3",quantity:"2"});
+   assert.equal(draft.status(),201);
+   const {id:deduped}=await draft.json();
+   const refused=await api(rc,"/api/v1/editorial/exams",{operation:"publish",id:deduped});
+   assert.equal(refused.status(),409);
+   assert.equal((await refused.json()).error,"EXAM_QUOTA_UNAVAILABLE");
+   await publishCopy("prompt-new","O que indica o eixo vertical deste gráfico?");
+   assert.equal((await api(rc,"/api/v1/editorial/exams",{operation:"publish",id:deduped})).status(),200);
+   const unique=await api(uc,"/api/v1/exams",{operation:"start",goal,blueprint:deduped,request:randomUUID()});
+   assert.equal(unique.status(),200);
+   const {attempt:uniqueAttempt,items:uniqueItems}=await unique.json();
+   assert.equal(uniqueItems.length,2);
+   assert.equal((await api(uc,"/api/v1/exams",{id:uniqueAttempt.id,operation:"submit",request:randomUUID(),revision:String(uniqueAttempt.revision)})).status(),200);
+   await publishCopy("prompt-new-alias","O QUE INDICA O EIXO VERTICAL DESTE GRÁFICO?");
+   await publishCopy("prompt-original-alias","Qual é a unidade  deste registro?");
+   const replayBlocked=await api(uc,"/api/v1/exams",{operation:"start",goal,blueprint:deduped,request:randomUUID()});
+   assert.equal(replayBlocked.status(),409);
+   assert.equal((await replayBlocked.json()).error,"EXAM_QUOTA_UNAVAILABLE");
    assert.deepEqual(errors,[]);
   }finally{await browser.close();}
  }finally{

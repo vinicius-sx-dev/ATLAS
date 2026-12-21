@@ -20,10 +20,11 @@
 <ul id="coverage-subjects"></ul><h3>Metas editoriais</h3><ul id="coverage-metrics"></ul><h3>Cobertura por matriz publicada</h3><ul id="coverage-matrices"></ul><p id="coverage-audit"></p><p id="coverage-snapshot"></p><h3>Planejamento editorial — candidatos</h3><p id="candidate-totals"></p><ul id="candidate-matrices"></ul><ul id="coverage-blockers"></ul>
 <form id="corpus-review" hidden><h3>Decisão editorial do corpus (não é release do aplicativo)</h3><input name="snapshot" type="hidden"><label>Justificativa verificável da revisão ou revogação<textarea name="rationale" minlength="40" maxlength="4000" required></textarea></label><label><input type="checkbox" name="confirmed" value="true" required> Confirmo a revisão humana independente das fontes, direitos, soluções, cobertura e variantes deste snapshot.</label><button id="corpus-decision" type="submit"></button></form>
 </details>
-<form id="catalog-search"><label>Buscar materiais<input id="search-query" type="search" maxlength="200"></label><label>Código exato da habilidade<input id="material-skill-code" maxlength="160" placeholder="Ex.: ENEM-MT-22"></label><label id="material-state-field" hidden>Estado editorial<select id="material-state"><option value="all">Todos</option><option value="draft">Rascunhos</option><option value="submitted">Em revisão</option><option value="published">Publicados ativos</option><option value="retired">Retirados</option></select></label><button>Buscar</button></form><ul id="entries"></ul><nav aria-label="Páginas de materiais"><button id="previous-page" disabled>Anterior</button><span id="page-info" aria-live="polite"></span><button id="next-page" disabled>Próxima</button></nav>
+<form id="catalog-search"><label>Buscar materiais<input id="search-query" type="search" maxlength="200"></label><label>Código exato da habilidade<input id="material-skill-code" maxlength="160" placeholder="Ex.: ENEM-MT-22"></label><label id="material-state-field" hidden>Estado editorial<select id="material-state"><option value="all">Todos</option><option value="draft">Rascunhos</option><option value="returned">Devolvidos para ajustes</option><option value="submitted">Em revisão</option><option value="published">Publicados ativos</option><option value="retired">Retirados</option></select></label><button>Buscar</button></form><ul id="entries"></ul><nav aria-label="Páginas de materiais"><button id="previous-page" disabled>Anterior</button><span id="page-info" aria-live="polite"></span><button id="next-page" disabled>Próxima</button></nav>
 <article id="preview" hidden>
 <h2 id="title"></h2>
 <div id="blocks"></div>
+<p id="material-return-reason" hidden></p>
 <div id="actions" class="toolbar"></div>
 <div id="material-participation"></div>
 <label id="review-label" hidden>Motivo para devolver <textarea id="review-note" maxlength="2000"></textarea></label>
@@ -31,6 +32,7 @@
 <dialog id="editor" aria-labelledby="editorial-dialog-title">
 <form id="draft">
 <h2 id="editorial-dialog-title">Editar material</h2>
+<p id="draft-return-reason" hidden></p>
 <label>Título <input name="title" maxlength="200" required></label>
 <label for="draft-skill">Habilidade</label><select id="draft-skill" name="skill" required></select>
 <label id="family-field" hidden>Família da questão <input name="family" pattern="[a-z0-9\-]+" maxlength="120"></label>

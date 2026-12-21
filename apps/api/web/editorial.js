@@ -53,6 +53,7 @@ function draw(entry) {
   selected = entry;
   byId("title").textContent = entry.title;
   byId("preview").hidden = false;
+  showReturnReason("material-return-reason",editorial?entry.return_reason:null);
   const content = byId("blocks");
   content.replaceChildren();
   if(editorial&&entry.kind==="open_question")content.append(node("p","Nível: "+entry.academic_level+" · "+(entry.level_reason??"")));
@@ -129,6 +130,39 @@ async function inspect(id,pinned,focus=false) {
   } catch (error) { if (revision === generation) status(errorMessage(error)); }
 }
 
+function showReturnReason(id,reason){
+  const field=byId(id);
+  field.hidden=!reason;
+  field.textContent=reason?"Ajustes solicitados: "+reason:"";
+}
+
+function addReviewQueue(container,skills,title){
+  if(!skills.length)return;
+  const queue=document.createElement("details"),list=document.createElement("ul");
+  queue.append(node("summary",title),list);
+  for(const skill of skills){
+    const work=skill.editorialWork,row=node("li",skill.code+" — "+skill.title);
+    const filters=[
+      ["Objetivas em revisão",work.objectivePending,"/editorial/diagnostico",{state:"pending"}],
+      ["Objetivas devolvidas",work.objectiveReturned,"/editorial/diagnostico",{state:"returned"}],
+      ["Lições em rascunho",work.lessonDraft,"/editorial",{kind:"lesson",state:"draft"}],
+      ["Lições em revisão",work.lessonSubmitted,"/editorial",{kind:"lesson",state:"submitted"}],
+      ["Lições devolvidas",work.lessonReturned,"/editorial",{kind:"lesson",state:"returned"}],
+      ["Abertas em rascunho",work.openDraft,"/editorial",{kind:"open_question",state:"draft"}],
+      ["Abertas em revisão",work.openSubmitted,"/editorial",{kind:"open_question",state:"submitted"}],
+      ["Abertas devolvidas",work.openReturned,"/editorial",{kind:"open_question",state:"returned"}],
+    ];
+    for(const [label,count,path,params] of filters){
+      if(!count)continue;
+      const link=node("a",label+" de "+skill.code+" ("+count+")");
+      link.href=path+"?"+new URLSearchParams({skillCode:skill.code,...params});
+      row.append(document.createTextNode(" · "),link);
+    }
+    list.append(row);
+  }
+  container.append(queue);
+}
+
 async function refreshCoverage() {
   if (!editorial) return;
   const { totals, subjects,audit,candidates } = await request("/api/v1/editorial/coverage");
@@ -176,30 +210,10 @@ async function refreshCoverage() {
     }));
     details.append(summary,closure,gaps);
     if(["reviewer","admin"].includes(actor?.role)){
-      const reviewable=m.skills.filter(s=>!s.deficits.length&&!s.blockedBy?.length&&s.editorialWork);
-      if(reviewable.length){
-        const queue=document.createElement("details"),list=document.createElement("ul");
-        queue.append(node("summary","Curadoria de "+reviewable.length+" habilidades com mínimo candidato"),list);
-        for(const s of reviewable){
-          const row=node("li",s.code+" — "+s.title);
-          const filters=[
-            ["Objetivas em revisão",s.editorialWork.objectivePending,"/editorial/diagnostico",{state:"pending"}],
-            ["Objetivas devolvidas",s.editorialWork.objectiveReturned,"/editorial/diagnostico",{state:"returned"}],
-            ["Lições em rascunho",s.editorialWork.lessonDraft,"/editorial",{kind:"lesson",state:"draft"}],
-            ["Lições em revisão",s.editorialWork.lessonSubmitted,"/editorial",{kind:"lesson",state:"submitted"}],
-            ["Abertas em rascunho",s.editorialWork.openDraft,"/editorial",{kind:"open_question",state:"draft"}],
-            ["Abertas em revisão",s.editorialWork.openSubmitted,"/editorial",{kind:"open_question",state:"submitted"}],
-          ];
-          for(const [label,count,path,params] of filters){
-            if(!count)continue;
-            const link=node("a",label+" de "+s.code+" ("+count+")");
-            link.href=path+"?"+new URLSearchParams({skillCode:s.code,...params});
-            row.append(document.createTextNode(" · "),link);
-          }
-          list.append(row);
-        }
-        details.append(queue);
-      }
+      const ready=m.skills.filter(s=>s.editorialWork&&!s.deficits.length&&!s.blockedBy?.length);
+      const incomplete=pending.filter(s=>s.editorialWork);
+      addReviewQueue(details,ready,`Curadoria de ${ready.length} ${ready.length===1?"habilidade":"habilidades"} com mínimo candidato`);
+      addReviewQueue(details,incomplete,`Curadoria de ${incomplete.length} ${incomplete.length===1?"habilidade":"habilidades"} com lacunas`);
     }
     item.append(details);return item;
   }));
@@ -235,7 +249,7 @@ async function list() {
     for (const entry of entries) {
       const item = node("li");
       const label = entry.title + " · " + entry.skill + (editorial ? " · v" + entry.revision + " · " +
-        (entry.retired_at ? "Retirado" : ({ draft: "Rascunho", submitted: "Em revisão", published: "Publicado" })[entry.state]) : "");
+        (entry.retired_at ? "Retirado" : entry.return_reason ? "Devolvido" : ({ draft: "Rascunho", submitted: "Em revisão", published: "Publicado" })[entry.state]) : "");
       item.append(button(label, () => void inspect(entry.id,undefined,true)));
       collection.append(item);
     }
@@ -283,6 +297,7 @@ function addBlock(kind, existing = {}) {
 }
 
 function openDraft(entry) {
+  showReturnReason("draft-return-reason",entry?.return_reason);
   activeDraft = entry;
   const kind = entry?.kind ?? kinds.value;
   draft.elements.title.value = entry?.title ?? "";

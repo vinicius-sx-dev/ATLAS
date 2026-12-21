@@ -81,3 +81,6 @@ Na pré-auditoria, a fila de curadoria mostra as habilidades que atingiram
 o mínimo estrutural candidato, incluindo seus pré-requisitos. Cada linha
 mostra os estados das questões e lições ativas e abre o filtro correspondente.
 A fila orienta correções e revisão individual das fontes e dos itens.
+
+
+Lições e questões abertas devolvidas aparecem no filtro **Devolvidos para ajustes**. O motivo permanece disponível durante a edição do rascunho. Ao reenviar o material, ele sai desse filtro e entra em revisão. A fila de cobertura mostra tanto os conjuntos com mínimo candidato como as habilidades com lacunas que já têm trabalho editorial, incluindo as devoluções.
