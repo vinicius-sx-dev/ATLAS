@@ -1,3 +1,5 @@
+import {ufpr2027Program,ufpr2027Skills} from "./ufpr-curriculum.ts";
+import {unicamp2027Program,unicamp2027Skills} from "./unicamp-curriculum.ts";
 import {imeAtiva2027Source,imeFirstPhaseSkills} from "./ime-curriculum.ts";
 import {fuvestSkills,fuvestProgramSource} from "./fuvest-curriculum.ts";
 // Original short labels, not transcription of institutional documents.
@@ -62,6 +64,8 @@ const cnu2024=[
  ...groups('CPNU8-RD','Redação',['Desenvolvimento do tema e argumentação','Coesão, coerência e organização','Expressão escrita e norma padrão'],()=> 'Edital, seção 7.1.2, prova de redação')
 ];
 export const sourceSets={
+  ufpr2027:{url:ufpr2027Program,title:'Programa Oficial de Prova — Vestibular UFPR 2027',publisher:'Núcleo de Concursos / UFPR',edition:'2027 — programa com retificação 21/2026',rights:'Link e agrupamentos originais Atlas. Sessão geral com o recorte de Inglês. Demais línguas, provas específicas e confirmação independente das retificações ficam pendentes.',consulted:'2026-12-21'},
+  unicamp2027:{url:unicamp2027Program,title:'Programa das Provas — Vestibular Unicamp 2027',publisher:'Comvest / Unicamp',edition:'2027 — programa da Comvest',rights:'Link e agrupamentos originais Atlas para a primeira fase. Nenhum trecho das leituras obrigatórias foi reproduzido. Segunda fase, provas específicas e revisão de fontes pendentes.',consulted:'2026-12-21'},
   imeAtiva2027:{url:imeAtiva2027Source,title:'Edital nº 2 de 5 de maio de 2026 — IME CFG/Ativa',publisher:'Instituto Militar de Engenharia / Diário Oficial da União',edition:'2026/2027 — CFG/Ativa',rights:'Referência por link e rótulos Atlas autorais. Conferir retificações e discrepância de edição no preâmbulo antes da publicação. Recorte: primeira fase, sem matérias exclusivas da segunda fase.',consulted:'2026-12-20'},
   fuvest2027:{url:fuvestProgramSource,title:'Programa do Vestibular FUVEST 2027',publisher:'Fundação Universitária para o Vestibular / Universidade de São Paulo',edition:'2027 — programa e Resolução CoG 9008, Anexo II',rights:'Apenas referência por link; agrupamentos Atlas não oficiais. Revisão independente das retificações, leituras obrigatórias e cobertura antes da publicação. Segunda fase por carreira e competências específicas ainda não mapeadas.',consulted:'2026-12-20'},
   cpnu8:{url:'https://www.gov.br/gestao/pt-br/concursonacional/editais/edital_bloco8_versaoretificada-21nov2024.pdf',title:'Edital 08/2024 CPNU — Bloco 8, versão retificada',publisher:'Ministério da Gestão e da Inovação em Serviços Públicos',edition:'2024 — alterações de 09/10 e 21/11/2024',rights:'Apenas referência por link, rótulos e exercícios autorais. Concurso histórico, não edital vigente; revisão jurídica e editorial independente obrigatória antes de publicar.',consulted:'2026-12-18'},
@@ -73,6 +77,8 @@ export const sourceSets={
 } as const;
 export type SeedMatrix={key:string;objective:string;edition:string;phase:string;source:keyof typeof sourceSets;skills:SeedSkill[]};
 export const seedMatrices:SeedMatrix[]=[
+  {key:'ufpr-2027-sessao-geral-ingles',objective:'UFPR',edition:'2027',phase:'Sessão geral — Inglês',source:'ufpr2027',skills:ufpr2027Skills},
+  {key:'unicamp-2027-primeira-fase',objective:'Unicamp',edition:'2027',phase:'Primeira fase — prova objetiva',source:'unicamp2027',skills:unicamp2027Skills},
   {key:'ime-cfg-ativa-2026-2027-fase1',objective:'IME — CFG/Ativa',edition:'2026/2027',phase:'Primeira fase — exame objetivo',source:'imeAtiva2027',skills:imeFirstPhaseSkills},
   {key:'fuvest-2027-primeira-fase',objective:'FUVEST',edition:'2027',phase:'Primeira fase — conhecimentos gerais',source:'fuvest2027',skills:fuvestSkills},
   {key:'enem-matriz-referencia-historica',objective:'ENEM',edition:'Referência histórica — revisão 2026 pendente',phase:'Prova objetiva — matriz de referência',source:'enem',skills:enem},
@@ -90,6 +96,15 @@ export const seedMatrices:SeedMatrix[]=[
 // Atlas pedagogical proposals; NOT prescribed institutional prerequisite edges.
 // An independent editor must validate them together with the draft scope.
 const required:Record<string,string[]>={
+  'UFPR27-FIS-02':['UFPR27-FIS-01'],'UFPR27-FIS-03':['UFPR27-FIS-02'],'UFPR27-FIS-04':['UFPR27-FIS-03'],
+  'UFPR27-MAT-02':['UFPR27-MAT-01'],'UFPR27-MAT-06':['UFPR27-MAT-04','UFPR27-MAT-05'],
+  'UFPR27-MAT-08':['UFPR27-MAT-07'],'UFPR27-MAT-09':['UFPR27-MAT-07'],
+  'UFPR27-QUI-03':['UFPR27-QUI-02'],'UFPR27-QUI-05':['UFPR27-QUI-03'],'UFPR27-QUI-07':['UFPR27-QUI-04'],
+  'UNICAMP27-MAT-02':['UNICAMP27-MAT-01'],'UNICAMP27-MAT-03':['UNICAMP27-MAT-02'],
+  'UNICAMP27-MAT-08':['UNICAMP27-MAT-07'],'UNICAMP27-MAT-12':['UNICAMP27-MAT-02'],
+  'UNICAMP27-FIS-03':['UNICAMP27-FIS-02'],'UNICAMP27-FIS-04':['UNICAMP27-FIS-02'],
+  'UNICAMP27-BIO-02':['UNICAMP27-BIO-01'],'UNICAMP27-QUI-04':['UNICAMP27-QUI-03'],
+  'UNICAMP27-QUI-05':['UNICAMP27-QUI-04'],'UNICAMP27-QUI-08':['UNICAMP27-QUI-05'],
   'IME-CFG-MAT-05':['IME-CFG-MAT-04'],'IME-CFG-MAT-06':['IME-CFG-MAT-02'],'IME-CFG-MAT-10':['IME-CFG-MAT-02'],
   'IME-CFG-MAT-12':['IME-CFG-MAT-02'],'IME-CFG-MAT-14':['IME-CFG-MAT-13'],
   'IME-CFG-FIS-02':['IME-CFG-FIS-01'],'IME-CFG-FIS-04':['IME-CFG-FIS-02','IME-CFG-FIS-03'],
