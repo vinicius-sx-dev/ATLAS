@@ -1,3 +1,6 @@
+import { renderAtlasPage } from "./web-shell.ts";
+import { leaderboard } from "./student-points.ts";
+import { addMaterialComment, materialComments, materialProgress, ParticipationError, profilePhoto, readStudentIdentity, recordMaterialStudy, removeMaterialComment, saveStudentIdentity } from "./student-participation.ts";
 import {writtenEditorialCatalog,draftWrittenBlueprint,writtenBlueprintAction,writtenCatalog,readWrittenExam,startWrittenExam,updateWrittenExam,writtenReviewQueue,gradeWrittenExam,writtenPanelAction} from "./written-exams.ts";
 import {historicalDraft,historicalList,historicalAction} from "./historical-exams.ts";
 import {institutionalObjectiveFormats} from "../../packages/domain/institutional-exam.ts";
@@ -88,6 +91,15 @@ async function readForm(request: IncomingMessage, limit = 8192): Promise<URLSear
   return new URLSearchParams((await readBody(request, limit)).toString("utf8"));
 }
 
+function accountPage(response:ServerResponse,title:string,body:string){
+  response.setHeader("Content-Security-Policy","default-src 'none'; style-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
+  response.writeHead(200,{"Content-Type":"text/html; charset=utf-8"});
+  response.end(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+   <title>${title} · Atlas</title><link rel="stylesheet" href="/assets/calendar.css"><link rel="stylesheet" href="/assets/atlas.css"></head>
+   <body><header class="atlas-header"><div class="atlas-mast"><a class="atlas-brand" href="/">Atlas</a></div></header>
+   <main class="account-confirmation"><section class="auth-sheet"><h1>${title}</h1>${body}</section></main></body></html>`);
+}
+
 function json(response: ServerResponse, status: number, data: object): void {
   response.writeHead(status, { "Content-Type": "application/json; charset=utf-8" });
   response.end(JSON.stringify(data));
@@ -122,6 +134,12 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
       const token = /(?:^|;\s*)atlas_session=([A-Za-z0-9_-]{43})(?:;|$)/.exec(request.headers.cookie ?? "")?.[1] ?? "";
       const calendarAssets = {
         "/": ["calendar.html", "text/html; charset=utf-8"],
+        "/classificacao": ["leaderboard.html", "text/html; charset=utf-8"],
+        "/assets/student.js": ["student.js", "text/javascript; charset=utf-8"],
+        "/assets/material-participation.js": ["material-participation.js", "text/javascript; charset=utf-8"],
+        "/assets/avatar.js": ["avatar.js", "text/javascript; charset=utf-8"],
+        "/assets/shell.js": ["shell.js", "text/javascript; charset=utf-8"],
+        "/assets/atlas.css": ["atlas.css", "text/css; charset=utf-8"],
         "/privacidade": ["privacy.html", "text/html; charset=utf-8"],
         "/assets/privacy.js": ["privacy.js", "text/javascript; charset=utf-8"],
         "/diagnostico": ["diagnostic.html", "text/html; charset=utf-8"],
@@ -172,35 +190,40 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
       } as const;
       if (request.method === "GET" && Object.hasOwn(calendarAssets, url.pathname)) {
         const [file, mediaType] = calendarAssets[url.pathname as keyof typeof calendarAssets];
+        const isPage=mediaType.startsWith("text/html");
+        const account=isPage&&token?await findSession(pool,token):null;
+        if(isPage&&url.pathname!=="/"&&!account){
+          response.writeHead(303,{Location:"/?"+new URLSearchParams({next:url.pathname+url.search})}).end();return;
+        }
         const asset = await readFile(new URL("./web/" + file, import.meta.url));
         response.setHeader("Referrer-Policy", "same-origin");
-        response.setHeader("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; worker-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
+        response.setHeader("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; media-src 'self' https:; connect-src 'self'; worker-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
         response.writeHead(200, { "Content-Type": mediaType });
-        response.end(asset);
+        response.end(isPage?renderAtlasPage(asset.toString(),url.pathname,account?.role):asset);
         return;
       }
       if (request.method === "GET" && url.pathname === "/verify") {
         const candidate = url.searchParams.get("token") ?? "";
         if (!/^[A-Za-z0-9_-]{43}$/.test(candidate)) throw new HttpError(400);
-        response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-        response.end(`<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Confirme seu e-mail · Atlas</title><main><h1>Confirme seu e-mail</h1><form method="post" action="/verify"><input type="hidden" name="token" value="${candidate}"><button>Confirmar e-mail</button></form></main></html>`);
+        accountPage(response,"Confirme seu e-mail",`<form method="post" action="/verify">
+          <input type="hidden" name="token" value="${candidate}"><button type="submit">Confirmar e-mail</button></form>`);
         return;
       }
       if (request.method === "GET" && url.pathname === "/reset-password") {
         const candidate = url.searchParams.get("token") ?? "";
         if (!/^[A-Za-z0-9_-]{43}$/.test(candidate)) throw new HttpError(400);
-        response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-        response.end(`<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Redefina sua senha · Atlas</title><main><h1>Redefina sua senha</h1><form method="post" action="/reset-password"><input type="hidden" name="token" value="${candidate}"><label>Nova senha <input type="password" name="password" autocomplete="new-password" minlength="12" required></label><button>Redefinir senha</button></form></main></html>`);
+        accountPage(response,"Redefina sua senha",`<form method="post" action="/reset-password">
+          <input type="hidden" name="token" value="${candidate}">
+          <label>Nova senha <input type="password" name="password" autocomplete="new-password" minlength="12" required></label>
+          <button type="submit">Redefinir senha</button></form>`);
         return;
       }
       if (request.method === "GET" && url.pathname === "/password-reset") {
-        response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-        response.end('<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Senha atualizada · Atlas</title><main><h1>Senha atualizada</h1></main></html>');
+        accountPage(response,"Senha atualizada",'<a class="action-link" href="/">Entrar</a>');
         return;
       }
       if (request.method === "GET" && url.pathname === "/verified") {
-        response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-        response.end('<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>E-mail confirmado · Atlas</title><main><h1>E-mail confirmado</h1></main></html>');
+        accountPage(response,"E-mail confirmado",'<a class="action-link" href="/">Entrar</a>');
         return;
       }
       if(request.method==="GET" && url.pathname==="/api/v1/privacy/research"){
@@ -214,6 +237,30 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
         if(account.role!=="student") throw new HttpError(403);
         if(!await allowAuth(pool,url.pathname,request.socket.remoteAddress ?? "unknown",account.id)) throw new HttpError(429);
         await exportStudent(pool,account.id,response);return;
+      }
+      if (request.method === "GET" && ["/api/v1/student-profile","/api/v1/leaderboard","/api/v1/profile-photo","/api/v1/material-comments","/api/v1/material-study"].includes(url.pathname)) {
+        const account=await findSession(pool,token);
+        if(!account)throw new HttpError(401);
+        if(url.pathname==="/api/v1/leaderboard"){
+          json(response,200,{students:await leaderboard(pool,calendarClock())});return;
+        }
+        if(url.pathname==="/api/v1/profile-photo"){
+          const photo=await profilePhoto(pool,account.id,url.searchParams.get("nickname"));
+          if(!photo)throw new HttpError(404);
+          response.writeHead(200,{"Content-Type":"image/png"}).end(photo);return;
+        }
+        if(account.role!=="student")throw new HttpError(403);
+        if(url.pathname==="/api/v1/student-profile"){
+          json(response,200,await readStudentIdentity(pool,account.id,calendarClock()));return;
+        }
+        const entry=url.searchParams.get("entry")??"";
+        if(!uuid.test(entry))throw new HttpError(400);
+        if(url.pathname==="/api/v1/material-study"){
+          json(response,200,await materialProgress(pool,account.id,entry));return;
+        }
+        const offset=Number(url.searchParams.get("offset")??0);
+        if(!Number.isInteger(offset)||offset<0||offset>10000)throw new HttpError(400);
+        json(response,200,await materialComments(pool,account.id,entry,offset));return;
       }
       if (request.method === "GET" && url.pathname === "/api/v1/session") {
         const account = await findSession(pool, token);
@@ -436,6 +483,39 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
       const privateForm = tokenForm && request.headers.origin === "null" &&
         request.headers["sec-fetch-site"] === "same-origin";
       if (request.headers.origin !== publicUrl.origin && !privateForm) throw new HttpError(403);
+      if(["/api/v1/student-profile","/api/v1/material-study","/api/v1/material-comments"].includes(url.pathname)){
+        const account=await findSession(pool,token);
+        if(!account)throw new HttpError(401);
+        if(account.role!=="student")throw new HttpError(403);
+        const form=await readForm(request,url.pathname.endsWith("student-profile")?65000:8192);
+        const operation=form.get("operation"),now=calendarClock();
+        if(url.pathname.endsWith("student-profile")){
+          let avatar:unknown;
+          try{avatar=JSON.parse(form.get("avatar")??"");}catch{throw new HttpError(400);}
+          await saveStudentIdentity(pool,account.id,{
+            nickname:form.get("nickname")??"",avatar,photo:form.get("photo")??"",
+            removePhoto:form.get("removePhoto")==="true",showPhoto:form.get("showPhoto")==="true",
+            leaderboardOptIn:form.get("leaderboardOptIn")==="true",
+          });
+          json(response,200,await readStudentIdentity(pool,account.id,now));return;
+        }
+        if(url.pathname.endsWith("material-comments")&&operation==="delete"){
+          const id=form.get("id")??"";
+          if(!uuid.test(id))throw new HttpError(400);
+          await removeMaterialComment(pool,account.id,id);
+          response.writeHead(204).end();return;
+        }
+        const entry=form.get("entry")??"";
+        if(!uuid.test(entry))throw new HttpError(400);
+        if(url.pathname.endsWith("material-comments")){
+          if(operation!=="post")throw new HttpError(400);
+          await addMaterialComment(pool,account.id,entry,form.get("body")??"",now);
+          response.writeHead(201).end();return;
+        }
+        const clientId=form.get("clientId")??"";
+        if(!uuid.test(clientId)||(operation!=="pulse"&&operation!=="pause"&&operation!=="finish"))throw new HttpError(400);
+        json(response,200,await recordMaterialStudy(pool,account.id,entry,clientId,operation,now));return;
+      }
       if(url.pathname==="/api/v1/privacy/research"){
         const account=await findSession(pool,token);if(!account)throw new HttpError(401);
         if(account.role!=="student")throw new HttpError(403);
@@ -762,16 +842,18 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
             prerequisites: form.getAll(`skill.${index}.prerequisite`),
           }));
           if (skills.some(({id,prerequisites}) => !uuid.test(id) || prerequisites.some((value) => !uuid.test(value)))) throw new HttpError(400);
+          const predecessor=field("revisionOf");
+          if(predecessor&&!uuid.test(predecessor))throw new HttpError(400);
           json(response, 201, await draftMatrix(pool, actor, {
             objective: field("objective"), edition: field("edition"), phase: field("phase"),
             source: { url: field("sourceUrl"), title: field("sourceTitle"), publisher: field("sourcePublisher"),
               edition: field("sourceEdition"), rights: field("sourceRights") }, skills,
-          }));
+          },predecessor||undefined));
           return;
         }
         const id = field("id");
-        if (!uuid.test(id) || (operation !== "submit" && operation !== "publish" && operation !== "retire")) throw new HttpError(400);
-        await matrixAction(pool, actor, id, operation);
+        if (!uuid.test(id) || (operation !== "submit" && operation !== "publish" && operation !== "retire" && operation !== "return")) throw new HttpError(400);
+        await matrixAction(pool, actor, id, operation,field("reason"));
         response.writeHead(204).end();
         return;
       }
@@ -958,6 +1040,9 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
       response.setHeader("Set-Cookie", sessionCookie(session, secure));
       response.writeHead(204).end();
     } catch (error) {
+      if(error instanceof ParticipationError){
+        json(response,error.status,{error:error.message});return;
+      }
       if (error instanceof ReviewConflict || error instanceof NoteConflict || error instanceof StudyCalendarConflict || error instanceof EditorialConflict || error instanceof AttemptConflict || error instanceof AssistantConflict || error instanceof DiagnosticConflict || error instanceof LearningConflict || error instanceof ExamConflict) {
         json(response, 409, { error: error.message });
         return;

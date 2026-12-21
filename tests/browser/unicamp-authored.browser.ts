@@ -1,0 +1,74 @@
+import assert from "node:assert/strict";
+import {randomBytes,randomUUID} from "node:crypto";
+import {test} from "node:test";
+import {execFile} from "node:child_process";
+import {promisify} from "node:util";
+import {Client,Pool} from "pg";
+import {chromium,devices} from "playwright-core";
+import {createAuthServer} from "../../apps/api/http.ts";
+import {hashPassword} from "../../apps/api/identity-secrets.ts";
+import {matrixAction} from "../../apps/api/matrix-editorial.ts";
+import {publishDiagnosticItem} from "../../apps/api/diagnostics.ts";
+import {blueprintAction} from "../../apps/api/exams.ts";
+import {contentAudit} from "../../packages/db/content-audit.ts";
+import {seedCurriculum} from "../../packages/db/seed-curriculum.ts";
+import {seedObjectives} from "../../packages/db/seed-objectives.ts";
+import {seedExams} from "../../packages/db/seed-exams.ts";
+const adminUrl=process.env.ATLAS_TEST_DATABASE_URL;
+if(!adminUrl)throw new Error("ATLAS_TEST_DATABASE_URL required");
+test("authored Unicamp first phase: four-option institutional form, real timer and desktop/mobile result",async()=>{
+ const db="atlas_unicamp_"+randomUUID().replaceAll("-",""),admin=new Client({connectionString:adminUrl}),connection=new URL(adminUrl);
+ connection.pathname="/"+db;
+ const url=new URL("http://127.0.0.1"),password="fixture browser password";
+ const [editor,reviewer,student,other]=Array.from({length:4},()=>randomUUID());
+ let pool:Pool|undefined,server:ReturnType<typeof createAuthServer>|undefined;
+ await admin.connect();
+ try{
+  await admin.query("CREATE DATABASE "+db);
+  await promisify(execFile)(process.execPath,[new URL("../../packages/db/migrate.ts",import.meta.url).pathname],{env:{...process.env,DATABASE_URL:connection.href}});
+  pool=new Pool({connectionString:connection.href});
+  await pool.query("INSERT INTO atlas_user(id,email,password_hash,verified_at,role) SELECT id,id::text||'@example.test',$1,now(),role FROM unnest($2::uuid[],$3::text[]) AS t(id,role)",[await hashPassword(password),[editor,reviewer,student,other],["editor","reviewer","student","student"]]);
+  await seedCurriculum(pool,editor+"@example.test");await seedObjectives(pool,editor+"@example.test");await seedExams(pool,editor+"@example.test");
+  const {rows:[matrix]}=await pool.query("SELECT id FROM curriculum_matrix WHERE objective='Unicamp' AND edition='2027'");
+  const {rows:[blueprint]}=await pool.query("SELECT id FROM exam_blueprint WHERE format_policy='unicamp-2027-phase1-atlas'");
+  const owner={id:editor,role:"editor"},review={id:reviewer,role:"reviewer"};
+  await matrixAction(pool,owner,matrix.id,"submit");await matrixAction(pool,review,matrix.id,"publish");
+  await assert.rejects(blueprintAction(pool,review,blueprint.id,"publish"));
+  const {rows:items}=await pool.query("SELECT id FROM diagnostic_item WHERE family LIKE 'unicamp-phase1-%'");
+  assert.equal(items.length,72);for(const item of items)await publishDiagnosticItem(pool,review,item.id);
+  await blueprintAction(pool,review,blueprint.id,"publish");
+  await assert.rejects(pool.query("UPDATE exam_objective_format SET option_count=5 WHERE policy='unicamp-2027-phase1-atlas'"),/immutable/);
+  const goal=(await pool.query("INSERT INTO student_goal(user_id,matrix_id,target_date) VALUES($1,$2,'2031-01-01') RETURNING id",[student,matrix.id])).rows[0].id;
+  await pool.query("INSERT INTO student_goal_skill(goal_id,matrix_id,skill_id) SELECT $1,$2,skill_id FROM curriculum_matrix_skill WHERE matrix_id=$2",[goal,matrix.id]);
+  server=createAuthServer(pool,randomBytes(32),url,null,()=>new Date("2030-01-01T12:00:00Z"));
+  await new Promise<void>((resolve,reject)=>{server!.once("error",reject);server!.listen(0,"127.0.0.1",resolve);});
+  const address=server.address();assert.ok(address&&typeof address!=="string");url.port=String(address.port);
+  const browser=await chromium.launch({executablePath:process.env.ATLAS_BROWSER_EXECUTABLE});
+  try{
+   const [desktop,mobile]=await Promise.all([false,true].map(async phone=>{
+    const ctx=await browser.newContext(phone?devices["Pixel 7"]:{viewport:{width:1440,height:900}});
+    assert.equal((await ctx.request.post(new URL("/api/v1/login",url).href,{headers:{origin:url.origin},form:{email:student+"@example.test",password}})).status(),204);return ctx;
+   }));
+   const page=await desktop.newPage(),errors:string[]=[];page.on("pageerror",e=>errors.push(e.message));await page.goto(new URL("/simulados",url).href);
+   await page.getByRole("button",{name:"Iniciar simulado"}).click();await page.getByText("0 de 72 respondidas").waitFor();
+   const id=new URL(page.url()).searchParams.get("id")!;
+   const read=async()=>await (await desktop.request.get(new URL("/api/v1/exams?id="+id,url).href)).json();
+   const live=await read();assert.equal(live.items.length,72);assert.equal(live.result,null);assert.ok(live.items.every((i:any)=>i.correct_index===null&&i.options.length===4));
+   assert.match(await page.locator("#time").innerText(),/Tempo restante: 300:00|Tempo restante: 299:5[0-9]/);
+   await page.getByRole("radio").first().check();await page.getByText("1 de 72 respondidas").waitFor();
+   const phone=await mobile.newPage();phone.on("pageerror",e=>errors.push(e.message));await phone.goto(new URL("/simulados?id="+id,url).href);
+   await phone.getByText("1 de 72 respondidas").waitFor();
+   await phone.getByRole("button",{name:"Questão 61, em branco",exact:true}).click();
+   await phone.getByRole("radio").first().check();await phone.getByText("2 de 72 respondidas").waitFor();
+   await phone.getByRole("button",{name:"Entregar prova",exact:true}).click();await phone.getByRole("button",{name:"Confirmar entrega definitiva"}).click();
+   await phone.getByText(/Matemática: .*\/12 acertos/).waitFor();
+   await phone.getByText(/divisão interna de Ciências da Natureza e Ciências Humanas/).waitFor();
+   const done=await read();assert.equal(done.result.blank,70);assert.equal(done.result.institutional.itaIndicativeMean,null);
+   assert.ok(done.result.institutional.complete);
+   assert.deepEqual(done.result.institutional.sections.map((s:any)=>[s.subject,s.total]),[["Matemática",12],["Língua Portuguesa e Literaturas de Língua Portuguesa",12],["Inglês",7],["Biologia",7],["Física",7],["Química",7],["História",6],["Geografia",6],["Filosofia",4],["Sociologia",4]]);
+   assert.equal((await contentAudit(pool)).metrics.find(m=>m.metric==="verified_exam_blueprints")?.actual,1);
+   assert.ok(await phone.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert.deepEqual(errors,[]);
+   console.log(JSON.stringify({event:"authored_unicamp_phase1_browser",fixtureDatabase:true,questions:72,sections:done.result.institutional.sections,blank:70,productionPublications:0}));
+  }finally{await browser.close();}
+ }finally{if(server)await new Promise<void>(resolve=>{server!.close(()=>resolve());server!.closeAllConnections();});await pool?.end();await admin.query("DROP DATABASE IF EXISTS "+db);await admin.end();}
+});

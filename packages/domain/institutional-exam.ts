@@ -15,8 +15,8 @@ export const institutionalObjectiveFormats={
   sections:{"Ciências da Natureza":45,"Matemática":45},
   source:"https://www.gov.br/inep/pt-br/acesso-a-informacao/perguntas-frequentes/exame-nacional-do-ensino-medio-enem/no-dia-do-exame-orientacoes/em-que-horario-serao-aplicadas",
   locator:"Segundo dia",
-  confirmation:"https://www.gov.br/inep/pt-br/centrais-de-conteudo/noticias/enem/enem-2026-segundo-dia-de-prova-chega-ao-fim-neste-domingo-15-1/",
-  checked:"2026-12-17",
+  confirmation:"https://www.gov.br/inep/pt-br/centrais-de-conteudo/noticias/enem/resultados-do-enem-serao-divulgados-em-18-de-janeiro/",
+  checked:"2026-12-21",
   scoring:"Acertos por área; não estima TRI oficial."
  },
  "ime-cfg-ativa-2026-2027-phase1-atlas":{
@@ -27,6 +27,15 @@ export const institutionalObjectiveFormats={
   confirmation:"https://inscricoes.ime.eb.br/cfg/",
   checked:"2026-12-20",
   scoring:"Acertos por disciplina na forma autoral Atlas. Cinco alternativas como decisão editorial da forma. Sem classificação, nota oficial ou previsão de aprovação."
+ },
+ "unicamp-2027-phase1-atlas":{
+  objective:"Unicamp",edition:"2027",phase:"Primeira fase — prova objetiva",seconds:18000,optionCount:4,
+  sections:{"Matemática":12,"Língua Portuguesa e Literaturas de Língua Portuguesa":12,"Inglês":7,"Biologia":7,"Física":7,"Química":7,"História":6,"Geografia":6,"Filosofia":4,"Sociologia":4},
+  source:"https://www.comvest.unicamp.br/wp-content/uploads/2026/07/Manual-Programa_provas_VU2027.pdf",
+  locator:"Programa, p. 1; instruções do caderno Q/Y",
+  confirmation:"https://www.comvest.unicamp.br/vest2027/F1/F1_2027_Q_Y.pdf",
+  checked:"2026-12-21",
+  scoring:"Acertos por disciplina. A divisão interna de Ciências da Natureza e Ciências Humanas pertence à forma autoral Atlas. Pontuação de treino, sem equivalência de dificuldade, notas oficiais ou classificação."
  },
  "fuvest-2027-phase1-atlas":{
   objective:"FUVEST",edition:"2027",phase:"Primeira fase — conhecimentos gerais",seconds:18000,optionCount:5,

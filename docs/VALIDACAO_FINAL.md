@@ -2,22 +2,32 @@
 
 **SHA de implementação validado anteriormente:** `b6c7726cdc1d979a04c68230cf8a3ab2d882f23c`. Branch [feat/atlas-mvp-rebuild](https://github.com/vinicius-sx-dev/ATLAS/tree/feat/atlas-mvp-rebuild), pushes progressivos confirmados por fetch remoto e igualdade de árvores Git. [Execução GitHub Actions vinculada ao SHA](https://github.com/vinicius-sx-dev/ATLAS/actions/runs/50044976398). Não existe tag de release aprovado.
 
-## Estado atualizado — continuação lote 43 (20/12/2026)
+## Estado atualizado — continuação (21/12/2026)
 
 | ID | Estado | Evidência e pendência |
 |---|---|---|
-| C01 | REPROVADO | Seis famílias candidatas (ENEM, ITA, MIT 18.01SC histórico, CPNU 2024 Bloco 8, FUVEST 2027 e IME CFG/Ativa), proteção de escopo e lacunas no onboarding testadas; cobertura e publicação insuficientes, revisão independente de fontes/retificações pendente. |
+| C01 | REPROVADO | Nove famílias candidatas (ENEM, ITA, MIT 18.01SC histórico, CPNU 2024 Bloco 8, FUVEST 2027, IME CFG/Ativa, UFPR, Unicamp e PAS/UnB), proteção de escopo e lacunas no onboarding testadas; cobertura e publicação insuficientes, revisão independente de fontes/retificações pendente. |
 | C02 | APROVADO | SMTP e scheduler real, inscrição Web Push nativa Firefox local e revogação; não alegada entrega externa. |
 | C03 | APROVADO | BKT/FSRS, DKT/AKT, diagnóstico, retificação e registry testados; sem promoção neural não calibrada. |
-| C04 | REPROVADO | DAG, provas inéditas, revisão, reforço e proficiência combinada implementados/testados; quatro sessões ITA segunda fase e cinco formas objetivas autorais candidatas, incluindo recortes ENEM/CPNU; mínimos candidatos ENEM 21/120, ITA 12/49 e 21/55, MIT 4/13, CPNU 3/49, FUVEST 0/81; faltam os demais formatos e cobertura curricular. |
+| C04 | REPROVADO | DAG, provas inéditas, revisão, reforço e proficiência combinada implementados/testados; quatro sessões ITA segunda fase, sessão mista CPNU e seis formas objetivas autorais candidatas, incluindo recortes ENEM/CPNU; mínimos candidatos ENEM 34/120 (30/30 de Matemática e 4/30 de Ciências da Natureza), ITA 12/49 e 21/55, MIT 4/13, CPNU 3/49, FUVEST 0/81; faltam os demais formatos e cobertura curricular. |
 | C05 | APROVADO | Calendário persistente, estados, mouse/toque/teclado e responsividade. |
-| C06 | REPROVADO | CMS e recursos estruturados; filtros de curadoria por habilidade e estado; corpus de rascunhos insuficiente (2126 objetivas, 218 abertas, 87 lições, 100 cartões, 30 recursos), metas de outros formatos e revisão independente real pendentes. |
+| C06 | REPROVADO | CMS e recursos estruturados; fila de curadoria por habilidade e estado, devoluções com motivo e filtros próprios; corpus de rascunhos insuficiente (2668 objetivas, 271 abertas, 113 lições, 100 cartões, 30 recursos), metas de outros formatos e revisão independente real pendentes. |
 | C07 | APROVADO | PDF, texto, fórmulas, duas fotos autênticas licenciadas, nota parcial e confirmação; integração local, sem validação externa. |
 | C08 | APROVADO | Rubricas e reescrita longitudinal, integração local comprovada. |
 | C09 | APROVADO | Tools reais, dados conciliados, replanejamento determinístico. |
 | C10 | APROVADO | Clone limpo b6df067, 21/22 browser local (1 skip Firefox), zero falhas, três jobs CI aprovados; restore e Firefox já comprovados em rodadas anteriores. Gate editorial permanece bloqueado. |
 
 **7/10 critérios aprovados no escopo técnico já demonstrado.** Não é liberação final nem estado em que reste somente teste humano. A matriz histórica abaixo registra o estado anterior, não substitui esta atualização. A revisão humana real e a expansão técnica/editorial ainda são necessárias.
+
+### Verificação de Ciências da Natureza e revisão editorial
+
+- O seed acrescenta 140 questões objetivas, 16 discursivas com rubricas analíticas e 8 lições para H17, H20, H21 e H22 de Ciências da Natureza do ENEM. O [INEP](https://download.inep.gov.br/download/enem/matriz_referencia.pdf#page=10) é a referência de escopo. Os itens Atlas são candidatos autorais; o seed não publica conteúdos.
+- No PostgreSQL descartável, o seed foi executado duas vezes e o seletor publicado de teste reconheceu cobertura mínima nas quatro habilidades. O inventário contou 2.939 famílias, sem duplicação textual exata ou promoção de rascunhos.
+- O simulador recusou a publicação de uma forma que dependia de enunciados repetidos sob rótulos diferentes. Recusou também repetir textos já entregues ao aluno sob novas famílias. O navegador verificou respostas, retomada, expiração e composição compatível com o tempo. Formas gravadas preservam suas famílias e o histórico.
+- O CMS apresenta o motivo da devolução no catálogo editorial e durante a edição. A fila mantém as devoluções visíveis quando a habilidade perde o mínimo candidato. O teste Chromium verificou devolução, correção, nova submissão, publicação por revisor separado e acesso do aluno à versão publicada anterior até a aprovação da nova.
+- A atualização do schema 53 para o 55 foi executada em um banco descartável com registros anteriores: a devolução existente continuou visível, a revisão publicada foi preservada e um simulado ativo manteve a alternativa salva e o prazo. A reaplicação executou zero migrations.
+- A execução de `pnpm test` em PostgreSQL novo aplicou 55 migrations, reaplicou zero e passou em 54/54 testes, incluindo restauração do backup e verificação dos quatro conjuntos em Ciências da Natureza. As publicações nesse teste ocorreram exclusivamente no banco descartável.
+- Casos executados em PostgreSQL local com Chromium real: `node --test --test-concurrency=1 tests/browser/editorial.browser.ts tests/browser/exams.browser.ts packages/db/seed-curriculum.test.ts` (3/3). Os aceites C01, C04 e C06 permanecem pendentes.
 
 ## Matriz binária V2.2 — registro histórico b6c7726
 
@@ -1425,3 +1435,124 @@ O manifesto editorial exporta evidências de curadoria sem enunciados,
 respostas ou identidades. TypeScript e seed idempotente passaram no
 PostgreSQL descartável. Nenhuma publicação foi feita pelo seed.
 C01, C04 e C06 seguem pendentes. Aceite geral 7/10.
+
+### Continuação (21/12/2026)
+
+A sessão matutina autoral do CPNU 2024 Bloco 8 combina 15 objetivas de
+Língua Portuguesa e redação em 150 minutos, com correção humana do texto.
+Desktop e mobile foram exercitados em PostgreSQL e Chromium, com os
+resultados objetivos separados da redação 0–100. Os fluxos ITA escritos e
+mistos foram reexecutados. Simulados objetivos passaram a buscar uma
+composição alternativa quando a primeira seleção ultrapassa o tempo.
+
+O lote H6 de Matemática do ENEM elevou a cobertura mínima candidata
+a 22/120. O seed idempotente registrou 2399 famílias distintas e 89
+lições. O seed e os testes não publicaram conteúdo de produção.
+Aceite geral 7/10, com C01, C04 e C06 pendentes.
+
+A devolução de matrizes agora tem justificativa preservada e permite
+preencher uma nova versão a partir da anterior. O teste do CMS conferiu
+a rejeição da publicação da versão devolvida e o fluxo independente de
+publicação da correção. O lote H7 levou o ENEM a 23/120 habilidades com
+mínimo candidato, com 2438 famílias no inventário e 91 lições.
+
+UFPR e Unicamp passam a ter propostas de matriz 2027 com localizadores no
+programa. A UFPR tem 88 agrupamentos da sessão geral, incluindo CPT e o
+recorte em Inglês. A Unicamp tem 81 agrupamentos de primeira fase, incluindo
+os recortes das leituras e canções indicadas pela Comvest. As demais línguas
+da UFPR, modalidades específicas, a segunda fase da Unicamp e a revisão do
+mapeamento e das retificações dessas matrizes seguem pendentes.
+[Programa UFPR](https://servicos.nc.ufpr.br/PortalNC/obterDocumento?pub=9161) e
+[portal de retificações](https://servicos.nc.ufpr.br/PortalNC/Concurso?concurso=PS2027).
+[Programa Comvest](https://www.comvest.unicamp.br/wp-content/uploads/2026/07/Manual-Programa_provas_VU2027.pdf) e
+[portal da edição](https://www.comvest.unicamp.br/ingresso-2027/vestibular-2027/).
+
+Na última suíte integral executada com a sessão mista CPNU, os 54 testes
+Node passaram, incluindo backup e restauração. Chromium executou 24
+cenários, e a inscrição nativa em Firefox ficou condicional no ambiente local.
+
+A forma autoral da primeira fase Unicamp 2027 ganhou 72 itens com quatro
+alternativas e 300 minutos, conforme o formato conferido na Comvest.
+A separação interna das áreas interdisciplinárias é uma decisão
+editorial Atlas. O PostgreSQL exige a cota da forma e o Chromium conferiu
+retomada em celular, entrega definitiva e acertos por disciplina.
+São seis formas objetivas candidatas e 2510 famílias de questões no
+inventário. A revisão humana continua necessária para publicar.
+
+O PAS/UnB ganhou uma matriz candidata da primeira etapa de conhecimentos
+do subprograma 2026/2028, com recorte de Inglês. Os 75 agrupamentos remetem
+aos objetivos numerados de Humanidades, Linguagens, Matemática e Ciências
+da Natureza. A fonte de dezembro de 2022 declara aplicabilidade a partir
+do subprograma 2023, e está vinculada à edição tratada no portal. Redação,
+idiomas alternativos, obras e etapas seguintes permanecem fora desse recorte.
+[Portal da etapa](https://www.cebraspe.org.br/pas/subprogramas/2026_2028/1),
+[matriz](https://cdn.cebraspe.org.br/pas/arquivos/05D3C40304B6A01CC99FA0D61E19F28CF67B10CE0E18C243CA39CAB1F4335219.pdf),
+[edital retificado](https://cdn.cebraspe.org.br/pas/arquivos/6325B7A7E5D1CE881BD2C3AD509D2DC7EA23C1031D0D5880E3C85DA9B48ED3A7.pdf) e
+[lista de obras](https://cdn.cebraspe.org.br/wp-content/uploads/2026/01/Obras-PAS-1-2026-2028.pdf).
+
+O lote H8 elevou o ENEM a 24/120 habilidades com mínimo candidato. O
+inventário tem 2549 famílias e 93 lições. A integração verificou o
+pré-requisito H7 em cadeia. A auditoria de simulados passou a conferir
+a composição com famílias distintas e duração viável. Retirar a matriz
+preserva o histórico e impede novas tentativas dos simulados associados.
+O seed idempotente passou sem publicar em produção.
+
+Os lotes H9–H14 levaram as 30 habilidades de Matemática do ENEM ao
+mínimo estrutural candidato, com os pré-requisitos satisfeitos no
+inventário. O total da matriz continua em 30/120, pois as outras áreas
+ainda não atingiram o mínimo. O inventário de todos os objetivos passou
+a 2783 famílias distintas e 105 lições candidatas. A publicação simulada
+com papéis separados, em banco descartável, conferiu a cobertura
+disponível de Matemática para 30/30 habilidades. Esse ensaio não publica
+o acervo nem atesta qualidade editorial independente.
+
+A atualização do PostgreSQL da versão de schema 49 para a 52 manteve
+as respostas salvas de tentativas ITA objetiva e mista iniciadas antes
+da migração. Reexecutar a migração aplicou zero alterações, e os seeds
+novos integraram os rascunhos sem modificar as tentativas existentes.
+
+### Continuação — propriedades e tecnologia (21/12/2026)
+
+A habilidade ENEM-CN-18 recebeu 35 questões objetivas, quatro
+questões abertas com rubricas e duas lições autorais em rascunho.
+A [matriz do INEP](https://download.inep.gov.br/enem/outros_documentos/enem_matriz_referencia.pdf#page=12)
+orientou o recorte de propriedades e finalidades de tecnologias. A
+pré-auditoria encontrou 2.978 grupos distintos e 115 lições candidatas;
+35 das 120 habilidades do ENEM atingem o mínimo estrutural de rascunho.
+A integração em PostgreSQL descartável confirmou o seed idempotente,
+separação de famílias, rubricas e o fluxo de publicação por papéis
+independentes apenas no banco de teste. Não houve publicação de produção
+nem revisão humana real. C01, C04 e C06 seguem sem aceite; 7/10.
+
+O tempo de estudo consultado pelo assistente inclui intervalos verificados
+de materiais, além de sessões planejadas, usando a união dos intervalos
+para evitar contagem dupla. O teste em PostgreSQL e Chromium verificou
+sobreposição, data civil, leitura sem sessão, intervalo vazio e isolamento
+entre alunos. Tempo histórico sem data continua separado.
+
+A fila de questões objetivas preserva a página durante publicação,
+devolução ou retirada e recua quando a última página fica vazia. O
+Chromium exercitou publicação e devolução em uma fila de 52 itens,
+com os registros restritos a um banco de teste descartável.
+
+A habilidade ENEM-CN-19 ganhou 35 questões objetivas, quatro abertas
+com rubricas e duas lições originais em rascunho, voltadas à avaliação
+de métodos e intervenções. A pré-auditoria contabilizou 3.017 grupos
+distintos e 117 lições candidatas; 36/120 habilidades da matriz ENEM
+atingem o mínimo estrutural candidato. O seed e sua repetição passaram
+em PostgreSQL descartável; a seleção após revisão simulada por papéis
+separados cobriu as seis habilidades de Ciências da Natureza incluídas.
+Isso não substitui revisão editorial real nem publica conteúdos em
+produção. C01, C04 e C06 continuam pendentes; aceite histórico 7/10.
+O teste de navegação editorial passou a acompanhar a contagem efetiva
+em vez de fixá-la no tamanho de um lote anterior; a regressão foi
+reexecutada em Chromium e PostgreSQL após a ampliação do acervo.
+
+### Continuação — paginação dos comentários (21/12/2026)
+
+A lista de comentários bloqueia pedidos simultâneos da próxima página
+e descarta respostas antigas após uma atualização. Chromium e PostgreSQL
+confirmaram que três cliques rápidos geram um único pedido e exibem
+36 comentários distintos, sem repetir registros nem saltar uma página.
+O fluxo de perfil, avatar, foto, Top 30 e conclusão de material também
+passou no mesmo cenário. O aceite cumulativo permanece 7/10.

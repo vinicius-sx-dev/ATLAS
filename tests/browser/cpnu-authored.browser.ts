@@ -10,24 +10,28 @@ import {hashPassword} from "../../apps/api/identity-secrets.ts";
 import {matrixAction} from "../../apps/api/matrix-editorial.ts";
 import {publishDiagnosticItem} from "../../apps/api/diagnostics.ts";
 import {blueprintAction} from "../../apps/api/exams.ts";
+import {editorialAction} from "../../apps/api/editorial.ts";
+import {gradeWrittenExam,writtenCatalog} from "../../apps/api/written-exams.ts";
+import {seedContent} from "../../packages/db/seed-content.ts";
+import {seedWrittenExams} from "../../packages/db/seed-written-exams.ts";
 import {contentAudit} from "../../packages/db/content-audit.ts";
 import {seedCurriculum} from "../../packages/db/seed-curriculum.ts";
 import {seedObjectives} from "../../packages/db/seed-objectives.ts";
 import {seedExams} from "../../packages/db/seed-exams.ts";
 const adminUrl=process.env.ATLAS_TEST_DATABASE_URL;
 if(!adminUrl)throw new Error("ATLAS_TEST_DATABASE_URL required");
-test("authored CPNU historical afternoon: editorial gate and desktop/mobile persisted attempt",async()=>{
+test("authored CPNU sessions: editorial gates, shared morning timer and desktop/mobile persistence",async()=>{
  const db="atlas_cpnu_"+randomUUID().replaceAll("-",""),admin=new Client({connectionString:adminUrl}),connection=new URL(adminUrl);
  connection.pathname="/"+db;
  const url=new URL("http://127.0.0.1"),password="fixture browser password";
- const [editor,reviewer,student,other]=Array.from({length:4},()=>randomUUID());
+ const [editor,reviewer,student,other,secondReviewer]=Array.from({length:5},()=>randomUUID());
  let pool:Pool|undefined,server:ReturnType<typeof createAuthServer>|undefined;
  await admin.connect();
  try{
   await admin.query("CREATE DATABASE "+db);
   await promisify(execFile)(process.execPath,[new URL("../../packages/db/migrate.ts",import.meta.url).pathname],{env:{...process.env,DATABASE_URL:connection.href}});
   pool=new Pool({connectionString:connection.href});
-  await pool.query("INSERT INTO atlas_user(id,email,password_hash,verified_at,role) SELECT id,id::text||'@example.test',$1,now(),role FROM unnest($2::uuid[],$3::text[]) AS t(id,role)",[await hashPassword(password),[editor,reviewer,student,other],["editor","reviewer","student","student"]]);
+  await pool.query("INSERT INTO atlas_user(id,email,password_hash,verified_at,role) SELECT id,id::text||'@example.test',$1,now(),role FROM unnest($2::uuid[],$3::text[]) AS t(id,role)",[await hashPassword(password),[editor,reviewer,student,other,secondReviewer],["editor","reviewer","student","student","reviewer"]]);
   await seedCurriculum(pool,editor+"@example.test");await seedObjectives(pool,editor+"@example.test");await seedExams(pool,editor+"@example.test");
   const {rows:[matrix]}=await pool.query("SELECT id FROM curriculum_matrix WHERE objective='CPNU — Bloco 8' AND edition='2024 — retificação 21/11/2024'");
   const {rows:[blueprint]}=await pool.query("SELECT id FROM exam_blueprint WHERE format_policy='cpnu-2024-bloco8-afternoon'");
@@ -37,6 +41,13 @@ test("authored CPNU historical afternoon: editorial gate and desktop/mobile pers
   const {rows:items}=await pool.query("SELECT id FROM diagnostic_item WHERE family LIKE 'cpnu-tarde-%'");
   assert.equal(items.length,45);for(const item of items)await publishDiagnosticItem(pool,review,item.id);
   await blueprintAction(pool,review,blueprint.id,"publish");
+  await seedContent(pool,editor+"@example.test");await seedWrittenExams(pool,editor+"@example.test");
+  const {rows:[morning]}=await pool.query("SELECT id FROM written_exam_blueprint WHERE subject='Língua Portuguesa'");
+  const {rows:[essay]}=await pool.query("SELECT entry_id FROM written_exam_blueprint_item WHERE blueprint_id=$1",[morning.id]);
+  await editorialAction(pool,owner,essay.entry_id,1,"submit");
+  await editorialAction(pool,review,essay.entry_id,1,"publish");
+  const {rows:morningItems}=await pool.query("SELECT item_id FROM written_exam_objective_blueprint WHERE blueprint_id=$1",[morning.id]);
+  for(const i of morningItems)await publishDiagnosticItem(pool,review,i.item_id);
   const goal=(await pool.query("INSERT INTO student_goal(user_id,matrix_id,target_date) VALUES($1,$2,'2031-01-01') RETURNING id",[student,matrix.id])).rows[0].id;
   await pool.query("INSERT INTO student_goal_skill(goal_id,matrix_id,skill_id) SELECT $1,$2,skill_id FROM curriculum_matrix_skill WHERE matrix_id=$2",[goal,matrix.id]);
   server=createAuthServer(pool,randomBytes(32),url,null,()=>new Date("2030-01-01T12:00:00Z"));
@@ -44,10 +55,12 @@ test("authored CPNU historical afternoon: editorial gate and desktop/mobile pers
   const address=server.address();assert.ok(address&&typeof address!=="string");url.port=String(address.port);
   const browser=await chromium.launch({executablePath:process.env.ATLAS_BROWSER_EXECUTABLE});
   try{
-   const [desktop,mobile]=await Promise.all([false,true].map(async phone=>{
+   async function login(account:string,phone=false){
     const ctx=await browser.newContext(phone?devices["Pixel 7"]:{viewport:{width:1440,height:900}});
-    assert.equal((await ctx.request.post(new URL("/api/v1/login",url).href,{headers:{origin:url.origin},form:{email:student+"@example.test",password}})).status(),204);return ctx;
-   }));
+    assert.equal((await ctx.request.post(new URL("/api/v1/login",url).href,{headers:{origin:url.origin},form:{email:account+"@example.test",password}})).status(),204);
+    return ctx;
+   }
+   const [desktop,mobile,reviewContext,otherContext,editorContext]=await Promise.all([login(student),login(student,true),login(reviewer),login(other),login(editor)]);
    const page=await desktop.newPage(),errors:string[]=[];page.on("pageerror",e=>errors.push(e.message));await page.goto(new URL("/simulados",url).href);
    await page.getByRole("button",{name:"Iniciar simulado"}).click();await page.getByText("0 de 45 respondidas").waitFor();
    const id=new URL(page.url()).searchParams.get("id")!;
@@ -66,8 +79,65 @@ test("authored CPNU historical afternoon: editorial gate and desktop/mobile pers
    assert.ok(done.result.institutional.complete);
    assert.deepEqual(done.result.institutional.sections.map((s:any)=>[s.subject,s.total]),[["Noções de Direito",15],["Matemática",15],["Realidade Brasileira",15]]);
    assert.equal((await contentAudit(pool)).metrics.find(m=>m.metric==="verified_exam_blueprints")?.actual,1);
-   assert.ok(await phone.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert.deepEqual(errors,[]);
+   assert.ok(await phone.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert.equal(errors.length,0);
    console.log(JSON.stringify({event:"authored_cpnu_afternoon_browser",fixtureDatabase:true,questions:45,sections:done.result.institutional.sections,blank:43,productionPublications:0}));
+   const editorPage=await editorContext.newPage();
+   await editorPage.goto(new URL("/editorial/simulados-discursivos",url).href);
+   await editorPage.getByLabel("Matriz").selectOption(matrix.id);
+   await editorPage.getByLabel("Disciplina").selectOption("Língua Portuguesa");
+   assert.equal(await editorPage.locator("select[name=objective]").count(),15);
+   assert.equal(await editorPage.locator("select[name=item]").count(),1);
+   const editorial=await reviewContext.newPage();editorial.on("pageerror",error=>errors.push(error.message));
+   await editorial.goto(new URL("/editorial/simulados-discursivos",url).href);
+   const card=editorial.locator("article").filter({hasText:"sessão matutina autoral Atlas"});
+   await card.getByRole("button",{name:"Publicar após revisão",exact:true}).click();
+   await editorial.getByText("Operação concluída.").waitFor();
+   await page.goto(new URL("/simulados/discursivos",url).href);
+   await page.getByRole("button",{name:"Iniciar prova",exact:true}).click();
+   await page.getByText("0 de 16 respostas salvas").waitFor();
+   assert.match(await page.locator("#time").innerText(),/Tempo restante: 150:00|Tempo restante: 149:5[0-9]/);
+   const writtenId=new URL(page.url()).searchParams.get("id")!;
+   const writtenUrl=new URL("/api/v1/written-exams?id="+writtenId,url).href;
+   const written=async()=>await (await desktop.request.get(writtenUrl)).json();
+   assert.equal((await otherContext.request.get(writtenUrl)).status(),403);
+   const active=await written();
+   assert.ok(active.items.slice(0,15).every((item:any)=>item.correct_index===null&&item.options.length===5));
+   assert.equal(active.items[15].solution,null);
+   await page.getByRole("radio").first().check();
+   await page.getByRole("button",{name:"Salvar resposta",exact:true}).click();
+   await page.getByText("1 de 16 respostas salvas").waitFor();
+   await phone.goto(new URL("/simulados/discursivos?id="+writtenId,url).href);
+   await phone.getByText("1 de 16 respostas salvas").waitFor();
+   assert.equal(await phone.getByRole("radio").first().isChecked(),true);
+   await phone.getByRole("button",{name:"Redação",exact:true}).click();
+   await phone.getByLabel("Texto da redação").fill("A ampliação de serviços digitais deve preservar o atendimento a quem precisa de apoio presencial.");
+   await phone.getByRole("button",{name:"Salvar resposta",exact:true}).click();
+   await phone.getByText("2 de 16 respostas salvas").waitFor();
+   await phone.getByRole("button",{name:"Entregar prova",exact:true}).click();
+   await phone.getByRole("button",{name:"Confirmar entrega definitiva"}).click();
+   await phone.getByText("Redação: aguardando correção humana", {exact:true}).waitFor();
+   const finished=await written();
+   assert.equal(finished.result.blank,14);
+   assert.equal(finished.result.score,null);
+   assert.equal(finished.result.essayScore,null);
+   assert.equal(finished.result.complete,false);
+   assert.ok(finished.items.slice(0,15).every((item:any)=>Number.isInteger(item.correct_index)));
+   const {rows:criteria}=await pool.query("SELECT position FROM editorial_block WHERE kind='rubric' AND entry_id=$1 ORDER BY position",[essay.entry_id]);
+   const marks={marks:criteria.map(row=>({criterion:row.position,score:16,start:0,end:28,rationale:"Trecho fictício associado ao critério para teste de interface."}))};
+   for(const actor of [review,{id:secondReviewer,role:"reviewer"}])await gradeWrittenExam(pool,actor,{id:writtenId,position:1,marks});
+   await phone.getByRole("button",{name:"Atualizar correção",exact:true}).click();
+   await phone.getByText("Redação: 80/100",{exact:true}).waitFor();
+   await phone.getByRole("button",{name:"Redação",exact:true}).click();
+   await phone.getByText("Nota: 80/100",{exact:true}).waitFor();
+   assert.ok(await phone.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+   assert.deepEqual(errors,[]);
+   console.log(JSON.stringify({event:"authored_cpnu_morning_browser",fixtureDatabase:true,questions:15,essay:1,seconds:9000,essayScore:80,productionPublications:0}));
+   await matrixAction(pool,owner,matrix.id,"retire");
+   const archived=await writtenCatalog(pool,student,goal,new Date("2030-01-01T12:01:00Z"));
+   assert.equal(archived.blueprints.length,0);
+   assert.equal(archived.history[0].id,writtenId);
+   assert.equal((await written()).result.essayScore,80);
+
   }finally{await browser.close();}
  }finally{if(server)await new Promise<void>(resolve=>{server!.close(()=>resolve());server!.closeAllConnections();});await pool?.end();await admin.query("DROP DATABASE IF EXISTS "+db);await admin.end();}
 });

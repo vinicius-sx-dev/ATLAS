@@ -9,7 +9,8 @@
   "scripts": {
     "test": "node --test --test-concurrency=1",
     "check": "tsc --noEmit",
-    "test:browser": "node --test --test-concurrency=1 tests/browser/*.browser.ts"
+    "test:browser": "node --test --test-concurrency=1 tests/browser/*.browser.ts",
+    "demo": "node scripts/demo.ts"
   },
   "devDependencies": {
     "@types/node": "24.10.1",

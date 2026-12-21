@@ -1,3 +1,19 @@
+import {processEvaluationContent} from "./seeds/enem-avaliacao-processos.ts";
+import {technologyPropertiesContent} from "./seeds/enem-propriedades-tecnologia.ts";
+import {thermodynamicsContent} from "./seeds/enem-termodinamica-eletromagnetismo.ts";
+import {radiationContent} from "./seeds/enem-radiacao-materia.ts";
+import {scientificRepresentationContent} from "./seeds/enem-representacao-cientifica.ts";
+import {motionContent} from "./seeds/enem-dinamica-movimentos.ts";
+import {measurementValidationContent} from "./seeds/enem-validacao-medidas.ts";
+import {measureDecisionContent} from "./seeds/enem-decisoes-medidas.ts";
+import {scaleRepresentationContent} from "./seeds/enem-escalas.ts";
+import {measurementProblemsContent} from "./seeds/enem-aplicacoes-medidas.ts";
+import {unitRelationsContent} from "./seeds/enem-unidades.ts";
+import {geometricReasoningContent} from "./seeds/enem-justificacao-geometrica.ts";
+import {appliedGeometryContent} from "./seeds/enem-aplicacoes-geometricas.ts";
+import {shapePropertiesContent} from "./seeds/enem-propriedades-geometricas.ts";
+import {cpnuMorningEssay} from "./seeds/cpnu-matutino.ts";
+import {spatialOrientationContent} from "./seeds/enem-orientacao-espacial.ts";
 import {createHash} from "node:crypto";
 import {Pool} from "pg";
 import {reasoningMath} from "./seeds/raciocinio-inicial.ts";
@@ -44,7 +60,7 @@ import {numericOperationsContent} from "./seeds/enem-operacoes-numericas.ts";
 import {countingPatternContent} from "./seeds/enem-padroes-contagem.ts";
 import {numericValidationContent} from "./seeds/enem-validacao-numerica.ts";
 import {numericDecisionContent} from "./seeds/enem-decisoes-numericas.ts";
-const materials=[...numericDecisionContent,...numericValidationContent,...countingPatternContent,...numericOperationsContent,...numericRepresentationContent,...spatialGeometryContent,...analyticGeometryContent,...planeGeometryContent,...statisticalDecisionContent,...statisticalArgumentContent,...dataArgumentContent,...tableProblemContent,...dataInferenceContent,...geometryDecisionContent,...algebraArgumentContent,...variationDecisionContent,...variationArgumentContent,...systemsContent,...countingContent,...optimizationContent,...dependenceContent,...graphContent,...modelingContent,...itaFunctionsContent,...itaTrigonometryContent,...itaPolynomialContent,...approximationContent,...cpnuProportionsContent,...implicitContent,...cpnuMeasuresContent,...initialMath,...reasoningMath,...resourcesMath,...initialMedia,...originalDiagrams,...dynamicsContent,...probabilityContent,...itaWrittenDrafts,itaEssayDraft,...portugueseLessons,...arithmeticContent,...sequenceComplexContent,...calculusLimitsContent,...cpnuNumbersContent];
+const materials=[...processEvaluationContent,...technologyPropertiesContent,...thermodynamicsContent,...radiationContent,...scientificRepresentationContent,...motionContent,...measurementValidationContent,...measureDecisionContent,...scaleRepresentationContent,...measurementProblemsContent,...unitRelationsContent,...geometricReasoningContent,...appliedGeometryContent,...shapePropertiesContent,...spatialOrientationContent,...numericDecisionContent,...numericValidationContent,...countingPatternContent,...numericOperationsContent,...numericRepresentationContent,...spatialGeometryContent,...analyticGeometryContent,...planeGeometryContent,...statisticalDecisionContent,...statisticalArgumentContent,...dataArgumentContent,...tableProblemContent,...dataInferenceContent,...geometryDecisionContent,...algebraArgumentContent,...variationDecisionContent,...variationArgumentContent,...systemsContent,...countingContent,...optimizationContent,...dependenceContent,...graphContent,...modelingContent,...itaFunctionsContent,...itaTrigonometryContent,...itaPolynomialContent,...approximationContent,...cpnuProportionsContent,...implicitContent,...cpnuMeasuresContent,...initialMath,...reasoningMath,...resourcesMath,...initialMedia,...originalDiagrams,...dynamicsContent,...probabilityContent,...itaWrittenDrafts,itaEssayDraft,cpnuMorningEssay,...portugueseLessons,...arithmeticContent,...sequenceComplexContent,...calculusLimitsContent,...cpnuNumbersContent];
 export function contentId(slug:string){
  const hex=createHash("sha256").update("atlas-mvp-content-v1:"+slug).digest("hex").slice(0,32);
  return hex.slice(0,8)+"-"+hex.slice(8,12)+"-5"+hex.slice(13,16)+"-a"+hex.slice(17,20)+"-"+hex.slice(20);

@@ -8,7 +8,7 @@ async function request(path,body){
 const status=t=>el('status').textContent=t;
 const button=(label,action)=>{let b=node('button',label);b.type='button';b.onclick=action;return b;};
 const labelKind=k=>k==='institutional_full_objective'?'Formato institucional completo (questões autorais, sem equivalência psicométrica)':k==='institutional_partial_objective'?'Treino parcial por instituição, não réplica oficial':'Simulado objetivo personalizado';
-function message(e){return ({EXAM_QUOTA_UNAVAILABLE:'O acervo não possui famílias inéditas suficientes para este simulado.',EXAM_ALREADY_ACTIVE:'Há uma prova ativa. Retome pelo histórico.',STALE_EXAM:'A prova foi alterada em outra aba; recarregue para conferir.',BLUEPRINT_OUTSIDE_GOAL_OR_UNAVAILABLE:'Simulado indisponível para este objetivo.',EXAM_DURATION_INSUFFICIENT:'Não há uma composição viável no tempo previsto.'})[e.message]??e.message;}
+function message(e){return ({ASSESSMENT_ALREADY_ACTIVE:'Há uma avaliação ou diagnóstico em andamento. Conclua ou pause antes de iniciar o simulado.',EXAM_QUOTA_UNAVAILABLE:'O acervo não possui famílias inéditas suficientes para este simulado.',EXAM_ALREADY_ACTIVE:'Há uma prova ativa. Retome pelo histórico.',STALE_EXAM:'A prova foi alterada em outra aba; recarregue para conferir.',BLUEPRINT_OUTSIDE_GOAL_OR_UNAVAILABLE:'Simulado indisponível para este objetivo.',EXAM_DURATION_INSUFFICIENT:'Não há uma composição viável no tempo previsto.'})[e.message]??e.message;}
 async function catalog(){
  if(busy||pending)return;state=null;el('workspace').hidden=true;el('catalog').hidden=false;
  const g=el('goal').value;if(!g)return;

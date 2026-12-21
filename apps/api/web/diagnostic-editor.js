@@ -18,7 +18,7 @@ async function load(){
   if(!item.published_at&&actor.id===item.author_id&&['editor','admin'].includes(actor.role)){
    const edit=node('button','Editar questão');edit.type='button';edit.onclick=()=>editItem(item);article.append(edit);
   }
-  if(!item.published_at&&!item.return_reason&&actor.id!==item.author_id&&['reviewer','admin'].includes(actor.role)){const b=node('button','Publicar após revisão');b.onclick=async()=>{if(b.disabled)return;b.disabled=true;try{await request(endpoint,{operation:'publish',id:item.id,revision:item.editorial_revision});offset=0;await load();status('Publicação registrada após revisão individual.');}catch(e){status(e.message);b.disabled=false;}};article.append(b);}
+  if(!item.published_at&&!item.return_reason&&actor.id!==item.author_id&&['reviewer','admin'].includes(actor.role)){const b=node('button','Publicar após revisão');b.onclick=async()=>{if(b.disabled)return;b.disabled=true;try{await request(endpoint,{operation:'publish',id:item.id,revision:item.editorial_revision});await load();status('Publicação registrada após revisão individual.');}catch(e){status(e.message);b.disabled=false;}};article.append(b);}
   if(!item.published_at&&!item.return_reason&&actor.id!==item.author_id&&["reviewer","admin"].includes(actor.role)){
    const feedback=document.createElement("form");
    const label=node("label","Motivo da devolução (mín. 20 caracteres)");
@@ -32,14 +32,14 @@ async function load(){
     submit.disabled=true;
     try{
      await request(endpoint,{operation:"return",id:item.id,revision:item.editorial_revision,reason:reason.value});
-     offset=0;await load();status("Devolução registrada.");
+     await load();status("Devolução registrada.");
     }catch(error){status(error.message);submit.disabled=false;}
    };
    article.append(feedback);
   }
   if(item.published_at&&!item.retired_at&&(['reviewer','admin'].includes(actor.role)||actor.role==='editor'&&actor.id===item.author_id)){
    const f=document.createElement('form'),label=node('label','Motivo da retirada (mín. 20 caracteres)'),reason=document.createElement('textarea'),b=node('button','Retirar de novas avaliações');
-   reason.required=true;reason.minLength=20;reason.maxLength=1000;label.append(reason);f.append(label,b);f.onsubmit=async e=>{e.preventDefault();if(b.disabled)return;b.disabled=true;try{await request(endpoint,{operation:'retire',id:item.id,reason:reason.value});offset=0;await load();status('Item retirado de novas avaliações; histórico preservado.');}catch(e){status(e.message);b.disabled=false;}};article.append(f);
+   reason.required=true;reason.minLength=20;reason.maxLength=1000;label.append(reason);f.append(label,b);f.onsubmit=async e=>{e.preventDefault();if(b.disabled)return;b.disabled=true;try{await request(endpoint,{operation:'retire',id:item.id,reason:reason.value});await load();status('Item retirado de novas avaliações; histórico preservado.');}catch(e){status(e.message);b.disabled=false;}};article.append(f);
   }
   el('items').append(article);}
 }
@@ -110,5 +110,12 @@ form.onsubmit=async event=>{
  }catch(error){status(error.message==="HTTP 409"?"A questão mudou desde a abertura. Atualize a lista antes de tentar novamente.":error.message);}
  finally{save.disabled=false;}
 };
-const initialSkill=new URLSearchParams(location.search).get('skillCode');if(initialSkill&&initialSkill.length<=160){el('filter-skill-code').value=initialSkill;el('filter-state').value='pending';}
+const initialFilters=new URLSearchParams(location.search);
+const initialSkill=initialFilters.get("skillCode");
+if(initialSkill&&initialSkill.length<=160){
+ el("filter-skill-code").value=initialSkill;
+ el("filter-state").value="pending";
+}
+const initialState=initialFilters.get("state");
+if([...el("filter-state").options].some(option=>option.value===initialState))el("filter-state").value=initialState;
 try{actor=await request('/api/v1/session');if(['reviewer','admin'].includes(actor.role))el('correction-panel').hidden=false;if(['editor','admin'].includes(actor.role)){el('draft').hidden=false;for(const s of (await request('/api/v1/editorial/skills')).skills){const o=node('option',s.title);o.value=s.id;el('draft').elements.skill.append(o);}}await load();}catch(e){status('Acesso editorial necessário. '+e.message);}

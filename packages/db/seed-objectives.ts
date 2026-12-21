@@ -1,3 +1,23 @@
+import {objectiveProcessEvaluation} from "./seeds/enem-avaliacao-processos.ts";
+import {objectiveTechnologyProperties} from "./seeds/enem-propriedades-tecnologia.ts";
+import {objectiveThermodynamics} from "./seeds/enem-termodinamica-eletromagnetismo.ts";
+import {objectiveRadiation} from "./seeds/enem-radiacao-materia.ts";
+import {enemNaturezaSource} from "./seeds/enem-natureza.ts";
+import {objectiveScientificRepresentation} from "./seeds/enem-representacao-cientifica.ts";
+import {objectiveMotion} from "./seeds/enem-dinamica-movimentos.ts";
+import {objectiveMeasurementValidation,measurementValidationSource} from "./seeds/enem-validacao-medidas.ts";
+import {objectiveMeasureDecision,measureDecisionSource} from "./seeds/enem-decisoes-medidas.ts";
+import {objectiveScaleRepresentation,scaleRepresentationSource} from "./seeds/enem-escalas.ts";
+import {objectiveMeasurementProblems,measurementProblemsSource} from "./seeds/enem-aplicacoes-medidas.ts";
+import {objectiveUnitRelations,unitRelationsSource} from "./seeds/enem-unidades.ts";
+import {objectiveGeometricReasoning,geometricReasoningSource} from "./seeds/enem-justificacao-geometrica.ts";
+import {objectiveAppliedGeometry,appliedGeometrySource} from "./seeds/enem-aplicacoes-geometricas.ts";
+import type {ObjectiveRow} from "./seeds/objetivas-proporcao.ts";
+import {unicampPhase1Drafts} from "./seeds/objetivas-unicamp-fase1.ts";
+import {unicamp2027Program} from "./seeds/unicamp-curriculum.ts";
+import {objectiveShapeProperties,shapePropertiesSource} from "./seeds/enem-propriedades-geometricas.ts";
+import {cpnuMorningDrafts,cpnuMorningPrefix,cpnuMorningSource} from "./seeds/cpnu-matutino.ts";
+import {objectiveSpatialOrientation,spatialOrientationSource} from "./seeds/enem-orientacao-espacial.ts";
 import {objectiveNumericDecision,numericDecisionSource} from "./seeds/enem-decisoes-numericas.ts";
 import {objectiveNumericValidation,numericValidationSource} from "./seeds/enem-validacao-numerica.ts";
 import {objectiveCountingPattern,countingPatternSource} from "./seeds/enem-padroes-contagem.ts";
@@ -53,7 +73,26 @@ import {objectiveCounting} from "./seeds/objetivas-contagem-ita.ts";
 // Balance answer positions across the complete FUVEST form, without a subject-local pattern.
 const fuvestPositions=new Map([...fuvestPhase1Drafts].sort((a,b)=>createHash("sha256").update("fuvest-key:"+a.slug).digest("hex").localeCompare(createHash("sha256").update("fuvest-key:"+b.slug).digest("hex"))).map((r,i)=>[r.slug,i%5]));
 const imePositions=new Map([...imePhase1Drafts].sort((a,b)=>createHash("sha256").update("ime-key:"+a.slug).digest("hex").localeCompare(createHash("sha256").update("ime-key:"+b.slug).digest("hex"))).map((r,i)=>[r.slug,i%5]));
-const banks=[
+const cpnuMorningPositions=new Map([...cpnuMorningDrafts].sort((a,b)=>createHash("sha256").update(cpnuMorningPrefix+a.slug).digest("hex").localeCompare(createHash("sha256").update(cpnuMorningPrefix+b.slug).digest("hex"))).map((r,i)=>[r.slug,i%5]));
+const unicampPositions=new Map([...unicampPhase1Drafts].sort((a,b)=>createHash("sha256").update("unicamp-key:"+a.slug).digest("hex").localeCompare(createHash("sha256").update("unicamp-key:"+b.slug).digest("hex"))).map((r,i)=>[r.slug,i%4]));
+const banks:{code:string;prefix:string;stablePrefix:string;source:string;rows:readonly ObjectiveRow[]}[]=[
+ {code:"ENEM-CN-19",prefix:"enem-cn19-obj-",stablePrefix:"enem-cn19:",source:enemNaturezaSource,rows:objectiveProcessEvaluation},
+ {code:"ENEM-CN-18",prefix:"enem-cn18-obj-",stablePrefix:"enem-cn18:",source:enemNaturezaSource,rows:objectiveTechnologyProperties},
+ {code:"ENEM-CN-17",prefix:"enem-cn17-obj-",stablePrefix:"enem-cn17:",source:enemNaturezaSource,rows:objectiveScientificRepresentation},
+ {code:"ENEM-CN-20",prefix:"enem-cn20-obj-",stablePrefix:"enem-cn20:",source:enemNaturezaSource,rows:objectiveMotion},
+ {code:"ENEM-CN-21",prefix:"enem-cn21-obj-",stablePrefix:"enem-cn21:",source:enemNaturezaSource,rows:objectiveThermodynamics},
+ {code:"ENEM-CN-22",prefix:"enem-cn22-obj-",stablePrefix:"enem-cn22:",source:enemNaturezaSource,rows:objectiveRadiation},
+ {code:"ENEM-MT-13",prefix:"enem-meascheck-obj-",stablePrefix:"enem-meascheck:",source:measurementValidationSource,rows:objectiveMeasurementValidation},
+ {code:"ENEM-MT-14",prefix:"enem-measuredec-obj-",stablePrefix:"enem-measuredec:",source:measureDecisionSource,rows:objectiveMeasureDecision},
+ {code:"ENEM-MT-11",prefix:"enem-scales-obj-",stablePrefix:"enem-scales:",source:scaleRepresentationSource,rows:objectiveScaleRepresentation},
+ {code:"ENEM-MT-12",prefix:"enem-measure-obj-",stablePrefix:"enem-measure:",source:measurementProblemsSource,rows:objectiveMeasurementProblems},
+ {code:"ENEM-MT-10",prefix:"enem-units-obj-",stablePrefix:"enem-units:",source:unitRelationsSource,rows:objectiveUnitRelations},
+ {code:"ENEM-MT-09",prefix:"enem-geoproof-obj-",stablePrefix:"enem-geoproof:",source:geometricReasoningSource,rows:objectiveGeometricReasoning},
+ {code:"ENEM-MT-08",prefix:"enem-appliedgeo-obj-",stablePrefix:"enem-appliedgeo:",source:appliedGeometrySource,rows:objectiveAppliedGeometry},
+ ...[...new Set(unicampPhase1Drafts.map(r=>r.skill))].map(code=>({code,prefix:"unicamp-phase1-",stablePrefix:"unicamp2027-phase1:",source:unicamp2027Program,rows:unicampPhase1Drafts.filter(r=>r.skill===code)})),
+ {code:"ENEM-MT-07",prefix:"enem-shapes-obj-",stablePrefix:"enem-shapes:",source:shapePropertiesSource,rows:objectiveShapeProperties},
+ ...[...new Set(cpnuMorningDrafts.map(r=>r.skill))].map(code=>({code,prefix:cpnuMorningPrefix,stablePrefix:"cpnu8-2024-morning:",source:cpnuMorningSource,rows:cpnuMorningDrafts.filter(r=>r.skill===code)})),
+ {code:"ENEM-MT-06",prefix:"enem-orientation-obj-",stablePrefix:"enem-orientation:",source:spatialOrientationSource,rows:objectiveSpatialOrientation},
  {code:"ENEM-MT-05",prefix:"enem-numdec-obj-",stablePrefix:"enem-numdec:",source:numericDecisionSource,rows:objectiveNumericDecision},
  {code:"ENEM-MT-04",prefix:"enem-numcheck-obj-",stablePrefix:"enem-numcheck:",source:numericValidationSource,rows:objectiveNumericValidation},
  {code:"ENEM-MT-02",prefix:"enem-countpat-obj-",stablePrefix:"enem-countpat:",source:countingPatternSource,rows:objectiveCountingPattern},
@@ -115,7 +154,7 @@ export async function seedObjectives(pool:Pool,email:string){
   const {rows:[skill]}=await c.query("SELECT id FROM curriculum_skill WHERE code=$1",[bank.code]);
   if(!skill)throw new Error("Run curriculum seed first");
   for(const [index,row] of bank.rows.entries()){
-   const id=stable(bank.stablePrefix+row.slug),family=bank.prefix+row.slug,options=[...row.distractors];const correct=bank.stablePrefix==="ime2027-phase1:"?imePositions.get(row.slug)!:bank.stablePrefix==="fuvest2027-phase1:"?fuvestPositions.get(row.slug)!:["portuguese-operational:","writing-operational:"].includes(bank.stablePrefix)?createHash("sha256").update(id).digest()[0]%4:row.purpose==="institutional_mixed"?[2,4,1,3,0,1,0,4,2,3,4,0,3,1,2][itaPortugueseDrafts.findIndex(i=>i.slug===row.slug)]:index%(options.length+1);options.splice(correct,0,row.answer);
+   const id=stable(bank.stablePrefix+row.slug),family=bank.prefix+row.slug,options=[...row.distractors];const correct=bank.stablePrefix==="unicamp2027-phase1:"?unicampPositions.get(row.slug)!:bank.prefix===cpnuMorningPrefix?cpnuMorningPositions.get(row.slug)!:bank.stablePrefix==="ime2027-phase1:"?imePositions.get(row.slug)!:bank.stablePrefix==="fuvest2027-phase1:"?fuvestPositions.get(row.slug)!:["portuguese-operational:","writing-operational:"].includes(bank.stablePrefix)?createHash("sha256").update(id).digest()[0]%4:row.purpose==="institutional_mixed"?[2,4,1,3,0,1,0,4,2,3,4,0,3,1,2][itaPortugueseDrafts.findIndex(i=>i.slug===row.slug)]:index%(options.length+1);options.splice(correct,0,row.answer);
    if(![4,...(["simulation","institutional_mixed"].includes(row.purpose)?[5]:[])].includes(options.length)||new Set(options).size!==options.length||row.solution.length<20)throw new Error("Invalid authored item "+row.slug);
    const result=await c.query(`INSERT INTO diagnostic_item(id,skill_id,family,prompt,options,correct_index,difficulty,expected_seconds,source_url,rights,author_id,purpose,dimension,solution,academic_level,level_reason)
      VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) ON CONFLICT(id) DO NOTHING`,[id,skill.id,family,row.prompt,options,correct,row.difficulty,row.difficulty===1?60:row.difficulty===2?90:150,row.source??bank.source,rights,author.id,row.purpose,row.dimension,row.solution,row.level??"unclassified",row.levelReason??""]);

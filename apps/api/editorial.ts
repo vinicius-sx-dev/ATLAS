@@ -138,7 +138,7 @@ export async function editorialAction(pool: Pool, actor: Actor, id: string, revi
     } else if (action === "retire" && version.state === "published") {
       await client.query("UPDATE editorial_entry SET retired_at = now() WHERE id = $1", [id]);
     } else throw new EditorialConflict("INVALID_EDITORIAL_TRANSITION");
-    await client.query("INSERT INTO editorial_action(entry_id,revision,actor_id,action,note) VALUES ($1,$2,$3,$4,$5)", [id, revision, actor.id, action, note ?? null]);
+    await client.query("INSERT INTO editorial_action(entry_id,revision,actor_id,action,note,occurred_at) VALUES ($1,$2,$3,$4,$5,clock_timestamp())", [id, revision, actor.id, action, note ?? null]);
     await client.query("COMMIT");
   } catch (error) {
     await client.query("ROLLBACK");
@@ -146,7 +146,7 @@ export async function editorialAction(pool: Pool, actor: Actor, id: string, revi
   } finally { client.release(); }
 }
 
-export const editorialStates = ["all", "draft", "submitted", "published", "retired"] as const;
+export const editorialStates = ["all", "draft", "returned", "submitted", "published", "retired"] as const;
 type EditorialPage = {offset:number; limit:number; query:string; skillCode?:string; state?:string};
 
 export async function listEditorial(pool: Pool, kind: Kind, actor?: Actor, page:EditorialPage={offset:0,limit:100,query:""}) {
@@ -158,35 +158,41 @@ export async function listEditorial(pool: Pool, kind: Kind, actor?: Actor, page:
     throw new RangeError("INVALID_EDITORIAL_FILTER");
   }
   const { rows } = await pool.query(`
-    SELECT e.id,e.kind,e.skill_id,e.family,e.assessment_purpose,e.retired_at,s.title AS skill,r.revision,r.title,r.state,r.academic_level
+    SELECT e.id,e.kind,e.skill_id,e.family,e.assessment_purpose,e.retired_at,s.title AS skill,r.revision,r.title,r.state,r.academic_level,returned.note AS return_reason
     FROM editorial_entry e JOIN curriculum_skill s ON s.id = e.skill_id
     JOIN LATERAL (SELECT revision,title,state,academic_level,level_reason FROM editorial_revision WHERE entry_id = e.id
       AND ($2::text IS NOT NULL OR state = 'published') ORDER BY revision DESC LIMIT 1) r ON true
+    LEFT JOIN editorial_material_return returned ON $2::text IS NOT NULL AND returned.entry_id=e.id AND returned.revision=r.revision
     WHERE e.kind = $1 AND ($2::text IS NOT NULL OR (
       e.retired_at IS NULL AND e.assessment_purpose='formative' AND NOT EXISTS(SELECT 1 FROM essay_theme WHERE entry_id=e.id AND revision=r.revision)
     ))
       AND ($2::text IS DISTINCT FROM 'editor' OR e.owner_id = $3)
     AND ($4='' OR strpos(lower(concat_ws(' ',r.title,s.title,s.code,e.family)),lower($4))>0)
     AND ($7='' OR lower(s.code)=lower($7))
-    AND ($8='all' OR ($8='retired' AND e.retired_at IS NOT NULL) OR (e.retired_at IS NULL AND r.state=$8))
+    AND ($8='all' OR ($8='retired' AND e.retired_at IS NOT NULL) OR
+      (e.retired_at IS NULL AND (r.state=$8 OR ($8='returned' AND returned.entry_id IS NOT NULL))))
     ORDER BY e.created_at DESC,e.id LIMIT $5 OFFSET $6
   `, [kind, actor?.role ?? null, actor?.id ?? null,page.query,page.limit+1,page.offset,skillCode,state]);
-  return {entries:rows.slice(0,page.limit),hasMore:rows.length>page.limit,offset:page.offset};
+  const entries=rows.slice(0,page.limit);
+  if(!actor)for(const entry of entries)delete entry.return_reason;
+  return {entries,hasMore:rows.length>page.limit,offset:page.offset};
 }
 
 export async function readEditorial(pool: Pool, entryId: string, actor?: Actor, pinnedRevision?:number) {
   if (actor && !isEditor(actor) || pinnedRevision!==undefined&&!actor) throw new EditorialDenied();
   const { rows: [entry] } = await pool.query(`
-    SELECT e.id,e.kind,e.skill_id,e.family,e.assessment_purpose,e.retired_at,r.revision,r.title,r.state,r.academic_level,CASE WHEN $2::text IS NOT NULL THEN r.level_reason ELSE NULL END AS level_reason,
+    SELECT e.id,e.kind,e.skill_id,e.family,e.assessment_purpose,e.retired_at,r.revision,r.title,r.state,r.academic_level,CASE WHEN $2::text IS NOT NULL THEN r.level_reason ELSE NULL END AS level_reason,returned.note AS return_reason,
       (SELECT jsonb_agg(jsonb_build_object('kind',b.kind,'body',b.body,'url',b.url,'rights',b.rights,'points',b.points)
         ORDER BY b.position) FROM editorial_block b WHERE b.entry_id = e.id AND b.revision = r.revision
         AND ($2::text IS NOT NULL OR b.kind <> 'rubric')) AS blocks
     FROM editorial_entry e
     JOIN LATERAL (SELECT revision,title,state,academic_level,level_reason FROM editorial_revision WHERE entry_id = e.id
       AND ($2::text IS NOT NULL OR state = 'published') AND ($4::int IS NULL OR revision=$4) ORDER BY revision DESC LIMIT 1) r ON true
+    LEFT JOIN editorial_material_return returned ON $2::text IS NOT NULL AND returned.entry_id=e.id AND returned.revision=r.revision
     WHERE e.id = $1 AND ($2::text IS NOT NULL OR (e.retired_at IS NULL AND e.assessment_purpose='formative'))
       AND ($2::text IS DISTINCT FROM 'editor' OR e.owner_id = $3)
   `, [entryId, actor?.role ?? null, actor?.id ?? null,pinnedRevision??null]);
+  if(entry&&!actor)delete entry.return_reason;
   return entry ?? null;
 }
 

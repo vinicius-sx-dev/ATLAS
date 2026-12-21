@@ -1,16 +1,26 @@
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
 import { test } from "node:test";
-import { Pool } from "pg";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+import { Client,Pool } from "pg";
 import { chromium } from "playwright-core";
 import { createAuthServer } from "../../apps/api/http.ts";
 import { hashPassword } from "../../apps/api/identity-secrets.ts";
+import { seedCurriculum } from "../../packages/db/seed-curriculum.ts";
+import { seedContent } from "../../packages/db/seed-content.ts";
+import { seedObjectives } from "../../packages/db/seed-objectives.ts";
 
 const connectionString = process.env.ATLAS_TEST_DATABASE_URL;
 if (!connectionString) throw new Error("ATLAS_TEST_DATABASE_URL is required for browser tests");
 
 test("editor drafts structured lesson, independent reviewer publishes and student reads", async () => {
-  const pool = new Pool({ connectionString });
+  const database="atlas_editorial_"+randomUUID().replaceAll("-","");
+  const admin=new Client({connectionString});
+  const connection=new URL(connectionString!);connection.pathname="/"+database;
+  const pool = new Pool({ connectionString:connection.href });
+  await admin.connect();
+  let created=false;
   const publicUrl = new URL("http://127.0.0.1");
   const server = createAuthServer(pool, randomBytes(32), publicUrl);
   const scope = randomUUID();
@@ -19,6 +29,8 @@ test("editor drafts structured lesson, independent reviewer publishes and studen
   const roles = ["editor", "reviewer", "student"];
   const emails = roles.map((role) => `${role}-${scope}@example.test`);
   try {
+    await admin.query("CREATE DATABASE "+database);created=true;
+    await promisify(execFile)(process.execPath,[new URL("../../packages/db/migrate.ts",import.meta.url).pathname],{env:{...process.env,DATABASE_URL:connection.href}});
     await pool.query(`
       INSERT INTO atlas_user(email,password_hash,verified_at,role)
       SELECT email,$1,now(),role FROM unnest($2::text[],$3::text[]) AS value(email,role)
@@ -125,11 +137,31 @@ test("editor drafts structured lesson, independent reviewer publishes and studen
       assert.equal(forbidden.status(), 403);
       await reviewer.goto(new URL("/editorial", publicUrl).href);
       await reviewer.getByRole("button", { name: /revisão.*v2.*Em revisão/ }).click();
+      const returnNote="Fundamente a alteração do exemplo e confira a unidade no enunciado.";
+      await reviewer.getByLabel("Motivo para devolver").fill(returnNote);
+      await reviewer.getByRole("button",{name:"Devolver",exact:true}).click();
+      await reviewer.getByRole("button",{name:/revisão.*v2.*Devolvido/}).waitFor();
+      const onlyReturns=new URL("/api/v1/editorial?kind=lesson&state=returned",publicUrl).href;
+      assert.equal((await (await reviewer.context().request.get(onlyReturns)).json()).entries[0].return_reason,returnNote);
+      const originalPublic=await (await student.context().request.get(new URL("/api/v1/materials?id="+entries[0].id,publicUrl).href)).json();
+      assert.equal(originalPublic.entry.revision,1);
+      assert.equal(Object.hasOwn(originalPublic.entry,"return_reason"),false);
+      await editor.goto(new URL("/editorial?kind=lesson&state=returned",publicUrl).href);
+      await editor.getByRole("button",{name:/revisão.*v2.*Devolvido/}).click();
+      await editor.getByText("Ajustes solicitados: "+returnNote,{exact:true}).waitFor();
+      await editor.getByRole("button",{name:"Editar rascunho"}).click();
+      await editor.getByRole("dialog").getByText("Ajustes solicitados: "+returnNote,{exact:true}).waitFor();
+      await editor.getByRole("button",{name:"Salvar rascunho"}).click();
+      await editor.getByRole("button",{name:"Enviar para revisão"}).click();
+      await editor.getByText("Nenhum material nesta seleção.").waitFor();
+      assert.deepEqual((await (await reviewer.context().request.get(onlyReturns)).json()).entries,[]);
+      await reviewer.reload();
+      await reviewer.getByRole("button",{name:/revisão.*v2.*Em revisão/}).click();
       await reviewer.getByRole("button", { name: "Publicar", exact: true }).click();
       await reviewer.getByRole("button", { name: /revisão.*v2.*Publicado/ }).waitFor();
       const history = await pool.query("SELECT revision,state FROM editorial_revision WHERE entry_id = $1 ORDER BY revision", [entries[0].id]);
       assert.deepEqual(history.rows, [{ revision: 1, state: "superseded" }, { revision: 2, state: "published" }]);
-      await editor.reload();
+      await editor.goto(new URL("/editorial",publicUrl).href);
       await editor.getByRole("button", { name: /revisão.*v2.*Publicado/ }).click();
       await editor.getByRole("button", { name: "Retirar publicação" }).click();
       await editor.getByRole("button", { name: /revisão.*v2.*Retirado/ }).waitFor();
@@ -204,6 +236,8 @@ test("editor drafts structured lesson, independent reviewer publishes and studen
       await matrix.getByLabel("Direitos de uso").fill("Fixture isolada");
       await matrix.locator("[data-field=id]").selectOption(skill);
       await matrix.getByLabel("Página ou seção").fill("Seção 1");
+      await matrix.getByLabel("Módulo curricular (opcional)").fill("Derivação");
+      await matrix.getByLabel("Exigir avaliação discursiva independente").check();
       await matrix.getByRole("button", { name: "Salvar rascunho" }).click();
       await editor.getByRole("button", { name: "Enviar para revisão" }).click();
       await editor.getByText(/Matriz de teste.*Em revisão/).waitFor();
@@ -215,15 +249,15 @@ test("editor drafts structured lesson, independent reviewer publishes and studen
       await candidate.locator("summary").click();
       assert.match(await candidate.locator("summary").innerText(),/0\/1 habilidades/);
       assert.match(await candidate.locator("p").innerText(),/0\/1 habilidades com mínimo candidato também em todos os pré-requisitos/);
-      assert.match(await candidate.locator("li").innerText(),/lição.*diagnóstico.*proficiência/);
-      assert.match(await candidate.locator("li").innerText(),/1 habilidade chegaria ao mínimo da cadeia; 0 dependentes/);
-      assert.match(await candidate.locator("li").innerText(),/não aprovação/);
+      assert.match(await candidate.locator(":scope > ul > li").innerText(),/lição.*diagnóstico.*proficiência/);
+      assert.match(await candidate.locator(":scope > ul > li").innerText(),/1 habilidade chegaria ao mínimo da cadeia; 0 dependentes/);
+      assert.match(await candidate.locator(":scope > ul > li").innerText(),/não aprovação/);
       assert.equal(await candidate.getByRole("link",{name:"Questões objetivas de "+skill}).getAttribute("href"),"/editorial/diagnostico?skillCode="+skill);
       assert.equal(await candidate.getByRole("link",{name:"Lições de "+skill}).getAttribute("href"),"/editorial?skillCode="+skill+"&kind=lesson");
       assert.equal(await candidate.getByRole("link",{name:"Questões abertas de "+skill}).getAttribute("href"),"/editorial?skillCode="+skill+"&kind=open_question");
       for(const width of [390,320]){
         await reviewer.setViewportSize({width,height:844});
-        assert.ok(await candidate.locator("li").isVisible());
+        assert.ok(await candidate.locator(":scope > ul > li").isVisible());
         assert.ok(await reviewer.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
       }
       await reviewer.setViewportSize({width:1280,height:720});
@@ -231,30 +265,90 @@ test("editor drafts structured lesson, independent reviewer publishes and studen
       await reviewer.getByText("Conferir fonte e 1 habilidades", { exact: true }).click();
       assert.equal(await reviewer.getByRole("link", {name:/Fonte de teste/}).getAttribute("href"),"https://example.test/"+scope);
       assert.ok(await reviewer.getByText(/Derivadas.*Seção 1/).isVisible());
-      await reviewer.getByRole("button", { name: "Publicar" }).click();
-      await reviewer.getByText(/Matriz de teste.*Publicada/).waitFor();
+      const {rows:[original]}=await pool.query("SELECT id FROM curriculum_matrix WHERE objective='Matriz de teste' AND version=1");
+      const sendMatrix=(page:typeof reviewer,fields:Record<string,string>)=>page.context().request.post(new URL("/api/v1/editorial/matrices",publicUrl).href,{headers:{origin:publicUrl.origin},form:fields});
+      const note="Conferir o localizador curricular com a seção revisada da fonte.";
+      assert.equal((await sendMatrix(editor,{operation:"return",id:original.id,reason:note})).status(),403);
+      assert.equal((await sendMatrix(reviewer,{operation:"return",id:original.id,reason:"Curto"})).status(),400);
+      await reviewer.getByRole("button",{name:"Devolver para ajustes"}).click();
+      await reviewer.getByLabel("Justificativa da devolução").fill(note);
+      await reviewer.getByRole("button",{name:"Registrar devolução"}).click();
+      await reviewer.getByText("Devolução registrada.").waitFor();
+      await reviewer.getByText(/Matriz de teste.*Ajustes solicitados/).waitFor();
+      assert.equal((await sendMatrix(reviewer,{operation:"publish",id:original.id})).status(),409);
+      assert.deepEqual(await (await student.context().request.get(catalog)).json(),{matrices:[]});
+      await editor.reload();
+      await editor.getByRole("button",{name:"Criar versão revisada"}).click();
+      await matrix.getByText(note,{exact:true}).waitFor();
+      assert.equal(await matrix.getByLabel("Página ou seção").inputValue(),"Seção 1");
+      assert.equal(await matrix.getByLabel("Módulo curricular (opcional)").inputValue(),"Derivação");
+      assert.equal(await matrix.getByLabel("Exigir avaliação discursiva independente").isChecked(),true);
+      assert.equal(await matrix.getByLabel("Objetivo",{exact:true}).isEditable(),false);
+      await matrix.getByLabel("Página ou seção").fill("Seção 2, publicação retificada");
+      await matrix.getByRole("button",{name:"Salvar rascunho"}).click();
+      await editor.getByRole("button",{name:"Enviar para revisão"}).click();
+      await editor.getByText(/Matriz de teste.*v2.*Em revisão/).waitFor();
+      const {rows:[v2]}=await pool.query("SELECT id,e.revision_of FROM curriculum_matrix m JOIN curriculum_matrix_editorial e ON m.id=e.matrix_id WHERE objective='Matriz de teste' AND version=2");
+      assert.equal(v2.revision_of,original.id);
+      assert.equal((await pool.query("SELECT source_locator FROM curriculum_matrix_skill WHERE matrix_id=$1",[original.id])).rows[0].source_locator,"Seção 1");
+      assert.equal((await pool.query("SELECT reason FROM curriculum_matrix_review_return WHERE matrix_id=$1",[original.id])).rows[0].reason,note);
+      await assert.rejects(pool.query("UPDATE curriculum_matrix_review_return SET reason=$2 WHERE matrix_id=$1",[original.id,note+"Alterada"]),/immutable/);
+      assert.equal((await sendMatrix(editor,{operation:"publish",id:v2.id})).status(),403);
+      await reviewer.reload();
+      await reviewer.getByRole("button",{name:"Publicar",exact:true}).click();
+      await reviewer.getByText(/Matriz de teste.*v2.*Publicada/).waitFor();
       const published = await (await student.context().request.get(catalog)).json();
       assert.equal(published.matrices[0].objective, "Matriz de teste");
       await editor.reload();
       await editor.getByRole("button", { name: "Retirar", exact: true }).click();
       await editor.getByText(/Matriz de teste.*Retirada/).waitFor();
       assert.deepEqual(await (await student.context().request.get(catalog)).json(), { matrices: [] });
+      await seedCurriculum(pool,emails[0]);
+      await seedContent(pool,emails[0]);
+      await seedObjectives(pool,emails[0]);
+      await reviewer.goto(new URL("/editorial",publicUrl).href);
+      await reviewer.locator("#coverage > summary").click();
+      const enemMatrix=reviewer.locator("#candidate-matrices > li > details").filter({has:reviewer.locator("summary",{hasText:"ENEM · 2026 ·"})});
+      await enemMatrix.locator(":scope > summary").click();
+      const readyQueue=enemMatrix.getByText(/^Curadoria de \d+ habilidades com mínimo candidato$/);
+      const readyCount=Number((await readyQueue.innerText()).match(/\d+/)?.[0]);
+      assert.ok(readyCount>=34);
+      await readyQueue.click();
+      const queueLink=enemMatrix.getByRole("link",{name:"Objetivas em revisão de ENEM-MT-14 (36)",exact:true});
+      await queueLink.click();
+      await reviewer.locator("#items h3").first().waitFor();
+      assert.equal(await reviewer.locator("#filter-state").inputValue(),"pending");
+      assert.equal(await reviewer.locator("#filter-skill-code").inputValue(),"ENEM-MT-14");
+      const simulationItem=reviewer.locator("#items article").filter({hasText:"enem-day2-piso-embalagens"});
+      await simulationItem.getByLabel(/Motivo da devolução/).fill("Ajustar a redação das alternativas no item de simulado.");
+      await simulationItem.getByRole("button",{name:"Devolver para correção"}).click();
+      await reviewer.getByText("Devolução registrada.",{exact:true}).waitFor();
+      await reviewer.goto(new URL("/editorial",publicUrl).href);
+      await reviewer.locator("#coverage > summary").click();
+      await enemMatrix.locator(":scope > summary").click();
+      await enemMatrix.getByText(`Curadoria de ${readyCount} habilidades com mínimo candidato`,{exact:true}).click();
+      await enemMatrix.getByRole("link",{name:"Objetivas devolvidas de ENEM-MT-14 (1)",exact:true}).click();
+      await reviewer.getByText(/Devolvida · Ajustar a redação/).waitFor();
+      assert.equal(await reviewer.locator("#filter-state").inputValue(),"returned");
+      await reviewer.goto(new URL("/editorial/diagnostico?skillCode=ENEM-CN-17&state=pending",publicUrl).href);
+      const operational=reviewer.locator("#items article").filter({hasText:"enem-cn17-obj-group-base-change"});
+      await operational.getByLabel(/Motivo da devolução/).fill("Conferir a descrição das bases de comparação nas alternativas.");
+      await operational.getByRole("button",{name:"Devolver para correção"}).click();
+      await reviewer.getByText("Devolução registrada.",{exact:true}).waitFor();
+      await reviewer.goto(new URL("/editorial",publicUrl).href);
+      await reviewer.locator("#coverage > summary").click();
+      await enemMatrix.locator(":scope > summary").click();
+      await enemMatrix.getByText(`Curadoria de ${readyCount-1} habilidades com mínimo candidato`,{exact:true}).waitFor();
+      await enemMatrix.getByText(/^Curadoria de .* com lacunas$/).click();
+      await enemMatrix.getByRole("link",{name:"Objetivas devolvidas de ENEM-CN-17 (1)",exact:true}).click();
+      await reviewer.getByText(/Devolvida · Conferir a descrição das bases/).waitFor();
+      assert.equal(await reviewer.locator("#filter-state").inputValue(),"returned");
     } finally {
       await browser.close();
     }
   } finally {
     if (server.listening) await new Promise<void>((resolve) => server.close(() => resolve()));
-    const refs = [skill];
-    await pool.query("DELETE FROM editorial_action WHERE entry_id IN (SELECT id FROM editorial_entry WHERE skill_id = $1)", refs);
-    await pool.query("DELETE FROM editorial_block WHERE entry_id IN (SELECT id FROM editorial_entry WHERE skill_id = $1)", refs);
-    await pool.query("DELETE FROM editorial_revision WHERE entry_id IN (SELECT id FROM editorial_entry WHERE skill_id = $1)", refs);
-    await pool.query("DELETE FROM editorial_entry WHERE skill_id = $1", refs);
-    await pool.query("DELETE FROM curriculum_matrix_skill WHERE skill_id = $1", refs);
-    await pool.query("DELETE FROM curriculum_matrix_editorial WHERE matrix_id IN (SELECT m.id FROM curriculum_matrix m JOIN curriculum_source s ON s.id=m.source_id WHERE s.edition_label = $1)", [scope]);
-    await pool.query("DELETE FROM curriculum_matrix WHERE source_id IN (SELECT id FROM curriculum_source WHERE edition_label = $1)", [scope]);
-    await pool.query("DELETE FROM curriculum_source WHERE edition_label = $1", [scope]);
-    await pool.query("DELETE FROM curriculum_skill WHERE id = $1", refs);
-    await pool.query("DELETE FROM atlas_user WHERE email = ANY($1::text[])", [emails]);
     await pool.end();
+    try{if(created)await admin.query("DROP DATABASE "+database);}finally{await admin.end();}
   }
 });

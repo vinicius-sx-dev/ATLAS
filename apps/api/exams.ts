@@ -1,7 +1,8 @@
 import {createHash,randomUUID} from "node:crypto";
 import type {Pool,PoolClient} from "pg";
-import {composeExam,type Quota,type ExamCandidate} from "../../packages/domain/exam.ts";
+import {composeTimedExam,type Quota,type ExamCandidate} from "../../packages/domain/exam.ts";
 import {institutionalPolicy,matchInstitutionalFormat,institutionalResult} from "../../packages/domain/institutional-exam.ts";
+import {distinctGroups} from "../../packages/domain/question-family.ts";
 import {EditorialDenied} from "./editorial.ts";
 export class ExamConflict extends Error {}
 type Actor={id:string;role:string};
@@ -18,23 +19,30 @@ async function transaction<T>(pool:Pool,run:(c:PoolClient)=>Promise<T>){
 async function quotas(c:PoolClient,blueprint:string){
  return (await c.query<Quota>(`SELECT skill_id,difficulty,quantity FROM exam_blueprint_quota WHERE blueprint_id=$1 ORDER BY skill_id,difficulty`,[blueprint])).rows;
 }
-async function candidates(c:PoolClient,b:Blueprint,user:string|null){
+async function candidates(c:PoolClient,b:Blueprint){
  return (await c.query<Item>(`SELECT i.id,i.skill_id,i.family,i.difficulty,i.expected_seconds,i.prompt,i.options,i.correct_index,i.source_url,i.rights,i.solution
- FROM diagnostic_item i WHERE purpose='simulation' AND published_at IS NOT NULL AND NOT EXISTS(SELECT 1 FROM objective_item_retirement r WHERE r.item_id=i.id) AND cardinality(i.options)=$3
+ FROM diagnostic_item i WHERE purpose='simulation' AND published_at IS NOT NULL AND NOT EXISTS(SELECT 1 FROM objective_item_retirement r WHERE r.item_id=i.id) AND cardinality(i.options)=$2
  AND EXISTS(SELECT 1 FROM exam_blueprint_quota q WHERE q.blueprint_id=$1 AND q.skill_id=i.skill_id AND q.difficulty=i.difficulty)
- AND NOT EXISTS(SELECT 1 FROM objective_family_exposure e WHERE e.user_id=$2 AND e.family=i.family)
  AND NOT EXISTS(SELECT 1 FROM editorial_entry e WHERE e.kind='open_question' AND e.family=i.family)
- ORDER BY i.id FOR SHARE OF i`,[b.id,user,b.option_count])).rows;
+ ORDER BY i.id FOR SHARE OF i`,[b.id,b.option_count])).rows;
 }
 async function select(c:PoolClient,b:Blueprint,user:string|null,seed:string){
- const q=await quotas(c,b.id),items=await candidates(c,b,user);
- // Server entropy changes equivalent candidates; the full form is immutable and
- // its SHA is persisted. Duration is a hard constraint; do not fill a quota with
- // an incompatible item. A viable matching is not guaranteed if time is tight.
- items.sort((a,b)=>hash(seed+a.id).localeCompare(hash(seed+b.id)));
- const form=composeExam(q,items);
- if(!form?.length)throw new ExamConflict("EXAM_QUOTA_UNAVAILABLE");
- if(form.reduce((sum,i)=>sum+i.expected_seconds,0)>b.duration_seconds)throw new ExamConflict("EXAM_DURATION_INSUFFICIENT");
+ const q=await quotas(c,b.id),items=await candidates(c,b);
+ const seen=user?(await c.query<{family:string;prompt:string}>(
+  "SELECT DISTINCT family,prompt FROM objective_prompt_exposure WHERE user_id=$1",[user])).rows:[];
+ const exposure=seen.map((row,index)=>({...row,id:`seen-${index}`,seen:true as const}));
+ const known=new Map(items.map(item=>[item.id,item]));
+ // The assignment solver consumes one slot per deduplicated identity of the
+ // authored bank: family or exact normalized prompt. Persist original rows.
+ const grouped=distinctGroups([...items,...exposure]).groups;
+ const eligible=grouped.flatMap(group=>group.some(item=>"seen" in item)?[]:group.map(item=>({
+  ...known.get(item.id)!,family:group[0].id,
+ })));
+ // Server entropy changes equivalent candidates; duration is a hard limit.
+ eligible.sort((a,b)=>hash(seed+a.id).localeCompare(hash(seed+b.id)));
+ const result=composeTimedExam(q,eligible,b.duration_seconds);
+ if(!result.form)throw new ExamConflict(result.failure);
+ const form=result.form.map(item=>known.get(item.id)!);
  const policy=institutionalPolicy(b.format_policy);
  if(policy){
   const {rows}=await c.query<{id:string;subject:string}>("SELECT id,subject FROM curriculum_skill WHERE id=ANY($1::uuid[])",[form.map(i=>i.skill_id)]);
@@ -140,7 +148,8 @@ export async function examCatalog(pool:Pool,user:string,goal:string,clock:Date|(
   const {rows:blueprints}=await c.query(`SELECT b.id,b.title,b.version,b.kind,b.format_policy,b.duration_seconds,b.option_count,b.scope_note,b.source_url,
    (SELECT sum(quantity)::int FROM exam_blueprint_quota WHERE blueprint_id=b.id) AS questions,
    NOT EXISTS(SELECT 1 FROM exam_blueprint_quota q WHERE q.blueprint_id=b.id AND NOT EXISTS(SELECT 1 FROM student_goal_skill s WHERE s.goal_id=g.id AND s.skill_id=q.skill_id)) AS in_scope
-   FROM exam_blueprint b JOIN student_goal g ON g.matrix_id=b.matrix_id WHERE g.id=$1 AND b.published_at IS NOT NULL AND b.retired_at IS NULL ORDER BY b.title,b.version`,[goal]);
+   FROM exam_blueprint b JOIN student_goal g ON g.matrix_id=b.matrix_id JOIN curriculum_matrix m ON m.id=b.matrix_id
+   WHERE g.id=$1 AND b.published_at IS NOT NULL AND b.retired_at IS NULL AND m.retired_at IS NULL ORDER BY b.title,b.version`,[goal]);
   const {rows:history}=await c.query(`SELECT a.id,a.status,a.started_at,a.finished_at,a.goal_id,b.title,b.version,
     CASE WHEN a.status<>'active' THEN (SELECT count(*)::int FROM exam_attempt_item i WHERE i.attempt_id=a.id AND i.choice=i.correct_index) ELSE NULL END AS correct,
     (SELECT count(*)::int FROM exam_attempt_item i WHERE i.attempt_id=a.id) AS total
@@ -156,13 +165,14 @@ export async function startExam(pool:Pool,user:string,input:{goal:string;bluepri
   await lockUser(c,user);const now=time(clock);const live=await active(c,user,now);
   if((await c.query(`SELECT 1 FROM reasoning_assignment WHERE user_id=$1 AND submitted_at IS NULL AND deadline_at>$2
    UNION ALL SELECT 1 FROM written_exam_attempt WHERE user_id=$1 AND status='active' AND deadline_at>$2
-   UNION ALL SELECT 1 FROM learning_assessment a JOIN student_goal g ON g.id=a.goal_id WHERE g.user_id=$1 AND a.status='active' AND a.deadline_at>$2`,[user,now])).rowCount)throw new ExamConflict("ASSESSMENT_ALREADY_ACTIVE");
+   UNION ALL SELECT 1 FROM learning_assessment a JOIN student_goal g ON g.id=a.goal_id WHERE g.user_id=$1 AND a.status='active' AND a.deadline_at>$2
+   UNION ALL SELECT 1 FROM diagnostic_session d JOIN student_goal g ON g.id=d.goal_id WHERE g.user_id=$1 AND d.status='active' AND d.active_since+(d.budget_seconds-d.consumed_seconds)*interval '1 second'>$2`,[user,now])).rowCount)throw new ExamConflict("ASSESSMENT_ALREADY_ACTIVE");
   const {rows:[replay]}=await c.query("SELECT id,goal_id,blueprint_id FROM exam_attempt WHERE user_id=$1 AND start_request=$2",[user,input.request]);
   if(replay){if(replay.goal_id!==input.goal||replay.blueprint_id!==input.blueprint)throw new ExamConflict("REQUEST_REUSED");return view(c,user,replay.id,now);}
   if(live)throw new ExamConflict("EXAM_ALREADY_ACTIVE");
-  const {rows:[b]}=await c.query<Blueprint>(`SELECT b.* FROM exam_blueprint b JOIN student_goal g ON g.matrix_id=b.matrix_id
-   WHERE g.id=$1 AND g.user_id=$2 AND b.id=$3 AND b.published_at IS NOT NULL AND b.retired_at IS NULL
-   AND NOT EXISTS(SELECT 1 FROM exam_blueprint_quota q WHERE q.blueprint_id=b.id AND NOT EXISTS(SELECT 1 FROM student_goal_skill s WHERE s.goal_id=g.id AND s.skill_id=q.skill_id)) FOR SHARE OF b`,[input.goal,user,input.blueprint]);
+  const {rows:[b]}=await c.query<Blueprint>(`SELECT b.* FROM exam_blueprint b JOIN student_goal g ON g.matrix_id=b.matrix_id JOIN curriculum_matrix m ON m.id=b.matrix_id
+   WHERE g.id=$1 AND g.user_id=$2 AND b.id=$3 AND b.published_at IS NOT NULL AND b.retired_at IS NULL AND m.retired_at IS NULL
+   AND NOT EXISTS(SELECT 1 FROM exam_blueprint_quota q WHERE q.blueprint_id=b.id AND NOT EXISTS(SELECT 1 FROM student_goal_skill s WHERE s.goal_id=g.id AND s.skill_id=q.skill_id)) FOR SHARE OF b,m`,[input.goal,user,input.blueprint]);
   if(!b)throw new ExamConflict("BLUEPRINT_OUTSIDE_GOAL_OR_UNAVAILABLE");
   const form=await select(c,b,user,randomUUID());
   const {rows:[a]}=await c.query("INSERT INTO exam_attempt(user_id,goal_id,matrix_id,blueprint_id,start_request,started_at,deadline_at,form_sha256) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id",[user,input.goal,b.matrix_id,b.id,input.request,now,new Date(now.getTime()+b.duration_seconds*1000),hash(form)]);
