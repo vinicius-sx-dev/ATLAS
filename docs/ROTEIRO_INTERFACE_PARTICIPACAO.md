@@ -9,7 +9,7 @@
 | I5 · Pontos | Leitura ou vídeo concluído, respostas, etapas de trilha e tempo verificado produzem pontos com limites, deduplicação e evidências do servidor. A pontuação é privada por padrão. |
 | I6 · Consistência | Duas semanas civis consecutivas com três dias planejados e todas as sessões concluídas no dia previsto rendem bônus. Descanso previsto pode ocorrer entre os dias de estudo. |
 | I7 · Classificação | Exibe até 30 estudantes participantes, em ordem de pontos, com avatar, apelido e foto quando escolhida para exibição. O retorno público não contém totais, e-mail, documentos ou dados de atividade. |
-| I8 · Identidade | O estudante escolhe entre 30 avatares 3D originais ou monta um avatar, define apelido único e pode carregar, remover ou ocultar a foto de perfil. |
+| I8 · Identidade | O estudante escolhe entre 30 mascotes 3D originais ou cria um personagem combinando corpo, olhos, boca, chapéu, cores e degradê, define apelido único e pode carregar, remover ou ocultar a foto de perfil. |
 | I9 · Comentários | Lições e vídeos publicados aceitam comentários em texto pelo apelido escolhido. O autor pode excluir o próprio comentário. Rascunhos e itens retirados não expõem discussões. |
 | I10 · Verificação | Migração e replay, testes de concorrência, privacidade e pontuação, jornada real em navegador, auditoria de acessibilidade e checagem visual em larguras de celular e desktop. |
 
@@ -39,3 +39,5 @@ Cada cinco minutos registrados pelo cronômetro ou por atividade em primeiro pla
 O bônus de 60 pontos usa pares sem sobreposição de semanas civis fechadas no horário de São Paulo. Cada semana deve incluir pelo menos três dias de um planejamento aplicado. Todas as atividades previstas devem ser concluídas no dia correspondente. Uma sessão cancelada ou remarcada depois de começar não apaga o compromisso original.
 
 O Top 30 usa saldo positivo e participação explícita. Em empate, ordena pelo apelido. A foto tem um controle de visibilidade próprio e é reduzida a 96 × 96 pixels. O perfil, a foto, os comentários e os registros de estudo entram na exportação da conta e são eliminados junto dela.
+
+Perfis que usavam o criador de retratos mantêm um avatar equivalente. A seleção anterior de formato e cores é convertida para o corpo e a paleta mais próximos no criador de mascotes.

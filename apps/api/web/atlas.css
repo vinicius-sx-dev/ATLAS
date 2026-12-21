@@ -148,13 +148,26 @@ img, video { max-width: 100%; }
 #avatar-dialog { width: min(670px,calc(100% - 24px)); max-height: min(85vh,650px); }
 #avatar-dialog h2 { margin-bottom: 12px; }
 #avatar-dialog form { margin-top: 12px; }
-.avatar-presets { display: grid; grid-template-columns: repeat(auto-fill,minmax(67px,1fr)); gap: 8px; }
-.avatar-presets button { display: grid; place-items: center; padding: 5px; }
-.avatar-presets .avatar-figure { width: min(100%,56px); height: auto; }
+.avatar-presets { display: grid; grid-template-columns: repeat(auto-fill,minmax(78px,1fr)); gap: 8px; max-height: min(57dvh,490px); overflow: auto; padding: 4px; }
+.avatar-presets button { display: grid; place-items: center; align-content: start; gap: 5px; padding: 7px 4px; font-size: .83rem; }
+.avatar-presets .avatar-figure { width: min(100%,64px); height: auto; }
 .avatar-presets [aria-pressed=true] { border: 2px solid var(--green); background: #e2ebdc; }
-#avatar-builder { display: grid; gap: 12px; }
-#avatar-preview .avatar-figure { width: 116px; height: 116px; }
-#avatar-options { display: grid; grid-template-columns: repeat(auto-fit,minmax(115px,1fr)); gap: 10px; }
+#avatar-builder { display: grid; grid-template-columns: minmax(0, 174px) minmax(0,1fr); gap: 16px; }
+#avatar-preview .avatar-figure { width: min(100%,174px); height: auto; border-radius: 28%; }
+.avatar-controls { min-width: 0; display: grid; gap: 12px; }
+.avatar-fields { display: grid; gap: 12px; max-height: min(49dvh,410px); overflow: auto; padding: 4px; }
+#avatar-options, #avatar-colors { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+#avatar-colors { padding-top: 10px; border-top: 1px solid var(--rule); }
+#avatar-colors label { align-content: end; }
+#avatar-colors input { width: 100%; max-width: 112px; cursor: pointer; }
+#use-custom { background: var(--green); color: #fffdf6; font-weight: 650; }
+#use-custom:hover:not(:disabled) { background: var(--deep); color: #fffdf6; }
+#avatar-dialog form button { background: var(--surface); color: var(--ink); }
+@media (max-width: 510px) {
+  #avatar-builder { grid-template-columns: 1fr; }
+  #avatar-preview .avatar-figure { width: 120px; margin-inline: auto; }
+  .avatar-fields { max-height: 36dvh; }
+}
 .leaderboard { max-width: 790px; }
 .ranking-list { margin: 18px 0 12px; padding: 0; list-style: none; background: var(--surface); border: 1px solid var(--rule); border-radius: 7px; box-shadow: var(--shade); }
 .ranking-list:empty { display: none; }

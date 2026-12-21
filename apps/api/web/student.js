@@ -1,4 +1,4 @@
-import {avatarImage,featuresFor} from "./avatar.js";
+import {avatarImage,featuresFor,mascotName} from "./avatar.js";
 
 const el=id=>document.getElementById(id);
 const format=new Intl.NumberFormat("pt-BR");
@@ -49,18 +49,28 @@ async function photoPixels(file){
   }finally{bitmap.close();}
 }
 
-const featureLabels={shape:"Rosto",skin:"Tom de pele",hair:"Cabelo",shirt:"Roupa",detail:"Detalhe"};
-const featureNames={
-  shape:["Oval","Redondo","Alongado"],
-  skin:["Âmbar claro","Castanho médio","Castanho escuro","Dourado","Pêssego","Ébano"],
-  hair:["Cachos","Lateral","Curto","Coque","Comprido","Topete"],
-  shirt:["Verde","Terracota","Azul","Lilás","Mostarda","Cinza","Marrom","Rosa"],
-  detail:["Nenhum","Brincos","Sardas","Óculos"],
+const avatarStyles={
+  body:["Corpo",["Gota","Brotinho","Quadradinho","Guizo","Nuvem","Cometa"]],
+  eyes:["Olhos",["Redondos","Brilhantes","Sorridentes","Desconfiados","Piscadela","Estrelas","Sonolentos"]],
+  mouth:["Boca",["Sem boca","Sorriso","Risada","Surpresa","Biquinho"]],
+  hat:["Chapéu",["Sem chapéu","Boné","Broto","Chapéu de mago","Cogumelo","Gorro","Antenas"]],
+  gradient:["Degradê",["Sem degradê","Vertical","Diagonal","Horizontal","Radial"]],
 };
+
+const avatarColors={color:"Cor do corpo",accent:"Cor do degradê e acessórios",eyeColor:"Cor dos olhos"};
 
 async function profile(){
   const form=el("identity-form"),dialog=el("avatar-dialog"),presets=el("avatar-presets"),builder=el("avatar-builder");
   let avatar={preset:0},custom=featuresFor(avatar),hasPhoto=false,removePhoto=false,previewUrl=null;
+  let presetCount=0,previewFrame=0;
+  const preview=()=>el("avatar-preview").replaceChildren(avatarImage({custom},"Prévia do avatar"));
+  function queuePreview(){
+    if(previewFrame)return;
+    previewFrame=requestAnimationFrame(()=>{
+      previewFrame=0;
+      if(dialog.open&&!builder.hidden)preview();
+    });
+  }
   const status=message=>{el("identity-status").textContent=message;};
   const paint=()=>el("current-avatar").replaceChildren(avatarImage(avatar,"Meu avatar"));
   function paintPhoto(url){
@@ -96,27 +106,35 @@ async function profile(){
     const data=await request("/api/v1/student-profile");
     loadState(data);
     el("student-profile").hidden=false;
-    for(let index=0;index<data.avatarPresetCount;index++){
-      const button=document.createElement("button");
-      button.type="button";
-      button.setAttribute("aria-label","Avatar "+(index+1));
-      button.append(avatarImage({preset:index}));
-      button.addEventListener("click",()=>{avatar={preset:index};paint();dialog.close();});
-      presets.append(button);
-    }
+    presetCount=data.avatarPresetCount;
     for(const [key,count] of Object.entries(data.avatarOptions)){
+      const [title,names]=avatarStyles[key];
       const field=document.createElement("div"),label=document.createElement("label"),select=document.createElement("select");
-      label.textContent=featureLabels[key];
+      label.textContent=title;
       select.name=key;
       select.id="avatar-"+key;
       label.htmlFor=select.id;
-      for(let i=0;i<count;i++)select.append(new Option(featureNames[key][i],i));
+      for(let i=0;i<count;i++)select.append(new Option(names[i],i));
       select.addEventListener("change",()=>{
         custom[key]=Number(select.value);
-        el("avatar-preview").replaceChildren(avatarImage({custom},"Prévia do avatar"));
+        queuePreview();
       });
       field.append(label,select);
       el("avatar-options").append(field);
+    }
+    for(const [key,title] of Object.entries(avatarColors)){
+      const field=document.createElement("div"),label=document.createElement("label"),input=document.createElement("input");
+      input.type="color";
+      input.id="avatar-"+key;
+      input.name=key;
+      label.textContent=title;
+      label.htmlFor=input.id;
+      input.addEventListener("input",()=>{
+        custom[key]=input.value;
+        queuePreview();
+      });
+      field.append(label,input);
+      el("avatar-colors").append(field);
     }
   }catch(error){
     if(error.status!==403)el("participation-status").textContent="Não foi possível carregar o perfil.";
@@ -126,6 +144,16 @@ async function profile(){
   el("choose-avatar").addEventListener("click",()=>{
     el("avatar-dialog-title").textContent="Escolher avatar";
     presets.hidden=false;builder.hidden=true;
+    if(!presets.childElementCount){
+      for(let index=0;index<presetCount;index++){
+        const button=document.createElement("button"),name=document.createElement("span");
+        button.type="button";
+        name.textContent=mascotName(index);
+        button.append(avatarImage({preset:index}),name);
+        button.addEventListener("click",()=>{avatar={preset:index};paint();dialog.close();});
+        presets.append(button);
+      }
+    }
     [...presets.children].forEach((button,i)=>button.setAttribute("aria-pressed",String(avatar.preset===i)));
     dialog.showModal();
   });
@@ -133,8 +161,8 @@ async function profile(){
     el("avatar-dialog-title").textContent="Criar avatar";
     presets.hidden=true;builder.hidden=false;
     custom=featuresFor(avatar);
-    for(const select of el("avatar-options").querySelectorAll("select"))select.value=String(custom[select.name]);
-    el("avatar-preview").replaceChildren(avatarImage({custom},"Prévia do avatar"));
+    for(const control of builder.querySelectorAll("select,input[type=color]"))control.value=String(custom[control.name]);
+    preview();
     dialog.showModal();
   });
   el("use-custom").addEventListener("click",()=>{

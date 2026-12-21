@@ -89,7 +89,7 @@ test("responsive workspace, real participation, two-week bonus, and private iden
       FROM (SELECT id FROM study_calendar_session WHERE user_id=$1 LIMIT 1) s CROSS JOIN generate_series(1,10) i`,[learner,expectedDay]);
     assert.deepEqual(await studentPoints(pool,learner,expectedDay),{activity:13,studyTime:1,consistency:60,total:74});
 
-    await saveStudentIdentity(pool,other,{nickname:"OutroAtlas",avatar:{preset:1},leaderboardOptIn:false,showPhoto:true,removePhoto:false,
+    await saveStudentIdentity(pool,other,{nickname:"OutroAtlas",avatar:{custom:{shape:2,skin:3,hair:5,shirt:1,detail:1}},leaderboardOptIn:false,showPhoto:true,removePhoto:false,
       photo:Buffer.alloc(96*96*3,174).toString("base64")});
     await pool.query("INSERT INTO material_study(user_id,entry_id,active_seconds,completed_at) VALUES($1,$2,20,$3)",[other,lesson,now]);
     const peers=Array.from({length:31},()=>randomUUID());
@@ -127,10 +127,31 @@ test("responsive workspace, real participation, two-week bonus, and private iden
     await page.getByRole("heading",{name:"Identidade"}).waitFor();
     await page.getByRole("button",{name:"Escolher avatar"}).click();
     assert.equal(await page.locator("#avatar-presets button").count(),30);
-    await page.getByRole("button",{name:"Avatar 19",exact:true}).click();
+    assert.equal(await page.locator("#avatar-presets canvas").evaluateAll(canvases=>
+      new Set(canvases.map(node=>(node as HTMLCanvasElement).toDataURL())).size),30);
+    if(process.env.ATLAS_BROWSER_EVIDENCE){
+      await mkdir(process.env.ATLAS_BROWSER_EVIDENCE,{recursive:true});
+      await page.screenshot({path:join(process.env.ATLAS_BROWSER_EVIDENCE,"atlas-mascotes-galeria.png")});
+    }
+    await page.getByRole("button",{name:"Trevo",exact:true}).click();
     await page.getByRole("button",{name:"Criar avatar"}).click();
-    await page.getByLabel("Cabelo",{exact:true}).selectOption("5");
-    await page.getByLabel("Detalhe",{exact:true}).selectOption("3");
+    const preview=page.locator("#avatar-preview canvas");
+    const previous=await preview.evaluate(node=>(node as HTMLCanvasElement).toDataURL());
+    await page.getByLabel("Corpo",{exact:true}).selectOption("4");
+    await page.getByLabel("Olhos",{exact:true}).selectOption("5");
+    await page.getByLabel("Boca",{exact:true}).selectOption("2");
+    await page.getByLabel("Chapéu",{exact:true}).selectOption("4");
+    await page.getByLabel("Degradê",{exact:true}).selectOption("4");
+    await page.getByLabel("Cor do corpo",{exact:true}).fill("#7763bb");
+    await page.getByLabel("Cor do degradê e acessórios",{exact:true}).fill("#f1bd9c");
+    await page.getByLabel("Cor dos olhos",{exact:true}).fill("#302044");
+    await page.waitForFunction(before=>document.querySelector<HTMLCanvasElement>("#avatar-preview canvas")?.toDataURL()!==before,previous);
+    const inView=await preview.evaluate(node=>{
+      const rect=node.getBoundingClientRect(),dialog=node.closest("dialog")!.getBoundingClientRect();
+      return rect.top>=dialog.top&&rect.bottom<=dialog.bottom&&rect.bottom<=window.innerHeight;
+    });
+    assert.ok(inView,"preview remains visible while editing colors on mobile");
+    if(process.env.ATLAS_BROWSER_EVIDENCE)await page.screenshot({path:join(process.env.ATLAS_BROWSER_EVIDENCE,"atlas-mascotes-criador.png")});
     await page.getByRole("button",{name:"Usar este avatar"}).click();
     await page.getByLabel("Apelido").fill("OutroAtlas");
     await page.getByRole("button",{name:"Salvar perfil"}).click();
@@ -147,8 +168,15 @@ test("responsive workspace, real participation, two-week bonus, and private iden
     await page.getByRole("button",{name:"Salvar perfil"}).click();
     await page.getByText("Perfil salvo.").waitFor();
     const profile=await (await context.request.get(new URL("/api/v1/student-profile",origin).href)).json();
-    assert.equal(profile.profile.avatar.custom.hair,5);
-    assert.equal(profile.profile.avatar.custom.detail,3);
+    const custom={body:4,eyes:5,mouth:2,hat:4,gradient:4,color:"#7763bb",accent:"#f1bd9c",eyeColor:"#302044"};
+    assert.deepEqual(profile.profile.avatar.custom,custom);
+    assert.equal((await post("/api/v1/student-profile",{nickname:"MeuAtlas",avatar:JSON.stringify({custom:{...custom,color:"red"}})})).status(),400);
+    assert.equal((await post("/api/v1/student-profile",{nickname:"MeuAtlas",avatar:JSON.stringify({custom:{...custom,eyes:7}})})).status(),400);
+    await page.reload();
+    await page.getByRole("button",{name:"Criar avatar"}).click();
+    assert.equal(await page.getByLabel("Cor do corpo",{exact:true}).inputValue(),custom.color);
+    assert.equal(await page.getByLabel("Chapéu",{exact:true}).inputValue(),String(custom.hat));
+    await page.getByRole("button",{name:"Fechar",exact:true}).click();
     assert.equal(profile.profile.hasPhoto,true);
     assert.equal((await context.request.get(new URL("/api/v1/profile-photo?nickname=OutroAtlas",origin).href)).status(),404);
     await page.getByRole("link",{name:"Top 30",exact:true}).click();
@@ -196,6 +224,14 @@ test("responsive workspace, real participation, two-week bonus, and private iden
     const otherContext=await browser.newContext();
     assert.equal((await otherContext.request.post(new URL("/api/v1/login",origin).href,{headers:{origin:origin.origin},
       form:{email:"other@example.test",password}})).status(),204);
+    const oldProfile=await (await otherContext.request.get(new URL("/api/v1/student-profile",origin).href)).json();
+    assert.equal(oldProfile.profile.avatar.custom.hair,5);
+    const legacy=await otherContext.newPage();
+    await legacy.goto(new URL("/perfil",origin).href);
+    await legacy.getByRole("button",{name:"Criar avatar"}).click();
+    assert.equal(await legacy.getByLabel("Corpo",{exact:true}).inputValue(),"2");
+    assert.equal(await legacy.getByLabel("Cor do corpo",{exact:true}).inputValue(),"#d48b5a");
+    await legacy.close();
     const comments=await (await context.request.get(new URL("/api/v1/material-comments?entry="+video,origin).href)).json();
     const deleteForm={operation:"delete",id:comments.comments[0].id};
     assert.equal((await otherContext.request.post(new URL("/api/v1/material-comments",origin).href,{headers:{origin:origin.origin},form:deleteForm})).status(),404);
