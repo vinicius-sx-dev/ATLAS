@@ -310,7 +310,7 @@ test("editor drafts structured lesson, independent reviewer publishes and studen
       await reviewer.locator("#coverage > summary").click();
       const enemMatrix=reviewer.locator("#candidate-matrices > li > details").filter({has:reviewer.locator("summary",{hasText:"ENEM · 2026 ·"})});
       await enemMatrix.locator(":scope > summary").click();
-      await enemMatrix.getByText("Curadoria de 32 habilidades com mínimo candidato",{exact:true}).click();
+      await enemMatrix.getByText("Curadoria de 34 habilidades com mínimo candidato",{exact:true}).click();
       const queueLink=enemMatrix.getByRole("link",{name:"Objetivas em revisão de ENEM-MT-14 (36)",exact:true});
       await queueLink.click();
       await reviewer.locator("#items h3").first().waitFor();
@@ -323,7 +323,7 @@ test("editor drafts structured lesson, independent reviewer publishes and studen
       await reviewer.goto(new URL("/editorial",publicUrl).href);
       await reviewer.locator("#coverage > summary").click();
       await enemMatrix.locator(":scope > summary").click();
-      await enemMatrix.getByText("Curadoria de 32 habilidades com mínimo candidato",{exact:true}).click();
+      await enemMatrix.getByText("Curadoria de 34 habilidades com mínimo candidato",{exact:true}).click();
       await enemMatrix.getByRole("link",{name:"Objetivas devolvidas de ENEM-MT-14 (1)",exact:true}).click();
       await reviewer.getByText(/Devolvida · Ajustar a redação/).waitFor();
       assert.equal(await reviewer.locator("#filter-state").inputValue(),"returned");
@@ -335,7 +335,7 @@ test("editor drafts structured lesson, independent reviewer publishes and studen
       await reviewer.goto(new URL("/editorial",publicUrl).href);
       await reviewer.locator("#coverage > summary").click();
       await enemMatrix.locator(":scope > summary").click();
-      await enemMatrix.getByText("Curadoria de 31 habilidades com mínimo candidato",{exact:true}).waitFor();
+      await enemMatrix.getByText("Curadoria de 33 habilidades com mínimo candidato",{exact:true}).waitFor();
       await enemMatrix.getByText(/^Curadoria de .* com lacunas$/).click();
       await enemMatrix.getByRole("link",{name:"Objetivas devolvidas de ENEM-CN-17 (1)",exact:true}).click();
       await reviewer.getByText(/Devolvida · Conferir a descrição das bases/).waitFor();

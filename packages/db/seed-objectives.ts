@@ -1,3 +1,5 @@
+import {objectiveThermodynamics} from "./seeds/enem-termodinamica-eletromagnetismo.ts";
+import {objectiveRadiation} from "./seeds/enem-radiacao-materia.ts";
 import {enemNaturezaSource} from "./seeds/enem-natureza.ts";
 import {objectiveScientificRepresentation} from "./seeds/enem-representacao-cientifica.ts";
 import {objectiveMotion} from "./seeds/enem-dinamica-movimentos.ts";
@@ -74,6 +76,8 @@ const unicampPositions=new Map([...unicampPhase1Drafts].sort((a,b)=>createHash("
 const banks:{code:string;prefix:string;stablePrefix:string;source:string;rows:readonly ObjectiveRow[]}[]=[
  {code:"ENEM-CN-17",prefix:"enem-cn17-obj-",stablePrefix:"enem-cn17:",source:enemNaturezaSource,rows:objectiveScientificRepresentation},
  {code:"ENEM-CN-20",prefix:"enem-cn20-obj-",stablePrefix:"enem-cn20:",source:enemNaturezaSource,rows:objectiveMotion},
+ {code:"ENEM-CN-21",prefix:"enem-cn21-obj-",stablePrefix:"enem-cn21:",source:enemNaturezaSource,rows:objectiveThermodynamics},
+ {code:"ENEM-CN-22",prefix:"enem-cn22-obj-",stablePrefix:"enem-cn22:",source:enemNaturezaSource,rows:objectiveRadiation},
  {code:"ENEM-MT-13",prefix:"enem-meascheck-obj-",stablePrefix:"enem-meascheck:",source:measurementValidationSource,rows:objectiveMeasurementValidation},
  {code:"ENEM-MT-14",prefix:"enem-measuredec-obj-",stablePrefix:"enem-measuredec:",source:measureDecisionSource,rows:objectiveMeasureDecision},
  {code:"ENEM-MT-11",prefix:"enem-scales-obj-",stablePrefix:"enem-scales:",source:scaleRepresentationSource,rows:objectiveScaleRepresentation},

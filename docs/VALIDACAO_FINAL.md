@@ -9,9 +9,9 @@
 | C01 | REPROVADO | Nove famílias candidatas (ENEM, ITA, MIT 18.01SC histórico, CPNU 2024 Bloco 8, FUVEST 2027, IME CFG/Ativa, UFPR, Unicamp e PAS/UnB), proteção de escopo e lacunas no onboarding testadas; cobertura e publicação insuficientes, revisão independente de fontes/retificações pendente. |
 | C02 | APROVADO | SMTP e scheduler real, inscrição Web Push nativa Firefox local e revogação; não alegada entrega externa. |
 | C03 | APROVADO | BKT/FSRS, DKT/AKT, diagnóstico, retificação e registry testados; sem promoção neural não calibrada. |
-| C04 | REPROVADO | DAG, provas inéditas, revisão, reforço e proficiência combinada implementados/testados; quatro sessões ITA segunda fase, sessão mista CPNU e seis formas objetivas autorais candidatas, incluindo recortes ENEM/CPNU; mínimos candidatos ENEM 32/120 (30/30 de Matemática e 2/30 de Ciências da Natureza), ITA 12/49 e 21/55, MIT 4/13, CPNU 3/49, FUVEST 0/81; faltam os demais formatos e cobertura curricular. |
+| C04 | REPROVADO | DAG, provas inéditas, revisão, reforço e proficiência combinada implementados/testados; quatro sessões ITA segunda fase, sessão mista CPNU e seis formas objetivas autorais candidatas, incluindo recortes ENEM/CPNU; mínimos candidatos ENEM 34/120 (30/30 de Matemática e 4/30 de Ciências da Natureza), ITA 12/49 e 21/55, MIT 4/13, CPNU 3/49, FUVEST 0/81; faltam os demais formatos e cobertura curricular. |
 | C05 | APROVADO | Calendário persistente, estados, mouse/toque/teclado e responsividade. |
-| C06 | REPROVADO | CMS e recursos estruturados; fila de curadoria por habilidade e estado, devoluções com motivo e filtros próprios; corpus de rascunhos insuficiente (2598 objetivas, 263 abertas, 109 lições, 100 cartões, 30 recursos), metas de outros formatos e revisão independente real pendentes. |
+| C06 | REPROVADO | CMS e recursos estruturados; fila de curadoria por habilidade e estado, devoluções com motivo e filtros próprios; corpus de rascunhos insuficiente (2668 objetivas, 271 abertas, 113 lições, 100 cartões, 30 recursos), metas de outros formatos e revisão independente real pendentes. |
 | C07 | APROVADO | PDF, texto, fórmulas, duas fotos autênticas licenciadas, nota parcial e confirmação; integração local, sem validação externa. |
 | C08 | APROVADO | Rubricas e reescrita longitudinal, integração local comprovada. |
 | C09 | APROVADO | Tools reais, dados conciliados, replanejamento determinístico. |
@@ -21,10 +21,12 @@
 
 ### Verificação de Ciências da Natureza e revisão editorial
 
-- O seed acrescenta 70 questões objetivas, 8 discursivas com rubricas analíticas e 4 lições para H17 e H20 de Ciências da Natureza do ENEM. O [INEP](https://download.inep.gov.br/download/enem/matriz_referencia.pdf#page=10) é a referência de escopo. Os itens Atlas são candidatos autorais; o seed não publica conteúdos.
-- No PostgreSQL descartável, o seed foi executado duas vezes e o seletor publicado de teste reconheceu cobertura mínima nas duas habilidades. O inventário contou 2.861 famílias, sem duplicação textual exata ou promoção de rascunhos.
+- O seed acrescenta 140 questões objetivas, 16 discursivas com rubricas analíticas e 8 lições para H17, H20, H21 e H22 de Ciências da Natureza do ENEM. O [INEP](https://download.inep.gov.br/download/enem/matriz_referencia.pdf#page=10) é a referência de escopo. Os itens Atlas são candidatos autorais; o seed não publica conteúdos.
+- No PostgreSQL descartável, o seed foi executado duas vezes e o seletor publicado de teste reconheceu cobertura mínima nas quatro habilidades. O inventário contou 2.939 famílias, sem duplicação textual exata ou promoção de rascunhos.
 - O simulador recusou a publicação de uma forma que dependia de enunciados repetidos sob rótulos diferentes. Recusou também repetir textos já entregues ao aluno sob novas famílias. O navegador verificou respostas, retomada, expiração e composição compatível com o tempo. Formas gravadas preservam suas famílias e o histórico.
 - O CMS apresenta o motivo da devolução no catálogo editorial e durante a edição. A fila mantém as devoluções visíveis quando a habilidade perde o mínimo candidato. O teste Chromium verificou devolução, correção, nova submissão, publicação por revisor separado e acesso do aluno à versão publicada anterior até a aprovação da nova.
+- A atualização do schema 53 para o 55 foi executada em um banco descartável com registros anteriores: a devolução existente continuou visível, a revisão publicada foi preservada e um simulado ativo manteve a alternativa salva e o prazo. A reaplicação executou zero migrations.
+- A execução de `pnpm test` em PostgreSQL novo aplicou 55 migrations, reaplicou zero e passou em 54/54 testes, incluindo restauração do backup e verificação dos quatro conjuntos em Ciências da Natureza. As publicações nesse teste ocorreram exclusivamente no banco descartável.
 - Casos executados em PostgreSQL local com Chromium real: `node --test --test-concurrency=1 tests/browser/editorial.browser.ts tests/browser/exams.browser.ts packages/db/seed-curriculum.test.ts` (3/3). Os aceites C01, C04 e C06 permanecem pendentes.
 
 ## Matriz binária V2.2 — registro histórico b6c7726
