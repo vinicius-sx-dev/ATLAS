@@ -1,3 +1,5 @@
+import {unicampPhase1Drafts} from "./seeds/objetivas-unicamp-fase1.ts";
+import {unicamp2027Program} from "./seeds/unicamp-curriculum.ts";
 import {imePhase1Drafts} from "./seeds/objetivas-ime-fase1.ts";
 import {imeAtiva2027Source} from "./seeds/ime-curriculum.ts";
 import {fuvestPhase1Drafts} from "./seeds/objetivas-fuvest-fase1.ts";
@@ -8,6 +10,9 @@ import {itaPhase1Drafts} from "./seeds/objetivas-ita-fase1.ts";
 import {enemDay2Drafts} from "./seeds/objetivas-enem-dia2.ts";
 import {institutionalObjectiveFormats,type InstitutionalFormat} from "../domain/institutional-exam.ts";
 const forms=[
+ {id:"a6efb0ca-3d44-4b7a-b1c3-715dcf19ba21",title:"Unicamp 2027 — primeira fase, forma autoral Atlas",policy:"unicamp-2027-phase1-atlas" as InstitutionalFormat,
+  matrixSource:unicamp2027Program,prefix:"unicamp-phase1-",items:unicampPhase1Drafts,
+  scope:"72 itens originais de quatro alternativas em cinco horas. São 12 de Matemática, 12 de Língua Portuguesa e Literaturas, 7 de Inglês, 21 de Natureza e 20 de Humanas. A divisão interna das duas últimas áreas é editorial Atlas. Não cobre todas as leituras, interdisciplinaridade, segunda fase ou provas específicas. Sem nota oficial ou classificação."},
  {id:"0ad72b15-279a-4628-9d1e-76812d97a929",title:"IME CFG/Ativa 2026/2027 — primeira fase, forma autoral Atlas",policy:"ime-cfg-ativa-2026-2027-phase1-atlas" as InstitutionalFormat,
   matrixSource:imeAtiva2027Source,prefix:"ime-phase1-",items:imePhase1Drafts,
   scope:"40 questões originais em 300 minutos: 15 Matemática, 15 Física e 10 Química. Cinco alternativas nesta forma autoral. Conferir retificações, caderno da edição e discrepância no preâmbulo do edital em revisão independente; não cobre segunda fase nem calcula nota ou aprovação oficial."},
@@ -48,7 +53,7 @@ export async function seedExams(pool:Pool,email:string){
     if(group)group.quantity++;else groups.set(key,{skill:item.skill,difficulty:item.difficulty,quantity:1});
     const {rowCount}=await c.query(`SELECT 1 FROM diagnostic_item i JOIN curriculum_skill s ON s.id=i.skill_id
      JOIN curriculum_matrix_skill ms ON ms.skill_id=s.id AND ms.matrix_id=$1
-     WHERE s.code=$2 AND i.family=$3 AND i.purpose='simulation' AND cardinality(i.options)=5`,[matrix.id,item.skill,prefix+item.slug]);
+     WHERE s.code=$2 AND i.family=$3 AND i.purpose='simulation' AND cardinality(i.options)=$4`,[matrix.id,item.skill,prefix+item.slug,p.optionCount]);
     if(!rowCount)throw new Error("Run seed:objectives first; absent item "+item.slug);
    }
    await c.query(`INSERT INTO exam_blueprint(id,matrix_id,title,version,kind,duration_seconds,source_url,rights_note,scope_note,author_id,option_count,format_policy)

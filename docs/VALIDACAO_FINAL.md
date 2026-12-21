@@ -9,9 +9,9 @@
 | C01 | REPROVADO | Oito famílias candidatas (ENEM, ITA, MIT 18.01SC histórico, CPNU 2024 Bloco 8, FUVEST 2027, IME CFG/Ativa, UFPR e Unicamp), proteção de escopo e lacunas no onboarding testadas; cobertura e publicação insuficientes, revisão independente de fontes/retificações pendente. |
 | C02 | APROVADO | SMTP e scheduler real, inscrição Web Push nativa Firefox local e revogação; não alegada entrega externa. |
 | C03 | APROVADO | BKT/FSRS, DKT/AKT, diagnóstico, retificação e registry testados; sem promoção neural não calibrada. |
-| C04 | REPROVADO | DAG, provas inéditas, revisão, reforço e proficiência combinada implementados/testados; quatro sessões ITA segunda fase, sessão mista CPNU e cinco formas objetivas autorais candidatas, incluindo recortes ENEM/CPNU; mínimos candidatos ENEM 23/120, ITA 12/49 e 21/55, MIT 4/13, CPNU 3/49, FUVEST 0/81; faltam os demais formatos e cobertura curricular. |
+| C04 | REPROVADO | DAG, provas inéditas, revisão, reforço e proficiência combinada implementados/testados; quatro sessões ITA segunda fase, sessão mista CPNU e seis formas objetivas autorais candidatas, incluindo recortes ENEM/CPNU; mínimos candidatos ENEM 23/120, ITA 12/49 e 21/55, MIT 4/13, CPNU 3/49, FUVEST 0/81; faltam os demais formatos e cobertura curricular. |
 | C05 | APROVADO | Calendário persistente, estados, mouse/toque/teclado e responsividade. |
-| C06 | REPROVADO | CMS e recursos estruturados; filtros de curadoria por habilidade e estado; corpus de rascunhos insuficiente (2211 objetivas, 227 abertas, 91 lições, 100 cartões, 30 recursos), metas de outros formatos e revisão independente real pendentes. |
+| C06 | REPROVADO | CMS e recursos estruturados; filtros de curadoria por habilidade e estado; corpus de rascunhos insuficiente (2283 objetivas, 227 abertas, 91 lições, 100 cartões, 30 recursos), metas de outros formatos e revisão independente real pendentes. |
 | C07 | APROVADO | PDF, texto, fórmulas, duas fotos autênticas licenciadas, nota parcial e confirmação; integração local, sem validação externa. |
 | C08 | APROVADO | Rubricas e reescrita longitudinal, integração local comprovada. |
 | C09 | APROVADO | Tools reais, dados conciliados, replanejamento determinístico. |
@@ -1460,3 +1460,11 @@ mapeamento e das retificações dessas matrizes seguem pendentes.
 Na última suíte integral executada com a sessão mista CPNU, os 54 testes
 Node passaram, incluindo backup e restauração. Chromium executou 24
 cenários, e a inscrição nativa em Firefox ficou condicional no ambiente local.
+
+A forma autoral da primeira fase Unicamp 2027 ganhou 72 itens com quatro
+alternativas e 300 minutos, conforme o formato conferido na Comvest.
+A separação interna das áreas interdisciplinárias é uma decisão
+editorial Atlas. O PostgreSQL exige a cota da forma e o Chromium conferiu
+retomada em celular, entrega definitiva e acertos por disciplina.
+São seis formas objetivas candidatas e 2510 famílias de questões no
+inventário. A revisão humana continua necessária para publicar.

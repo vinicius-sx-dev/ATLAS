@@ -60,7 +60,7 @@ Nenhuma classificação, equivalência psicométrica ou TRI oficial é inferida.
 
 Fontes consultadas em 17/12/2026:
 - ITA: [edital 2027, §§ 4.1.2, 4.2.1, 4.6.5](https://www.vestibular.ita.br/instrucoes/edital_2027.pdf), [gabarito definitivo](https://vestibular.ita.br/provas/gabarito_2027.pdf), [comunicados oficiais](https://www.vestibular.ita.br/principal.htm). O caderno 2027 não abriu na consulta; o gabarito mostra alternativa E, e a composição e o tempo constam do edital e das estatísticas. A matriz candidata ainda requer revisão integral do Anexo D.
-- INEP: [FAQ atualizado em 22/05/2026](https://www.gov.br/inep/pt-br/acesso-a-informacao/perguntas-frequentes/exame-nacional-do-ensino-medio-enem/no-dia-do-exame-orientacoes/em-que-horario-serao-aplicadas), [encerramento segundo dia 2026](https://www.gov.br/inep/pt-br/centrais-de-conteudo/noticias/enem/enem-2026-segundo-dia-de-prova-chega-ao-fim-neste-domingo-15-1/).
+- INEP: [FAQ atualizado em 22/05/2026](https://www.gov.br/inep/pt-br/acesso-a-informacao/perguntas-frequentes/exame-nacional-do-ensino-medio-enem/no-dia-do-exame-orientacoes/em-que-horario-serao-aplicadas), [aplicação regular do segundo dia em 15/11/2026, conferida em 21/12/2026](https://www.gov.br/inep/pt-br/centrais-de-conteudo/noticias/enem/resultados-do-enem-serao-divulgados-em-18-de-janeiro/).
 A política versionada não é autorização de reproduzir prova histórica.
 
 A auditoria conta políticas completas com blueprint publicado, matriz e
@@ -151,3 +151,23 @@ ou corte do CPNU. As duas sessões são formas de treino independentes. Nenhum
 dado de produção é publicado pelo seed.
 
 [Edital retificado 08/2024, itens 7.1.1.1, 7.1.2.4–8, 8.1.1 e Anexo IV](https://www.gov.br/gestao/pt-br/concursonacional/editais/edital_bloco8_versaoretificada-21nov2024.pdf).
+
+## Unicamp 2027 — primeira fase autoral (migração 0052)
+
+A política `unicamp-2027-phase1-atlas` usa 72 questões com quatro
+alternativas e 300 minutos. A composição exige as quantidades do programa
+nas áreas de Matemática (12), Língua Portuguesa e Literaturas (12),
+Inglês (7), Ciências da Natureza (21) e Ciências Humanas (20).
+O Atlas divide as últimas áreas em três disciplinas de 7 e quatro
+disciplinas com 6, 6, 4 e 4. A composição interna é editorial. O resultado
+informa acertos brutos, sem classificação ou previsão de nota. A forma
+não replica o caderno, a segunda fase ou a cobertura integral de leituras
+e questões interdisciplinares.
+
+A migração registrou as políticas objetivas já existentes e a da Unicamp
+em uma tabela versionada. O PostgreSQL continua exigindo correspondência
+de matriz, duração, fonte, alternativas, quotas e revisão independente.
+Retirar um blueprint não altera as tentativas existentes.
+
+[Programa das Provas 2027, p. 1](https://www.comvest.unicamp.br/wp-content/uploads/2026/07/Manual-Programa_provas_VU2027.pdf) e
+[caderno Q/Y, instruções](https://www.comvest.unicamp.br/vest2027/F1/F1_2027_Q_Y.pdf).
