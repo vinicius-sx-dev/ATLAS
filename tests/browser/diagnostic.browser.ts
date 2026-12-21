@@ -103,6 +103,20 @@ test('diagnostic editorial review, scope, mobile/desktop response divergence, mi
    await reviewer.getByLabel('Estado editorial').selectOption('published');
    await reviewer.getByRole('button',{name:'Buscar',exact:true}).click();
    await reviewer.getByText('Publicado',{exact:true}).waitFor();
+   // Reviewing a large filtered queue must not send the reviewer back to page one.
+   await pool.query(`INSERT INTO diagnostic_item(skill_id,family,prompt,options,correct_index,difficulty,expected_seconds,source_url,rights,author_id,solution)
+    SELECT $1,'pagination-fixture-'||n,'Fila de paginação '||n,$2,0,1,60,'https://example.test','Fixture',$3,'Solução verificada apenas para este teste.'
+    FROM generate_series(1,52) n`,[other,options,ids[0]]);
+   await reviewer.goto(new URL('/editorial/diagnostico?skillCode='+other+'&state=pending',publicUrl).href);
+   await reviewer.getByText('Itens 1–50',{exact:true}).waitFor();
+   await reviewer.getByRole('button',{name:'Próxima',exact:true}).click();
+   await reviewer.getByText('Itens 51–52',{exact:true}).waitFor();
+   await reviewer.locator('#items article').first().getByRole('button',{name:'Publicar após revisão'}).click();
+   await reviewer.getByText('Itens 51–51',{exact:true}).waitFor();
+   await reviewer.locator('#items article').first().getByLabel(/Motivo da devolução/).fill('A questão precisa de uma explicação editorial mais clara.');
+   await reviewer.locator('#items article').first().getByRole('button',{name:'Devolver para correção'}).click();
+   await reviewer.getByText('Itens 1–50',{exact:true}).waitFor();
+   await pool.query("DELETE FROM diagnostic_item WHERE family LIKE 'pagination-fixture-%' AND return_reason IS NULL");
    // Other reviewed test questions: equal duration, different difficulty, and outside scope.
    for(const [target,difficulty,prompt] of [[skill,1,'Fundamento teste'],[skill,3,'Transferência teste'],[other,2,'Fora teste']] as const){
     await pool.query(`INSERT INTO diagnostic_item(skill_id,family,prompt,options,correct_index,difficulty,expected_seconds,source_url,rights,author_id,reviewer_id,published_at) VALUES($1,$2,$3,$4,0,$5,60,'https://example.test','Test only',$6,$7,now())`,[target,randomUUID(),prompt,options,difficulty,ids[0],ids[1]]);

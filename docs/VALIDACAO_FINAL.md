@@ -1529,3 +1529,8 @@ de materiais, além de sessões planejadas, usando a união dos intervalos
 para evitar contagem dupla. O teste em PostgreSQL e Chromium verificou
 sobreposição, data civil, leitura sem sessão, intervalo vazio e isolamento
 entre alunos. Tempo histórico sem data continua separado.
+
+A fila de questões objetivas preserva a página durante publicação,
+devolução ou retirada e recua quando a última página fica vazia. O
+Chromium exercitou publicação e devolução em uma fila de 52 itens,
+com os registros restritos a um banco de teste descartável.
