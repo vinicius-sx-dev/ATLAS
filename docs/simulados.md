@@ -133,3 +133,21 @@ Referências institucionais consultadas em 20/12/2026:
 As retificações listadas no [portal oficial](https://www.fuvest.br/vestibular-da-usp/),
 as leituras obrigatórias e o mapeamento original ainda exigem conferência
 editorial independente. Seeds não publicam matriz, itens nem template.
+
+## CPNU 2024 — sessão matutina autoral do Bloco 8 (migração 0050)
+
+Quinze questões de Língua Portuguesa com cinco alternativas e uma redação
+compartilham o temporizador de 150 minutos. A forma é vinculada à matriz do
+Bloco 8 de 2024. Requer revisão independente de matriz, questões, rubrica e
+forma, com famílias inéditas para o estudante. Trocar de dispositivo mantém
+as respostas salvas e o prazo de servidor.
+
+A rubrica autoral cobre os cinco aspectos do edital. Após a entrega, o Atlas
+mostra os acertos da parte objetiva e a redação na escala pedagógica 0–100.
+A redação passa pelo mesmo fluxo de correção humana independente e moderação
+das redações ITA. A nota da redação permanece pendente até a conclusão da
+correção. A interface não soma os turnos nem aplica pesos por cargo, ranking
+ou corte do CPNU. As duas sessões são formas de treino independentes. Nenhum
+dado de produção é publicado pelo seed.
+
+[Edital retificado 08/2024, itens 7.1.1.1, 7.1.2.4–8, 8.1.1 e Anexo IV](https://www.gov.br/gestao/pt-br/concursonacional/editais/edital_bloco8_versaoretificada-21nov2024.pdf).

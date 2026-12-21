@@ -2,16 +2,16 @@
 
 **SHA de implementação validado anteriormente:** `b6c7726cdc1d979a04c68230cf8a3ab2d882f23c`. Branch [feat/atlas-mvp-rebuild](https://github.com/vinicius-sx-dev/ATLAS/tree/feat/atlas-mvp-rebuild), pushes progressivos confirmados por fetch remoto e igualdade de árvores Git. [Execução GitHub Actions vinculada ao SHA](https://github.com/vinicius-sx-dev/ATLAS/actions/runs/50044976398). Não existe tag de release aprovado.
 
-## Estado atualizado — continuação lote 43 (20/12/2026)
+## Estado atualizado — continuação (21/12/2026)
 
 | ID | Estado | Evidência e pendência |
 |---|---|---|
 | C01 | REPROVADO | Seis famílias candidatas (ENEM, ITA, MIT 18.01SC histórico, CPNU 2024 Bloco 8, FUVEST 2027 e IME CFG/Ativa), proteção de escopo e lacunas no onboarding testadas; cobertura e publicação insuficientes, revisão independente de fontes/retificações pendente. |
 | C02 | APROVADO | SMTP e scheduler real, inscrição Web Push nativa Firefox local e revogação; não alegada entrega externa. |
 | C03 | APROVADO | BKT/FSRS, DKT/AKT, diagnóstico, retificação e registry testados; sem promoção neural não calibrada. |
-| C04 | REPROVADO | DAG, provas inéditas, revisão, reforço e proficiência combinada implementados/testados; quatro sessões ITA segunda fase e cinco formas objetivas autorais candidatas, incluindo recortes ENEM/CPNU; mínimos candidatos ENEM 21/120, ITA 12/49 e 21/55, MIT 4/13, CPNU 3/49, FUVEST 0/81; faltam os demais formatos e cobertura curricular. |
+| C04 | REPROVADO | DAG, provas inéditas, revisão, reforço e proficiência combinada implementados/testados; quatro sessões ITA segunda fase, sessão mista CPNU e cinco formas objetivas autorais candidatas, incluindo recortes ENEM/CPNU; mínimos candidatos ENEM 22/120, ITA 12/49 e 21/55, MIT 4/13, CPNU 3/49, FUVEST 0/81; faltam os demais formatos e cobertura curricular. |
 | C05 | APROVADO | Calendário persistente, estados, mouse/toque/teclado e responsividade. |
-| C06 | REPROVADO | CMS e recursos estruturados; filtros de curadoria por habilidade e estado; corpus de rascunhos insuficiente (2126 objetivas, 218 abertas, 87 lições, 100 cartões, 30 recursos), metas de outros formatos e revisão independente real pendentes. |
+| C06 | REPROVADO | CMS e recursos estruturados; filtros de curadoria por habilidade e estado; corpus de rascunhos insuficiente (2176 objetivas, 223 abertas, 89 lições, 100 cartões, 30 recursos), metas de outros formatos e revisão independente real pendentes. |
 | C07 | APROVADO | PDF, texto, fórmulas, duas fotos autênticas licenciadas, nota parcial e confirmação; integração local, sem validação externa. |
 | C08 | APROVADO | Rubricas e reescrita longitudinal, integração local comprovada. |
 | C09 | APROVADO | Tools reais, dados conciliados, replanejamento determinístico. |
@@ -1425,3 +1425,17 @@ O manifesto editorial exporta evidências de curadoria sem enunciados,
 respostas ou identidades. TypeScript e seed idempotente passaram no
 PostgreSQL descartável. Nenhuma publicação foi feita pelo seed.
 C01, C04 e C06 seguem pendentes. Aceite geral 7/10.
+
+### Continuação (21/12/2026)
+
+A sessão matutina autoral do CPNU 2024 Bloco 8 combina 15 objetivas de
+Língua Portuguesa e redação em 150 minutos, com correção humana do texto.
+Desktop e mobile foram exercitados em PostgreSQL e Chromium, com os
+resultados objetivos separados da redação 0–100. Os fluxos ITA escritos e
+mistos foram reexecutados. Simulados objetivos passaram a buscar uma
+composição alternativa quando a primeira seleção ultrapassa o tempo.
+
+O lote H6 de Matemática do ENEM elevou a cobertura mínima candidata
+a 22/120. O seed idempotente registrou 2399 famílias distintas e 89
+lições. O seed e os testes não publicaram conteúdo de produção.
+Aceite geral 7/10, com C01, C04 e C06 pendentes.
