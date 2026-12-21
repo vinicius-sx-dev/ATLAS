@@ -369,7 +369,20 @@ const status = (message) => { get("status").textContent = message; };
 function signedIn(active) {
   get("signin").hidden = active;
   get("calendar").hidden = !active;
-  get("signout").hidden = !active;
+  get("account-tools").hidden = !active;
+  get("app-nav").hidden = !active;
+  if(active){
+    void request("/api/v1/student-profile").then(({points})=>{
+      get("calendar-points-total").textContent=points.total.toLocaleString("pt-BR");
+      get("calendar-points").hidden=get("calendar").hidden;
+    }).catch(()=>{});
+    void request("/api/v1/goals").then(({goals})=>{
+      get("first-goal").hidden=get("calendar").hidden||goals.length>0;
+    }).catch(()=>{});
+  }else{
+    get("calendar-points").hidden=true;
+    get("first-goal").hidden=true;
+  }
   if (!active) {
     generation++;
     deleted = null;
@@ -450,10 +463,15 @@ function render(notes, start) {
     if (day === localDay()) column.setAttribute("aria-current", "date");
     const title = document.createElement("h3");
     title.textContent = dayLabel.format(date);
-    const add = button("Adicionar", () => openEditor(null, day));
+    const dayHeading=document.createElement("div");
+    dayHeading.className="day-heading";
+    const add = button("+", () => openEditor(null, day));
+    add.className="add-note";
     add.setAttribute("aria-label", "Adicionar anotação em " + title.textContent);
-    column.append(title, add);
+    dayHeading.append(title,add);
+    column.append(dayHeading);
     const daySessions = sessions.filter((session) => session.day === day);
+    const dayNotes=notes.filter(note=>note.day===day);
     const dueReviews=maintenance.filter(review=>review.day===day);
     for(const review of dueReviews){
       const anchor=document.createElement("a");anchor.className="review-deadline";
@@ -462,8 +480,12 @@ function render(notes, start) {
       column.append(anchor);
     }
     const cancellable = daySessions.filter((session) => !session.done && session.state !== "CANCELED");
-    if (cancellable.length) column.append(button("Cancelar dia", () => void openDayCancellation(day, cancellable)));
-    if (!daySessions.length && !dueReviews.length) {
+    if (cancellable.length) {
+      const cancelDay=button("Cancelar dia", () => void openDayCancellation(day,cancellable));
+      cancelDay.className="cancel-day";
+      column.append(cancelDay);
+    }
+    if (!daySessions.length && !dueReviews.length && !dayNotes.length) {
       const rest = document.createElement("p");
       rest.className = "day-rest";
       rest.textContent = "Descanso";
@@ -489,7 +511,7 @@ function render(notes, start) {
       item.addEventListener("dragend", () => { draggedSession = null; });
       column.append(item);
     }
-    for (const note of notes.filter((item) => item.day === day)) {
+    for (const note of dayNotes) {
       const item = button(note.body, () => openEditor(note, day));
       item.className = "note";
       item.dataset.color = note.color;
@@ -569,12 +591,54 @@ get("login").addEventListener("submit", async (event) => {
   try {
     await request("/api/v1/login", new FormData(event.currentTarget));
     event.target.reset();
+    const next=new URLSearchParams(location.search).get("next");
+    if(next&&/^\/(?![\/\\])/.test(next)&&new URL(next,location.href).origin===location.origin){
+      location.assign(next);
+      return;
+    }
     signedIn(true);
+    get("auth-status").textContent="";
     status("");
     await load();
   } catch {
-    status("Confira seu e-mail e senha, ou verifique seu cadastro.");
+    get("auth-status").textContent="Confira seu e-mail, senha e a confirmação do cadastro.";
   }
+});
+const authStatus=message=>{get("auth-status").textContent=message;};
+for(const name of ["register","recovery"]){
+  const panel=get(name),toggle=get(name+"-toggle");
+  toggle.setAttribute("aria-controls",name);
+  toggle.setAttribute("aria-expanded","false");
+  toggle.addEventListener("click",()=>{
+    const open=panel.hidden;
+    for(const item of ["register","recovery"]){
+      get(item).hidden=!open||item!==name;
+      get(item+"-toggle").setAttribute("aria-expanded",String(!get(item).hidden));
+    }
+    if(open)panel.elements.email.focus();
+    authStatus("");
+  });
+}
+async function accountMail(form,path,message){
+  const fields=new FormData(form);
+  try{
+    await request(path,fields);
+    authStatus(message);
+  }catch(error){
+    authStatus(error.status===429?"Aguarde antes de solicitar outro e-mail.":"Confira os dados e tente novamente.");
+  }
+}
+get("register").addEventListener("submit",event=>{
+  event.preventDefault();
+  void accountMail(event.currentTarget,"/api/v1/register","Se o cadastro estiver disponível, enviaremos um e-mail de confirmação.");
+});
+get("recovery").addEventListener("submit",event=>{
+  event.preventDefault();
+  void accountMail(event.currentTarget,"/api/v1/request-password-reset","Se a conta existir, enviaremos o link de recuperação.");
+});
+get("resend-email").addEventListener("click",()=>{
+  const form=get("recovery");
+  if(form.reportValidity())void accountMail(form,"/api/v1/resend-verification","Se o cadastro estiver pendente, enviaremos outra confirmação.");
 });
 get("signout").addEventListener("click", async () => {
   try {

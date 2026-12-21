@@ -45,6 +45,8 @@ pnpm exec playwright-core install chromium --only-shell
 ATLAS_TEST_DATABASE_URL="$DATABASE_URL" pnpm test:browser
 ```
 
+Para explorar a interface com um banco isolado, use `pnpm demo` com um PostgreSQL local. O [roteiro da interface](docs/ROTEIRO_INTERFACE_PARTICIPACAO.md) mostra como iniciar a demonstração e descreve os critérios de verificação e as regras de pontuação.
+
 Para validar Poppler, use `ATLAS_TEST_POPPLER=1`. Para validar a recuperação em dois bancos descartáveis, consulte a documentação de recuperação. DKT e AKT têm dependências Python fixadas em `apps/knowledge-model/requirements.lock`; instale com o índice PyTorch CPU e execute `python -m unittest -v` no diretório do modelo. Testes de engenharia não demonstram calibração pedagógica.
 
 ### Web Push (opcional)

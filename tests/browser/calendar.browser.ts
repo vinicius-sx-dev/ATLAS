@@ -53,8 +53,8 @@ test("calendar notes persist across sessions and support drag, keyboard and touc
           const errors: string[] = [];
           page.on("pageerror", (error) => errors.push(error.message));
           await page.goto(publicUrl.href);
-          await page.getByLabel("E-mail").fill(email);
-          await page.getByLabel("Senha").fill(password);
+          await page.locator("#login").getByLabel("E-mail").fill(email);
+          await page.locator("#login").getByLabel("Senha").fill(password);
           await page.getByRole("button", { name: "Entrar" }).click();
           const days = page.locator("[data-day]");
           await days.nth(6).waitFor();

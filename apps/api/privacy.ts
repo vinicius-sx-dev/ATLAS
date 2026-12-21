@@ -7,6 +7,10 @@ import { verifyPassword } from "./identity-secrets.ts";
 // assessor identities are never exported. All joins are anchored to the owner.
 const sections: Record<string,string> = {
   account: "SELECT id,email,role,created_at,verified_at FROM atlas_user WHERE id=$1",
+  student_identity: "SELECT nickname,avatar,leaderboard_opt_in,show_photo,encode(photo_png,'base64') AS photo_base64 FROM student_identity WHERE user_id=$1",
+  material_study: "SELECT entry_id,active_seconds,completed_at FROM material_study WHERE user_id=$1",
+  material_study_time: "SELECT started_at,ended_at FROM material_study_interval WHERE user_id=$1",
+  material_comments: "SELECT id,entry_id,body,created_at FROM material_comment WHERE user_id=$1",
   sessions: "SELECT issued_at,expires_at,revoked_at FROM user_session WHERE user_id=$1",
   mail: "SELECT kind,status,attempts,created_at,run_at,expires_at FROM mail_outbox WHERE user_id=$1",
   goals: "SELECT * FROM student_goal WHERE user_id=$1",

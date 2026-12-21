@@ -1,1 +1,61 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Perfil de aprendizagem · Atlas</title><link rel="stylesheet" href="/assets/calendar.css"><script type="module" src="/assets/profile.js"></script></head><body><header><strong>Atlas</strong><nav><a href="/">Calendário</a> <a href="/trilha">Trilha</a></nav></header><main><h1>Perfil de aprendizagem</h1><p id="status" role="status"></p><section id="workspace" hidden><label>Objetivo<select id="goal"></select></label><p>Estimativa BKT observacional, não calibrada, baseada em respostas objetivas inéditas. Não certifica domínio. Memória FSRS e avaliações formativas aparecem separadamente.</p><div id="skills" tabindex="0" role="region" aria-label="Habilidades disponíveis"></div></section></main></body></html>
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Meu perfil · Atlas</title>
+<link rel="stylesheet" href="/assets/calendar.css">
+<script type="module" src="/assets/student.js"></script>
+<script type="module" src="/assets/profile.js"></script>
+</head>
+<body>
+<header><strong>Atlas</strong><nav><a href="/">Calendário</a><a href="/trilha">Trilha</a></nav></header>
+<main>
+<h1>Meu perfil</h1>
+<div class="profile-layout" id="student-profile" hidden>
+ <section class="identity-card" aria-labelledby="identity-title">
+  <h2 id="identity-title">Identidade</h2>
+  <form id="identity-form">
+   <div id="identity-images" class="identity-images"><span id="current-avatar"></span><img id="self-photo" width="72" height="72" alt="Minha foto de perfil" hidden></div>
+   <label>Apelido<input name="nickname" autocomplete="nickname" maxlength="24" minlength="3" pattern="[A-Za-z0-9_]{3,24}" required aria-describedby="nickname-format"></label>
+   <small id="nickname-format">De 3 a 24 letras sem acento, números ou sublinhado.</small>
+   <div class="toolbar"><button type="button" id="choose-avatar">Escolher avatar</button><button type="button" id="custom-avatar">Criar avatar</button></div>
+   <div class="photo-field"><label for="photo">Foto de perfil</label><input id="photo" class="native-photo" type="file" accept="image/jpeg,image/png,image/webp">
+   <button type="button" id="choose-photo" aria-label="Escolher foto de perfil">Escolher foto</button><span id="photo-name"></span></div>
+   <button type="button" id="remove-photo" hidden>Remover foto</button>
+   <label class="single-check"><input type="checkbox" name="leaderboardOptIn"> Participar do Top 30</label>
+   <label class="single-check"><input type="checkbox" name="showPhoto"> Mostrar minha foto no Top 30</label>
+   <button type="submit">Salvar perfil</button>
+   <p role="status" id="identity-status"></p>
+  </form>
+ </section>
+ <section class="points-card" id="pontos" aria-labelledby="points-title">
+  <h2 id="points-title">Pontos</h2>
+  <p id="points-total" class="points-total"></p>
+  <dl id="points-breakdown"></dl>
+  <details>
+   <summary>Como os pontos são contados</summary>
+   <p>Questões inéditas rendem mais conforme a dificuldade. Lições, leituras, vídeos, revisões e etapas concluídas da trilha também somam.</p>
+   <p>A cada cinco minutos verificados, você ganha um ponto, até 12 por dia. Duas semanas consecutivas com pelo menos três dias planejados em cada uma e todas as sessões concluídas no dia previsto rendem 60 pontos.</p>
+  </details>
+  <a class="text-action" href="/classificacao">Ver Top 30 <span aria-hidden="true">↗︎</span></a>
+ </section>
+</div>
+<p id="participation-status" role="status"></p>
+<section class="learning-profile" aria-labelledby="learning-profile-title">
+ <h2 id="learning-profile-title">Perfil de aprendizagem</h2>
+ <p id="status" role="status"></p>
+ <div id="workspace" hidden><label>Objetivo<select id="goal"></select></label><p>Estimativa BKT observacional, não calibrada, baseada em respostas objetivas inéditas. Não certifica domínio. Memória FSRS e avaliações formativas aparecem separadamente.</p><div id="skills" tabindex="0" role="region" aria-label="Habilidades disponíveis"></div></div>
+</section>
+<dialog id="avatar-dialog" aria-labelledby="avatar-dialog-title">
+ <h2 id="avatar-dialog-title">Escolher avatar</h2>
+ <div id="avatar-presets" class="avatar-presets"></div>
+ <div id="avatar-builder" hidden>
+  <div id="avatar-preview"></div>
+  <div id="avatar-options"></div>
+  <button type="button" id="use-custom">Usar este avatar</button>
+ </div>
+ <form method="dialog"><button type="submit">Fechar</button></form>
+</dialog>
+</main>
+</body>
+</html>

@@ -1,3 +1,4 @@
+import {clearMaterialParticipation,materialParticipation} from "./material-participation.js";
 const byId = (id) => document.getElementById(id);
 const editorial = location.pathname === "/editorial";
 const endpoint = editorial ? "/api/v1/editorial" : "/api/v1/materials";
@@ -63,7 +64,16 @@ function draw(entry) {
     if (block.url) {
       const link = node("a", block.kind === "figure" ? "Abrir figura na fonte" : "Abrir fonte");
       link.href = block.url;
-      link.rel = "noreferrer";
+      link.rel = "noreferrer noopener";
+      if(!editorial&&["reading","video"].includes(entry.kind))link.target="_blank";
+      if(!editorial&&entry.kind==="video"&&block.kind==="external_link"&&/\.(?:mp4|webm|ogv)$/i.test(new URL(block.url).pathname)){
+        const video=node("video");
+        video.src=block.url;
+        video.controls=true;
+        video.preload="metadata";
+        video.setAttribute("aria-label",entry.title);
+        group.append(video);
+      }
       group.append(link, node("p", block.rights));
     }
     content.append(group);
@@ -76,6 +86,7 @@ function draw(entry) {
     link.href = "/questao?" + new URLSearchParams({id:entry.id});
     actions.append(link);
   }
+  if(!editorial&&actor?.role==="student")materialParticipation(byId("material-participation"),entry);
   if (!editorial || entry.retired_at) return;
   const author = actor.role === "editor" || actor.role === "admin";
   const reviewer = actor.role === "reviewer" || actor.role === "admin";
@@ -99,11 +110,22 @@ function draw(entry) {
   }
 }
 
-async function inspect(id,pinned) {
+async function inspect(id,pinned,focus=false) {
   const revision = ++generation;
   try {
     const { entry } = await request(endpoint + "?" + new URLSearchParams({ id,...(pinned?{revision:pinned}:{}) }));
-    if (revision === generation) draw(entry);
+    if (revision === generation) {
+      draw(entry);
+      if(focus){
+        byId("title").tabIndex=-1;
+        byId("title").focus();
+        if(!editorial){
+          const url=new URL(location.href);
+          url.searchParams.set("id",entry.id);url.searchParams.set("kind",entry.kind);
+          history.replaceState(null,"",url);
+        }
+      }
+    }
   } catch (error) { if (revision === generation) status(errorMessage(error)); }
 }
 
@@ -191,6 +213,13 @@ async function refreshCoverage() {
 async function list() {
   const revision = ++generation;
   byId("preview").hidden = true;
+  clearMaterialParticipation();
+  if(!editorial&&selected){
+    const url=new URL(location.href);
+    url.searchParams.delete("id");url.searchParams.set("kind",kinds.value);
+    history.replaceState(null,"",url);
+    selected=null;
+  }
   const collection = byId("entries");
   collection.replaceChildren();
   try {
@@ -207,7 +236,7 @@ async function list() {
       const item = node("li");
       const label = entry.title + " · " + entry.skill + (editorial ? " · v" + entry.revision + " · " +
         (entry.retired_at ? "Retirado" : ({ draft: "Rascunho", submitted: "Em revisão", published: "Publicado" })[entry.state]) : "");
-      item.append(button(label, () => void inspect(entry.id)));
+      item.append(button(label, () => void inspect(entry.id,undefined,true)));
       collection.append(item);
     }
   } catch (error) { if (revision === generation) status(errorMessage(error)); }

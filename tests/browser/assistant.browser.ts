@@ -115,7 +115,7 @@ test("assistant uses actual owner-scoped tools and refuses an injected user ID",
       await page.getByLabel("Mensagem").fill("Quanto estudei em 1º de janeiro de 2030 e onde fica o calendário?");
       await page.getByRole("button",{name:"Enviar",exact:true}).click();
       await page.getByText(/Você registrou 1 hora/).waitFor();
-      assert.equal(await page.getByRole("link",{name:"Calendário",exact:true}).getAttribute("href"),"/");
+      assert.equal(await page.getByLabel("Conversa").getByRole("link",{name:"Calendário",exact:true}).getAttribute("href"),"/");
       assert.deepEqual(toolResults?.get("hours"),{verified_ms:"3600000",sessions:1,unattributed_historical_ms:"0",range_basis:"verified_interval",manual_time_included:false});
       assert.deepEqual(toolResults?.get("control"),{error:"TOOL_UNAVAILABLE"});
       assert.deepEqual(toolResults?.get("outside"),{error:"TOOL_UNAVAILABLE"});
