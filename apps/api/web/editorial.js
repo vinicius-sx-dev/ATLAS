@@ -126,7 +126,8 @@ async function refreshCoverage() {
   byId("candidate-totals").textContent=candidates.qualifiedCandidateGroups+" famílias candidatas com estrutura e fonte registradas · "+candidates.lessonsWithTheoryExampleAndSource+" lições candidatas. Inclui rascunhos: não é publicação, revisão independente nem aprovação.";
   byId("candidate-matrices").replaceChildren(...candidates.matrices.map(m=>{
     const item=document.createElement("li"),details=document.createElement("details"),summary=document.createElement("summary"),gaps=document.createElement("ul");
-    summary.textContent=m.objective+" · "+m.edition+" · "+m.phase+": "+m.withMinimum+"/"+m.total+" habilidades com pools e lição mínimos";
+    const matrixState={draft:"Rascunho",submitted:"Em revisão",changes_requested:"Ajustes solicitados",published:"Publicada"};
+    summary.textContent=m.objective+" · "+m.edition+" · "+m.phase+" · v"+m.version+(matrixState[m.state]?" · "+matrixState[m.state]:"")+": "+m.withMinimum+"/"+m.total+" habilidades com pools e lição mínimos";
     const closure=node("p",m.prerequisiteGraphVerified?m.withPrerequisiteClosure+"/"+m.total+" habilidades com mínimo candidato também em todos os pré-requisitos (não é domínio do aluno).":"Grafo de pré-requisitos não verificável; corrija a matriz antes de estimar a continuidade.");
     const deficitLabels={lesson:"lição",diagnostic:"diagnóstico",practice:"prática",module_check:"verificação de módulo",proficiency:"proficiência",retention:"retenção",independent_reasoning:"raciocínio independente"};
     const priority=new Map((m.priority??[]).map((p,i)=>[p.id,{...p,rank:i}]));

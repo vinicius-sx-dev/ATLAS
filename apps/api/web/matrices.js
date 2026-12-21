@@ -3,9 +3,13 @@ const endpoint = "/api/v1/editorial/matrices";
 const form = find("matrix-form");
 const dialog = find("matrix-dialog");
 const container = find("matrix-skills");
-const labels = { draft: "Rascunho", submitted: "Em revisão", published: "Publicada", retired: "Retirada" };
+const returnDialog = find("matrix-return-dialog");
+const returnForm = find("matrix-return-form");
+const labels = { draft: "Rascunho", submitted: "Em revisão", changes_requested: "Ajustes solicitados", published: "Publicada", retired: "Retirada" };
 let account;
 let catalog = [];
+let returnTarget;
+let transitionPending=false;
 
 async function request(url, fields) {
   const response = await fetch(url, fields ? { method: "POST", body: new URLSearchParams(fields) } : {});
@@ -22,6 +26,9 @@ function feedback(error) {
   if (error.message === "PREREQUISITE_CYCLE") return "Há um ciclo entre os pré-requisitos.";
   if (error.message === "OUTSIDE_MATRIX") return "Inclua os pré-requisitos na própria matriz.";
   if (error.message === "DUPLICATE_TOPIC") return "Selecione cada habilidade uma única vez.";
+  if (error.message === "MATRIX_REVISION_ALREADY_CREATED") return "Já existe uma revisão vinculada a esta versão.";
+  if (error.message === "MATRIX_REVISION_OUTSIDE_SERIES") return "A revisão deve manter o objetivo, a edição e a fase da versão anterior.";
+  if (error.message === "MATRIX_RETURN_REASON_REQUIRED") return "Informe uma justificativa com pelo menos 20 caracteres.";
   if (error.message === "SOURCE_METADATA_CONFLICT") return "A fonte já existe com outros metadados.";
   return "Confira a matriz e o estado da versão antes de tentar novamente.";
 }
@@ -45,7 +52,7 @@ function field(label, control) {
   wrapper.append(label, control);
   return wrapper;
 }
-function addSkill() {
+function addSkill(value) {
   if (container.children.length >= 150) return;
   const group = document.createElement("fieldset");
   const legend = document.createElement("legend");
@@ -62,6 +69,14 @@ function addSkill() {
   selected.dataset.field = "id";
   dependencies.dataset.field = "prerequisite";
   locator.dataset.field = "locator";
+  if(value){
+    selected.value=value.id;
+    locator.value=value.locator;
+    module.value=value.module??"";
+    reasoning.checked=value.reasoningRequired;
+    const selectedPrerequisites=new Set(value.prerequisiteIds);
+    for(const option of dependencies.options)option.selected=selectedPrerequisites.has(option.value);
+  }
   container.append(group);
 }
 
@@ -72,11 +87,18 @@ async function list() {
   for (const row of matrices) {
     const item = document.createElement("li");
     item.textContent = row.objective + " · " + row.edition + " · " + row.phase + " · v" + row.version + " · " + labels[row.state] + " ";
-    const author = account.role === "editor" || account.role === "admin";
-    const reviewer = account.role === "reviewer" || account.role === "admin";
-    if (author && row.state === "draft") item.append(button("Enviar para revisão", () => void transition(row.id, "submit")));
-    if (reviewer && row.state === "submitted") item.append(button("Publicar", () => void transition(row.id, "publish")));
-    if (author && row.state === "published") item.append(button("Retirar", () => void transition(row.id, "retire")));
+    if (row.can_author && row.state === "draft") item.append(button("Enviar para revisão", () => void transition(row.id, "submit")));
+    if (row.can_review && row.state === "submitted") {
+      item.append(button("Publicar", () => void transition(row.id, "publish")));
+      item.append(button("Devolver para ajustes", () => openReturn(row)));
+    }
+    if (row.can_author && row.state === "published") item.append(button("Retirar", () => void transition(row.id, "retire")));
+    if (row.can_author && row.can_revise) item.append(button("Criar versão revisada", () => openDraft(row)));
+    if (row.previous_version !== null || row.return_reason) {
+      const note=document.createElement("p");
+      note.textContent=[row.previous_version!==null?"Revisão da versão "+row.previous_version:"",row.return_reason??""].filter(Boolean).join(" · ");
+      item.append(note);
+    }
     const details=document.createElement("details");
     const summary=document.createElement("summary");
     summary.textContent="Conferir fonte e "+(row.skills?.length??0)+" habilidades";
@@ -95,21 +117,63 @@ async function list() {
 }
 
 async function transition(id, operation) {
+  if(transitionPending)return;
+  transitionPending=true;
   try {
     await request(endpoint, { id, operation });
     await list();
     find("matrix-status").textContent = "Ação registrada.";
   } catch (error) { find("matrix-status").textContent = feedback(error); }
+  finally { transitionPending=false; }
 }
 
-find("new-matrix").addEventListener("click", () => {
+function openReturn(row) {
+  if(transitionPending)return;
+  returnTarget=row.id;
+  returnForm.reset();
+  find("matrix-return-error").textContent="";
+  find("matrix-return-target").textContent=row.objective+" · "+row.edition+" · "+row.phase+" · v"+row.version;
+  returnDialog.showModal();
+}
+returnForm.addEventListener("submit",async event=>{
+  event.preventDefault();
+  if(transitionPending)return;
+  transitionPending=true;
+  const save=returnForm.querySelector("button[type=submit]");
+  save.disabled=true;
+  try{
+    await request(endpoint,{id:returnTarget,operation:"return",reason:returnForm.elements.reason.value});
+    returnDialog.close();
+    await list();
+    find("matrix-status").textContent="Devolução registrada.";
+  }catch(error){find("matrix-return-error").textContent=feedback(error);}
+  finally{transitionPending=false;save.disabled=false;}
+});
+find("matrix-return-close").addEventListener("click",()=>returnDialog.close());
+
+function openDraft(row) {
   form.reset();
   container.replaceChildren();
   find("matrix-error").textContent = "";
-  addSkill();
+  find("matrix-dialog-title").textContent=row?"Criar versão revisada":"Nova versão de matriz";
+  const note=find("matrix-revision-note");
+  note.hidden=!row?.return_reason;
+  note.textContent=row?.return_reason??"";
+  form.elements.revisionOf.value=row?.id??"";
+  for(const key of ["objective","edition","phase"]){
+    form.elements[key].value=row?.[key]??"";
+    form.elements[key].readOnly=!!row;
+  }
+  if(row){
+    for(const [field,key] of Object.entries({sourceTitle:"source_title",sourcePublisher:"source_publisher",sourceEdition:"source_edition",sourceUrl:"source_url",sourceRights:"rights"})){
+      form.elements[field].value=row[key];
+    }
+    for(const skill of row.skills??[])addSkill(skill);
+  }else addSkill();
   dialog.showModal();
-});
-find("add-skill").addEventListener("click", addSkill);
+}
+find("new-matrix").addEventListener("click", () => openDraft());
+find("add-skill").addEventListener("click", () => addSkill());
 find("matrix-close").addEventListener("click", () => dialog.close());
 form.addEventListener("submit", async (event) => {
   event.preventDefault();

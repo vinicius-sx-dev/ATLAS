@@ -62,3 +62,17 @@ identidades de pessoas ou dados de estudantes. Os links descartam
 parâmetros de consulta e mantêm apenas fragmentos de página.
 O manifesto é um índice para conferir os registros no CMS. Não
 concede aprovação e não substitui `content:validate`.
+
+## Revisão de matrizes curriculares
+
+A página `/matrizes` permite devolver uma versão submetida com justificativa.
+O registro da devolução integra o histórico e a versão devolvida fica
+encerrada. Quem escreveu a matriz pode iniciar uma versão revisada com
+as habilidades, pré-requisitos, módulos e metadados da fonte preenchidos.
+O vínculo identifica a versão de origem. Uma revisão mantém objetivo,
+edição e fase, recebe seu próprio número e precisa passar por submissão
+e revisão independente. Uma versão publicada continua disponível até que
+seja retirada ou substituída pela revisão publicada.
+
+A pré-auditoria identifica o número e o estado de cada versão. A cobertura
+dos rascunhos continua sendo informação para curadoria.

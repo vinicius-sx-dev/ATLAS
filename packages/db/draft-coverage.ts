@@ -58,11 +58,12 @@ export async function draftCoverage(pool:Pool){
   const crossPoolGroups=normalized.groups.filter(g=>new Set(g.map(i=>i.purpose??i.format)).size>1).length;
   const levels=Object.fromEntries(["higher_education","military_advanced","civil_service"].map(level=>[level,
    qualified.filter(g=>g.every(i=>i.academic_level===level&&i.level_reason?.trim()&&i.level_reason.length>=20)).length]));
-  const {rows:members}=await c.query<{matrix_id:string;objective:string;edition:string;phase:string;published:boolean;id:string;code:string;title:string;reasoning_required:boolean;prerequisite_codes:string[]}>(`
-   SELECT m.id matrix_id,m.objective,m.edition,m.phase,(m.published_at IS NOT NULL) published,s.id,s.code,s.title,ms.reasoning_required,
+  const {rows:members}=await c.query<{matrix_id:string;objective:string;edition:string;phase:string;version:number;state:string|null;published:boolean;id:string;code:string;title:string;reasoning_required:boolean;prerequisite_codes:string[]}>(`
+   SELECT m.id matrix_id,m.objective,m.edition,m.phase,m.version,w.state,(m.published_at IS NOT NULL) published,s.id,s.code,s.title,ms.reasoning_required,
    ARRAY(SELECT p.code FROM curriculum_prerequisite e JOIN curriculum_skill p ON p.id=e.prerequisite_id WHERE e.matrix_id=m.id AND e.skill_id=s.id ORDER BY p.code) prerequisite_codes
    FROM curriculum_matrix m JOIN curriculum_matrix_skill ms ON ms.matrix_id=m.id JOIN curriculum_skill s ON s.id=ms.skill_id
-   WHERE m.retired_at IS NULL ORDER BY m.objective,m.edition,m.phase,s.code`);
+   LEFT JOIN curriculum_matrix_editorial w ON w.matrix_id=m.id
+   WHERE m.retired_at IS NULL ORDER BY m.objective,m.edition,m.phase,m.version DESC,s.code`);
   const bySkill=new Map<string,typeof independent>();
   for(const g of independent){const bucket=bySkill.get(g[0].skill_id)??[];bucket.push(g);bySkill.set(g[0].skill_id,bucket);}
   const lessonsBySkill=new Map<string,number>();
@@ -84,7 +85,7 @@ export async function draftCoverage(pool:Pool){
    });
    const closure=candidatePrerequisites(skills.map(s=>({id:s.code,prerequisiteIds:s.prerequisiteCodes,deficits:s.deficits})));
    const byCode=new Map(closure.skills.map(s=>[s.id,s.blockedBy]));
-   return {id,objective:m.objective,edition:m.edition,phase:m.phase,published:m.published,total:skills.length,
+   return {id,objective:m.objective,edition:m.edition,phase:m.phase,version:m.version,state:m.state,published:m.published,total:skills.length,
     withMinimum:skills.filter(s=>!s.deficits.length).length,withPrerequisiteClosure:closure.withPrerequisiteClosure,prerequisiteGraphVerified:closure.verified,prerequisiteGraphError:closure.error,priority:closure.priority,skills:skills.map(s=>({...s,blockedBy:byCode.get(s.code)??null}))};
   });
   await c.query("COMMIT");

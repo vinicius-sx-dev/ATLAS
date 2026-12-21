@@ -243,7 +243,7 @@ export async function contentAudit(pool:Pool,{includeManifest=false}:{includeMan
       FROM editorial_entry e JOIN editorial_revision r ON r.entry_id=e.id AND r.state='published' WHERE e.retired_at IS NULL),
     'cards',(SELECT jsonb_agg(jsonb_build_object('card',to_jsonb(f),'source',to_jsonb(s)) ORDER BY f.id)
       FROM flashcard f JOIN curriculum_source s ON s.id=f.source_id WHERE f.published_at IS NOT NULL AND f.retired_at IS NULL),
-    'matrices',(SELECT jsonb_agg(jsonb_build_object('matrix',to_jsonb(m),'review',to_jsonb(w),'source',to_jsonb(s),
+    'matrices',(SELECT jsonb_agg(jsonb_build_object('matrix',to_jsonb(m),'review',CASE WHEN w.revision_of IS NULL THEN to_jsonb(w)-'revision_of' ELSE to_jsonb(w) END,'source',to_jsonb(s),
       'skills',(SELECT jsonb_agg(jsonb_build_object('membership',to_jsonb(ms),'skill',to_jsonb(k)) ORDER BY ms.skill_id)
         FROM curriculum_matrix_skill ms JOIN curriculum_skill k ON k.id=ms.skill_id WHERE ms.matrix_id=m.id),
       'prerequisites',(SELECT jsonb_agg(to_jsonb(p) ORDER BY p.skill_id,p.prerequisite_id) FROM curriculum_prerequisite p WHERE p.matrix_id=m.id)) ORDER BY m.id)

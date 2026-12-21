@@ -17,6 +17,8 @@
 <dialog id="matrix-dialog" aria-labelledby="matrix-dialog-title">
 <form id="matrix-form">
 <h2 id="matrix-dialog-title">Nova versão de matriz</h2>
+<input type="hidden" name="revisionOf">
+<p id="matrix-revision-note" hidden></p>
 <label>Objetivo <input name="objective" required maxlength="300"></label>
 <label>Edição <input name="edition" required maxlength="300"></label>
 <label>Fase <input name="phase" required maxlength="300"></label>
@@ -32,6 +34,15 @@
 <button id="add-skill" type="button">Adicionar habilidade</button>
 <p id="matrix-error" role="alert"></p>
 <div class="toolbar"><button type="submit">Salvar rascunho</button><button id="matrix-close" type="button">Fechar</button></div>
+</form>
+</dialog>
+<dialog id="matrix-return-dialog" aria-labelledby="matrix-return-title">
+<form id="matrix-return-form">
+<h2 id="matrix-return-title">Devolver matriz para ajustes</h2>
+<p id="matrix-return-target"></p>
+<label>Justificativa da devolução <textarea name="reason" rows="5" minlength="20" maxlength="2000" required></textarea></label>
+<p id="matrix-return-error" role="alert"></p>
+<div class="toolbar"><button type="submit">Registrar devolução</button><button id="matrix-return-close" type="button">Cancelar</button></div>
 </form>
 </dialog>
 </main>

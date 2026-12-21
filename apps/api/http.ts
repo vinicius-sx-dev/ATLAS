@@ -762,16 +762,18 @@ export function createAuthServer(pool: Pool, mailKey: Buffer, publicUrl: URL, gr
             prerequisites: form.getAll(`skill.${index}.prerequisite`),
           }));
           if (skills.some(({id,prerequisites}) => !uuid.test(id) || prerequisites.some((value) => !uuid.test(value)))) throw new HttpError(400);
+          const predecessor=field("revisionOf");
+          if(predecessor&&!uuid.test(predecessor))throw new HttpError(400);
           json(response, 201, await draftMatrix(pool, actor, {
             objective: field("objective"), edition: field("edition"), phase: field("phase"),
             source: { url: field("sourceUrl"), title: field("sourceTitle"), publisher: field("sourcePublisher"),
               edition: field("sourceEdition"), rights: field("sourceRights") }, skills,
-          }));
+          },predecessor||undefined));
           return;
         }
         const id = field("id");
-        if (!uuid.test(id) || (operation !== "submit" && operation !== "publish" && operation !== "retire")) throw new HttpError(400);
-        await matrixAction(pool, actor, id, operation);
+        if (!uuid.test(id) || (operation !== "submit" && operation !== "publish" && operation !== "retire" && operation !== "return")) throw new HttpError(400);
+        await matrixAction(pool, actor, id, operation,field("reason"));
         response.writeHead(204).end();
         return;
       }
